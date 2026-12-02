@@ -4,16 +4,10 @@ async function diagnosticRequest<T>(path: string, init?: RequestInit): Promise<T
   const headers: Record<string, string> = {
     ...(init?.headers as Record<string, string> | undefined),
   };
-  if (typeof window !== "undefined") {
-    const token = localStorage.getItem("ofp_token");
-    if (token) headers.authorization = `Bearer ${token}`;
-  }
 
-  const response = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: { "content-type": "application/json", ...headers },
-    cache: "no-store",
-  });
+  if (init?.body) headers["content-type"] = "application/json";
+  const response = await fetch(`${BASE}${path}`, { ...init, headers, credentials: "include", cache: "no-store" }).catch((error: unknown) => { if (error instanceof Error && error.name === "AbortError") throw error; throw new Error("Servidor de diagnóstico indisponível. Confira se a API está ativa."); });
+  if (response.status === 401) throw new Error("Sessão expirada. Entre novamente na ServProx.");
   if (!response.ok) {
     const body = await response.text().catch(() => "");
     throw new Error(`${response.status}: ${body || response.statusText}`);
