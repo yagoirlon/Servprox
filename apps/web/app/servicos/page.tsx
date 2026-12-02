@@ -3,13 +3,59 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-const categories = [
-  { name: "Ar-condicionado", icon: "❄" },
-  { name: "Eletricista", icon: "ϟ" },
-  { name: "Encanador", icon: "♧" },
-  { name: "Pintor", icon: "▧" },
-  { name: "Montagem de móveis", icon: "▤" },
+const categoryGroups = [
+  { name: "Reformas e reparos", items: [
+    { name: "Eletricista", icon: "ϟ" },
+    { name: "Pedreiro", icon: "▧" },
+    { name: "Encanador", icon: "♧" },
+    { name: "Pintor", icon: "▨" },
+    { name: "Marceneiro", icon: "▥" },
+    { name: "Montagem de móveis", icon: "▤" },
+    { name: "Vidraceiro", icon: "◇" },
+    { name: "Serralheiro", icon: "⚒" },
+    { name: "Gesseiro e drywall", icon: "▦" },
+    { name: "Telhados e calhas", icon: "⌂" },
+    { name: "Impermeabilização", icon: "◈" },
+    { name: "Pequenos reparos (marido de aluguel)", icon: "⚒" },
+    { name: "Instalação de energia solar", icon: "☀" },
+  ] },
+  { name: "Instalações e assistência técnica", items: [
+    { name: "Ar-condicionado", icon: "❄" },
+    { name: "Chaveiro", icon: "⚿" },
+    { name: "Segurança eletrônica", icon: "◎" },
+    { name: "Conserto de eletrodomésticos", icon: "⚙" },
+    { name: "Conserto de celular", icon: "▯" },
+    { name: "Conserto de computadores", icon: "▣" },
+  ] },
+  { name: "Limpeza e serviços domésticos", items: [
+    { name: "Diarista", icon: "✧" },
+    { name: "Desentupidora", icon: "≈" },
+    { name: "Dedetização", icon: "⊘" },
+    { name: "Jardinagem e paisagismo", icon: "♧" },
+    { name: "Limpeza de estofados", icon: "▤" },
+    { name: "Limpeza pós-obra", icon: "✦" },
+    { name: "Limpeza de piscina", icon: "≈" },
+  ] },
+  { name: "Automotivo e transporte", items: [
+    { name: "Oficina mecânica", icon: "⚙" },
+    { name: "Guincho", icon: "↗" },
+    { name: "Autoelétrica", icon: "ϟ" },
+    { name: "Funilaria e pintura", icon: "▧" },
+    { name: "Estética automotiva", icon: "✧" },
+    { name: "Fretes e mudanças", icon: "⇄" },
+  ] },
+  { name: "Eventos e serviços profissionais", items: [
+    { name: "Fotografia", icon: "◎" },
+    { name: "Buffet e eventos", icon: "☆" },
+    { name: "Contabilidade", icon: "▤" },
+    { name: "Suporte de TI", icon: "▣" },
+    { name: "Criação de sites", icon: "⌘" },
+  ] },
 ];
+
+const categories = categoryGroups.flatMap((group) => group.items);
+const popularNames = ["Ar-condicionado","Eletricista","Pedreiro","Diarista","Chaveiro","Encanador","Segurança eletrônica","Oficina mecânica","Desentupidora","Marceneiro"];
+const popularCategories = popularNames.flatMap((name) => categories.filter((item) => item.name === name));
 
 // Local demonstration only: replace with moderated public profiles from the API.
 const examples = [
@@ -25,6 +71,7 @@ const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u0
 
 export default function PublicServicesPage() {
   const [category, setCategory] = useState("");
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const [city, setCity] = useState("Teresina");
   const [search, setSearch] = useState({ category: "", city: "Teresina" });
   const results = useMemo(() => examples.filter((item) =>
@@ -52,7 +99,7 @@ export default function PublicServicesPage() {
             <label className="text-xs font-bold text-slate-600">Qual serviço?
               <select value={category} onChange={(event) => setCategory(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900">
                 <option value="">Todos os serviços</option>
-                {categories.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+                {categoryGroups.map((group) => <optgroup key={group.name} label={group.name}>{group.items.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}</optgroup>)}
               </select>
             </label>
             <label className="text-xs font-bold text-slate-600">Em qual cidade?
@@ -64,9 +111,12 @@ export default function PublicServicesPage() {
       </section>
       <div className="mx-auto max-w-6xl space-y-10 px-5 py-10">
         <section aria-labelledby="categories-heading">
-          <h2 id="categories-heading" className="mb-4 text-xl font-bold">Categorias populares</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {categories.map((item) => (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="categories-heading" className="text-xl font-bold">{showAllCategories ? "Todas as categorias" : "Categorias em destaque"}</h2>
+            <button type="button" aria-expanded={showAllCategories} aria-controls="category-cards" onClick={() => setShowAllCategories((value) => !value)} className="rounded-lg border border-teal-700 px-3 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50">{showAllCategories ? "Mostrar menos" : "Ver todas (" + categories.length + ")"}</button>
+          </div>
+          <div id="category-cards" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {(showAllCategories ? categories : popularCategories).map((item) => (
               <button key={item.name} type="button" aria-pressed={search.category === item.name} onClick={() => {setCategory(item.name); setSearch({ category: item.name, city });}} className={"rounded-xl border bg-white p-4 text-left hover:border-teal-700 " + (search.category === item.name ? "border-teal-700 ring-1 ring-teal-700" : "border-slate-200")}>
                 <span aria-hidden="true" className="mb-3 grid h-9 w-9 place-items-center rounded-lg bg-teal-50 text-xl font-bold text-teal-800">{item.icon}</span>
                 <span className="text-sm font-bold">{item.name}</span>
@@ -80,7 +130,7 @@ export default function PublicServicesPage() {
             <button type="button" className="text-sm font-semibold text-teal-800 underline" onClick={() => { setCategory(""); setCity(""); setSearch({category:"",city:""}); }}>Limpar filtros</button>
           </div>
           <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Ambiente de demonstração: todos os perfis são fictícios. O destaque patrocinado simula a futura publicidade. Não há contratação nem cobrança disponível.</p>
-          {results.length === 0 ? <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-600">Nenhum exemplo corresponde à busca. Experimente outra categoria ou cidade.</p> :
+          {results.length === 0 ? <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-600">Ainda não há perfis de demonstração para esta busca. A categoria está disponível no catálogo, mas o cadastro de profissionais reais ainda não está ativo.</p> :
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {results.map((item) => <article key={item.id} className={"flex flex-col rounded-2xl border bg-white p-5 shadow-sm " + (item.sponsored ? "border-teal-600" : "border-slate-200")}>
                 <p className="mb-3 text-xs font-semibold text-slate-600">{item.sponsored ? "Patrocinado — demonstração" : "Perfil de demonstração"}</p>
