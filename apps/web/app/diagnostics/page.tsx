@@ -49,12 +49,12 @@ export default async function DiagnosticsPage() {
   return (
     <div>
       <PageHeader
-        title="Diagnostics"
-        description="Execute, record, and audit appliance diagnostics without leaving the work order."
+        title="Diagnósticos"
+        description="Execute, registre e audite diagnósticos de equipamentos na própria ordem de serviço."
         actions={
           <div className="flex gap-2">
             <Link href="/coverage">
-              <Button variant="secondary" size="sm">Coverage & quality</Button>
+              <Button variant="secondary" size="sm">Cobertura e qualidade</Button>
             </Link>
             <Link href="/diagnostics/new">
               <Button size="sm">+ Start diagnostic</Button>
@@ -66,7 +66,7 @@ export default async function DiagnosticsPage() {
       {apiError && (
         <Card className="mb-6 border-yellow/30 bg-yellow/5">
           <CardContent className="pt-5">
-            <p className="text-sm font-semibold text-yellow">Diagnostic API is not ready</p>
+            <p className="text-sm font-semibold text-yellow">Servidor de diagnóstico indisponível</p>
             <p className="mt-1 text-xs text-fg-muted">
               {apiError}. Run the database schema push before opening diagnostic sessions.
             </p>
@@ -76,13 +76,13 @@ export default async function DiagnosticsPage() {
 
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-7">
         {[
-          ["Active", overview.activeSessions, "text-blue"],
-          ["Blocked", overview.blockedSessions, "text-yellow"],
-          ["Needs coverage", overview.unsupportedOrUnresolved, "text-yellow"],
-          ["Published", overview.publishedWorkflows, "text-green"],
-          ["Pilot", overview.pilotWorkflows, "text-blue"],
-          ["Corrections", overview.openCorrections, "text-yellow"],
-          ["Safety holds", overview.safetyCriticalCorrections, "text-red"],
+          ["Ativos", overview.activeSessions, "text-blue"],
+          ["Bloqueados", overview.blockedSessions, "text-yellow"],
+          ["Exige cobertura", overview.unsupportedOrUnresolved, "text-yellow"],
+          ["Publicados", overview.publishedWorkflows, "text-green"],
+          ["Piloto", overview.pilotWorkflows, "text-blue"],
+          ["Correções", overview.openCorrections, "text-yellow"],
+          ["Bloqueios de segurança", overview.safetyCriticalCorrections, "text-red"],
         ].map(([label, value, tone]) => (
           <Card key={String(label)}>
             <CardContent className="p-4">
@@ -97,22 +97,22 @@ export default async function DiagnosticsPage() {
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <div>
-              <CardTitle>Active diagnostic sessions</CardTitle>
+              <CardTitle>Sessões de diagnóstico ativas</CardTitle>
               <p className="mt-1 text-xs text-fg-muted">
                 Appliance, complaint, workflow status, and next field action.
               </p>
             </div>
-            <Link href="/jobs" className="text-xs text-fg-link">View jobs →</Link>
+            <Link href="/jobs" className="text-xs text-fg-link">Ver serviços →</Link>
           </CardHeader>
           <CardContent>
             {active.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border p-8 text-center">
-                <p className="font-semibold text-fg">No active diagnostic sessions</p>
+                <p className="font-semibold text-fg">Nenhuma sessão ativa</p>
                 <p className="mt-1 text-sm text-fg-muted">
                   Start from an assigned job and link the exact appliance before testing.
                 </p>
                 <Link href="/diagnostics/new" className="mt-4 inline-flex">
-                  <Button size="sm">Start diagnostic</Button>
+                  <Button size="sm">Iniciar diagnóstico</Button>
                 </Link>
               </div>
             ) : (
@@ -129,10 +129,10 @@ export default async function DiagnosticsPage() {
                           {[equipment.make, equipment.model].filter(Boolean).join(" ") || equipment.type}
                         </p>
                         <p className="mt-1 text-xs text-fg-muted">
-                          {session.customerComplaint || "Complaint not recorded"}
+                          {session.customerComplaint || "Problema não registrado"}
                         </p>
                         <p className="mt-2 text-xs text-fg-dim">
-                          {workflow ? `${workflow.name} · v${session.workflowVersion ?? workflow.versionNumber}` : "Workflow unresolved"}
+                          {workflow ? `${workflow.name} · v${session.workflowVersion ?? workflow.versionNumber}` : "Procedimento não definido"}
                         </p>
                       </div>
                       <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold capitalize ${statusTone(session.status)}`}>
@@ -148,7 +148,7 @@ export default async function DiagnosticsPage() {
 
         <div className="space-y-6">
           <Card>
-            <CardHeader><CardTitle>Field execution contract</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Regras de execução em campo</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-sm text-fg-muted">
               <p>1. Confirm model and serial.</p>
               <p>2. Confirm support status and workflow revision.</p>
@@ -160,7 +160,7 @@ export default async function DiagnosticsPage() {
           </Card>
 
           <Card className={overview.safetyCriticalCorrections > 0 ? "border-red/40" : ""}>
-            <CardHeader><CardTitle>Trust gate</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Critérios de validação</CardTitle></CardHeader>
             <CardContent>
               <p className="text-sm text-fg-muted">
                 Published checks require exact meter points, an operating condition, an expected result,
