@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { login } from "@/lib/api";
+import { login, currentUser, ApiError } from "@/lib/api";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -19,11 +20,14 @@ export default function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(email, password);
-      router.replace("/");
+      await login(email.trim(), password);
+      try { await currentUser(); } catch { throw new Error("Login recebido, mas a sessão não foi confirmada. Use http://localhost:3000 e tente novamente."); }
+      router.replace("/marketplace");
       router.refresh();
     } catch (err) {
-      setError((err as Error).message);
+      if (err instanceof ApiError) {
+        setError(err.status === 401 ? "E-mail ou senha incorretos." : err.status === 429 ? "Muitas tentativas. Tente novamente em alguns minutos." : err.status >= 500 ? "O servidor encontrou um erro. Confira a API e o banco de dados." : "Não foi possível autenticar. Confira os dados informados.");
+      } else setError(err instanceof Error ? err.message : "Não foi possível conectar à API.");
     } finally {
       setSubmitting(false);
     }
@@ -70,10 +74,11 @@ export default function LoginPage() {
             </Button>
             {error && (
               <p role="alert" className="rounded-lg border border-red/25 bg-red/5 px-3 py-2 text-sm text-red">
-                Não foi possível entrar. Confira seu e-mail e senha e tente novamente.
+                {error}
               </p>
             )}
           </form>
+          <div className="mt-5 flex justify-between text-sm"><Link href="/servicos">Buscar serviços</Link><Link href="/cadastro">Criar conta</Link></div>
           <p className="mt-4 text-center text-xs leading-5 text-fg-muted">
             O cadastro de novas empresas é controlado pelo administrador e está desativado por padrão em produção.
           </p>
