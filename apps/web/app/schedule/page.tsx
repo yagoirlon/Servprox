@@ -22,7 +22,7 @@ interface Appointment {
 
 type ViewMode = "day" | "week" | "month";
 
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 function dateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -74,7 +74,7 @@ export default function SchedulePage() {
       if (appointmentResult.status === "rejected") {
         setAppointments([]);
         setJobs([]);
-        setError("Schedule could not be loaded. Check the connection and try again.");
+        setError("Não foi possível carregar a agenda. Verifique a conexão e tente novamente.");
       } else {
         setAppointments(appointmentResult.value);
         if (jobResult.status === "fulfilled") {
@@ -226,12 +226,12 @@ export default function SchedulePage() {
   return (
     <div>
       <PageHeader
-        title="Schedule"
+        title="Agenda"
         description={`${appointments.length} appointment${appointments.length !== 1 ? "s" : ""}${search.trim() ? ` · ${filtered.length} match` : ""}`}
         actions={
           <div className="flex gap-2">
-            <Link href="/jobs/new"><Button variant="secondary" size="sm">New job</Button></Link>
-            <Link href="/dispatch"><Button size="sm">Open dispatch</Button></Link>
+            <Link href="/jobs/new"><Button variant="secondary" size="sm">Novo serviço</Button></Link>
+            <Link href="/dispatch"><Button size="sm">Abrir painel de equipes</Button></Link>
           </div>
         }
       />
@@ -248,8 +248,8 @@ export default function SchedulePage() {
 
       {jobDataWarning && !error && (
         <Card className="mb-6 border-yellow/30 bg-yellow/5" role="status">
-          <p className="text-sm font-semibold text-yellow">Job details are temporarily unavailable.</p>
-          <p className="mt-1 text-xs text-fg-muted">Visit times are still shown. Retry to restore job titles.</p>
+          <p className="text-sm font-semibold text-yellow">Os detalhes dos serviços estão temporariamente indisponíveis.</p>
+          <p className="mt-1 text-xs text-fg-muted">Os horários continuam visíveis. Tente novamente para carregar os títulos.</p>
           <Button className="mt-3" variant="secondary" size="sm" onClick={() => setReloadVersion((value) => value + 1)}>
             Retry job details
           </Button>
@@ -260,12 +260,12 @@ export default function SchedulePage() {
       {appointments.length === 0 && !error ? (
         <Card>
           <EmptyState
-            title="No visits scheduled"
-            description="Create a job with a visit time, or open dispatch to review unassigned work."
+            title="Nenhuma visita agendada"
+            description="Crie um serviço com horário ou abra o painel de equipes para distribuir os atendimentos."
             actions={
               <>
-                <Link href="/jobs/new"><Button variant="secondary" size="sm">New job</Button></Link>
-                <Link href="/dispatch"><Button size="sm">Open dispatch</Button></Link>
+                <Link href="/jobs/new"><Button variant="secondary" size="sm">Novo serviço</Button></Link>
+                <Link href="/dispatch"><Button size="sm">Abrir painel de equipes</Button></Link>
               </>
             }
           />
@@ -274,7 +274,7 @@ export default function SchedulePage() {
         <>
           {/* ── View toggle + search ── */}
           <div className="mb-4 flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
-            <div className="flex w-fit overflow-hidden rounded-lg border border-border" role="tablist" aria-label="Schedule view">
+            <div className="flex w-fit overflow-hidden rounded-lg border border-border" role="tablist" aria-label="Visualização da agenda">
               <button
                 type="button"
                 role="tab"
@@ -316,17 +316,17 @@ export default function SchedulePage() {
               </button>
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Button variant="secondary" size="sm" onClick={() => moveDate(-1)} aria-label={`Previous ${view}`}>← Previous</Button>
-              <Button variant="secondary" size="sm" onClick={() => setFocusDate(new Date())}>Today</Button>
-              <Button variant="secondary" size="sm" onClick={() => moveDate(1)} aria-label={`Next ${view}`}>Next →</Button>
+              <Button variant="secondary" size="sm" onClick={() => moveDate(-1)} aria-label={`Previous ${view}`}>← Anterior</Button>
+              <Button variant="secondary" size="sm" onClick={() => setFocusDate(new Date())}>Hoje</Button>
+              <Button variant="secondary" size="sm" onClick={() => moveDate(1)} aria-label={`Next ${view}`}>Próximo →</Button>
               <p className="min-w-0 text-sm font-semibold text-fg" aria-live="polite">{dateLabel}</p>
             </div>
             <Input
               type="search"
-              aria-label="Search schedule"
+              aria-label="Buscar na agenda"
               name="schedule-search"
               autoComplete="off"
-              placeholder="Search by job title or technician…"
+              placeholder="Buscar por serviço ou técnico…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full min-w-0 lg:ml-auto lg:max-w-xs"
@@ -340,7 +340,7 @@ export default function SchedulePage() {
                 <Card>
                   <div className="text-center py-10">
                     <p className="text-sm text-fg-muted">
-                      {search.trim() ? "No visits match your search on this day" : "No visits scheduled on this day"}
+                      {search.trim() ? "Nenhuma visita corresponde à busca neste dia" : "Nenhuma visita agendada neste dia"}
                     </p>
                     {search.trim() && (
                       <button onClick={() => setSearch("")} className="text-xs text-fg-link hover:text-fg mt-1 cursor-pointer bg-transparent border-none">
@@ -415,12 +415,12 @@ export default function SchedulePage() {
                         {col.label} {col.date.getDate()}
                       </span>
                       {col.isToday && (
-                        <span className="text-[10px] opacity-90 font-medium">Today</span>
+                        <span className="text-[10px] opacity-90 font-medium">Hoje</span>
                       )}
                     </div>
                     <div className="rounded-b-lg bg-surface-200">
                       {col.appts.length === 0 ? (
-                        <p className="text-xs text-fg-dim text-center py-4 px-3">No appointments</p>
+                        <p className="text-xs text-fg-dim text-center py-4 px-3">Nenhum agendamento</p>
                       ) : (
                         col.appts.map((a) => (
                           <AppointmentRow key={a.id} appt={a} jobTitle={jobMap.get(a.jobId)?.title ?? a.jobId.slice(0, 8)} compact />
@@ -439,7 +439,7 @@ export default function SchedulePage() {
               {filtered.length === 0 ? (
                 <Card>
                   <div className="text-center py-10">
-                    <p className="text-sm text-fg-muted">No appointments match your search</p>
+                    <p className="text-sm text-fg-muted">Nenhum agendamento corresponde à busca</p>
                     <button
                       onClick={() => setSearch("")}
                       className="text-xs text-fg-link hover:text-fg mt-1 cursor-pointer bg-transparent border-none"
@@ -554,7 +554,7 @@ export default function SchedulePage() {
                   if (!todayCell || todayCell.appts.length === 0) return null;
                   return (
                     <div className="mt-4">
-                      <h4 className="text-xs font-semibold text-fg-muted mb-2">Today&rsquo;s Appointments</h4>
+                      <h4 className="text-xs font-semibold text-fg-muted mb-2">Agendamentos de hoje</h4>
                       <div className="flex flex-col gap-2">
                         {todayCell.appts.map((a) => (
                           <AppointmentRow key={a.id} appt={a} jobTitle={jobMap.get(a.jobId)?.title ?? a.jobId.slice(0, 8)} compact />
