@@ -33,8 +33,8 @@ async function createJob(body: {
   });
 
   if (!response.ok) {
-    const message = await response.text().catch(() => "Unable to create job");
-    throw new Error(message || "Unable to create job");
+    const message = await response.text().catch(() => "Não foi possível criar o serviço");
+    throw new Error(message || "Não foi possível criar o serviço");
   }
 
   return response.json() as Promise<JobDTO>;
@@ -93,19 +93,19 @@ export default function NewJobPage() {
     setError(null);
 
     if (!title.trim()) {
-      setError("Enter a job title before continuing.");
+      setError("Informe o título do serviço.");
       return;
     }
     if (customerMode === "existing" && !customerId) {
-      setError("Select a customer or create a new one.");
+      setError("Selecione ou cadastre um cliente.");
       return;
     }
     if (customerMode === "new" && !customerName.trim()) {
-      setError("Enter the new customer’s name.");
+      setError("Informe o nome do novo cliente.");
       return;
     }
     if (scheduleNow && !startsAt) {
-      setError("Choose a start date and time.");
+      setError("Escolha a data e o horário de início.");
       return;
     }
 
@@ -152,8 +152,8 @@ export default function NewJobPage() {
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader
-        title="New job"
-        description="Create the work order, customer record, and appointment in one intake flow."
+        title="Novo serviço"
+        description="Crie a ordem de serviço, o cadastro do cliente e o agendamento em um só fluxo."
       />
 
       {error && (
@@ -166,8 +166,8 @@ export default function NewJobPage() {
         <div className="space-y-5">
           <Card>
             <CardHeader>
-              <CardTitle>Customer</CardTitle>
-              <p className="text-xs text-fg-muted">Attach this job to an existing customer or create the customer during intake.</p>
+              <CardTitle>Cliente</CardTitle>
+              <p className="text-xs text-fg-muted">Vincule a um cliente existente ou cadastre um novo.</p>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-2 rounded-xl bg-surface-100 p-1">
@@ -187,7 +187,7 @@ export default function NewJobPage() {
 
               {customerMode === "existing" ? (
                 <div>
-                  <label htmlFor="customer" className="mb-1.5 block text-xs font-semibold text-fg-muted">Customer</label>
+                  <label htmlFor="customer" className="mb-1.5 block text-xs font-semibold text-fg-muted">Cliente</label>
                   <select
                     id="customer"
                     value={customerId}
@@ -201,21 +201,21 @@ export default function NewJobPage() {
                     ))}
                   </select>
                   {!loading && customers.length === 0 && (
-                    <p className="mt-2 text-xs text-yellow">No customers exist yet. Choose “New customer” to create one.</p>
+                    <p className="mt-2 text-xs text-yellow">Nenhum cliente cadastrado. Escolha “Novo cliente” para criar um.</p>
                   )}
                 </div>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="sm:col-span-2">
-                    <label htmlFor="customer-name" className="mb-1.5 block text-xs font-semibold text-fg-muted">Customer name</label>
-                    <Input id="customer-name" value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Jordan Smith" />
+                    <label htmlFor="customer-name" className="mb-1.5 block text-xs font-semibold text-fg-muted">Nome do cliente</label>
+                    <Input id="customer-name" value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="João Silva" />
                   </div>
                   <div>
-                    <label htmlFor="customer-phone" className="mb-1.5 block text-xs font-semibold text-fg-muted">Phone</label>
-                    <Input id="customer-phone" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} placeholder="(555) 555-0199" />
+                    <label htmlFor="customer-phone" className="mb-1.5 block text-xs font-semibold text-fg-muted">Telefone</label>
+                    <Input id="customer-phone" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} placeholder="(86) 99999-0000" />
                   </div>
                   <div>
-                    <label htmlFor="customer-email" className="mb-1.5 block text-xs font-semibold text-fg-muted">Email</label>
+                    <label htmlFor="customer-email" className="mb-1.5 block text-xs font-semibold text-fg-muted">E-mail</label>
                     <Input id="customer-email" type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} placeholder="jordan@example.com" />
                   </div>
                 </div>
@@ -225,22 +225,22 @@ export default function NewJobPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Work order</CardTitle>
-              <p className="text-xs text-fg-muted">Capture what the customer needs before assigning or dispatching the visit.</p>
+              <CardTitle>Ordem de serviço</CardTitle>
+              <p className="text-xs text-fg-muted">Registre a necessidade do cliente antes de atribuir ou agendar a visita.</p>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <label htmlFor="job-title" className="mb-1.5 block text-xs font-semibold text-fg-muted">Job title</label>
-                <Input id="job-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Washer leaking during drain" />
+                <label htmlFor="job-title" className="mb-1.5 block text-xs font-semibold text-fg-muted">Título do serviço</label>
+                <Input id="job-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Máquina de lavar com vazamento" />
               </div>
               <div>
-                <label htmlFor="job-description" className="mb-1.5 block text-xs font-semibold text-fg-muted">Customer complaint and access notes</label>
+                <label htmlFor="job-description" className="mb-1.5 block text-xs font-semibold text-fg-muted">Problema relatado e observações de acesso</label>
                 <textarea
                   id="job-description"
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                   rows={5}
-                  placeholder="Describe the issue, preferred contact method, parking, gate codes, pets, or other arrival notes."
+                  placeholder="Descreva o problema, o contato preferido e as orientações de chegada."
                   className="w-full resize-y rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg placeholder:text-fg-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                 />
               </div>
@@ -253,14 +253,14 @@ export default function NewJobPage() {
             <CardHeader>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <CardTitle>Schedule and dispatch</CardTitle>
-                  <p className="mt-1 text-xs text-fg-muted">Leave scheduling off to create an unscheduled lead.</p>
+                  <CardTitle>Agendamento e distribuição</CardTitle>
+                  <p className="mt-1 text-xs text-fg-muted">Desative o agendamento para criar um pedido sem data.</p>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={scheduleNow}
-                  aria-label="Schedule this job"
+                  aria-label="Agendar este serviço"
                   onClick={() => setScheduleNow((value) => !value)}
                   className={`relative h-7 w-12 rounded-full transition-colors ${scheduleNow ? "bg-accent" : "bg-surface-400"}`}
                 >
@@ -272,12 +272,12 @@ export default function NewJobPage() {
               {scheduleNow ? (
                 <>
                   <div>
-                    <label htmlFor="starts-at" className="mb-1.5 block text-xs font-semibold text-fg-muted">Start date and time</label>
+                    <label htmlFor="starts-at" className="mb-1.5 block text-xs font-semibold text-fg-muted">Data e horário de início</label>
                     <Input id="starts-at" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                     <div>
-                      <label htmlFor="duration" className="mb-1.5 block text-xs font-semibold text-fg-muted">Visit length</label>
+                      <label htmlFor="duration" className="mb-1.5 block text-xs font-semibold text-fg-muted">Duração da visita</label>
                       <select id="duration" value={durationMinutes} onChange={(event) => setDurationMinutes(event.target.value)} className="h-11 w-full rounded-lg border border-border bg-surface-200 px-3 text-sm text-fg">
                         <option value="30">30 minutes</option>
                         <option value="60">1 hour</option>
@@ -287,9 +287,9 @@ export default function NewJobPage() {
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="technician" className="mb-1.5 block text-xs font-semibold text-fg-muted">Technician</label>
+                      <label htmlFor="technician" className="mb-1.5 block text-xs font-semibold text-fg-muted">Técnico</label>
                       <select id="technician" value={technicianId} onChange={(event) => setTechnicianId(event.target.value)} className="h-11 w-full rounded-lg border border-border bg-surface-200 px-3 text-sm text-fg">
-                        <option value="">Unassigned</option>
+                        <option value="">Sem responsável</option>
                         {technicians.map((technician) => (
                           <option key={technician.id} value={technician.id}>{technician.name}</option>
                         ))}
@@ -307,15 +307,15 @@ export default function NewJobPage() {
 
           <Card className="border-accent/25 bg-accent/5">
             <CardContent className="space-y-3 pt-5">
-              <p className="text-sm font-semibold text-fg">What happens next</p>
+              <p className="text-sm font-semibold text-fg">Próximos passos</p>
               <p className="text-xs leading-5 text-fg-muted">
                 OpenFieldPro creates the customer when needed, creates the work order, adds the appointment when scheduled, and opens the job detail for estimates, notes, photos, invoices, and payment.
               </p>
               <Button type="submit" className="w-full" disabled={saving || loading}>
-                {saving ? "Creating job…" : scheduleNow ? "Create and schedule job" : "Create unscheduled job"}
+                {saving ? "Criando serviço…" : scheduleNow ? "Criar e agendar serviço" : "Criar serviço sem agendamento"}
               </Button>
               <Button type="button" variant="secondary" className="w-full" onClick={() => router.back()} disabled={saving}>
-                Cancel
+                Cancelar
               </Button>
             </CardContent>
           </Card>
