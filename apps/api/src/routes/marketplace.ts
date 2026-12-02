@@ -11,7 +11,7 @@ const profileInput = z.object({
   displayName: z.string().trim().min(3).max(100),
   category: cat, city: z.string().trim().min(2).max(100), state,
   description: z.string().trim().min(20).max(1200),
-  whatsapp: z.string().trim().regex(/^(?:|[1-9][0-9]{10,12})$/),
+  whatsapp: z.string().trim().regex(/^(?:|[1-9][0-9]{9,10})$/),
   published: z.boolean(),
 }).strict();
 const searchInput = z.object({ category: cat.optional(), city: z.string().trim().max(100).optional(), state: state.optional(), offset: z.coerce.number().int().min(0).max(10000).default(0) });
