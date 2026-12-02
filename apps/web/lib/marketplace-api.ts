@@ -3,7 +3,7 @@ export class MarketplaceError extends Error {
   constructor(public status:number, message:string){super(message);}
 }
 export async function marketplaceRequest<T>(path:string, method="GET", data?:unknown):Promise<T>{
-  const response=await fetch(BASE+"/api"+path,{method,credentials:"include",cache:"no-store",...(data!==undefined?{headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}:{})});
+  const response=await fetch(BASE+"/api"+path,{method,credentials:"include",cache:"no-store",...(data!==undefined?{headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}:{})}).catch(()=>{throw new MarketplaceError(0,"Não foi possível conectar ao servidor. Confira se a API está ativa.");});
   const result=await response.json().catch(()=>null);
   if(!response.ok)throw new MarketplaceError(response.status,typeof result?.error==="string"?result.error:"Não foi possível concluir a operação. Confira os dados.");
   return result as T;
