@@ -49,16 +49,13 @@ export function formatDispatchApiError(status: number, statusText: string, body:
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
-    "content-type": "application/json",
     ...(init?.headers as Record<string, string> | undefined),
   };
 
-  if (typeof window !== "undefined") {
-    const token = localStorage.getItem("ofp_token");
-    if (token) headers.authorization = `Bearer ${token}`;
-  }
+  if (init?.body) headers["content-type"] = "application/json";
 
-  const response = await fetch(`${BASE}${path}`, { ...init, headers });
+  const response = await fetch(`${BASE}${path}`, { ...init, headers, credentials: "include", cache: "no-store" }).catch((error: unknown) => { if (error instanceof Error && error.name === "AbortError") throw error; throw new Error("Servidor indisponível. Confira se a API está ativa."); });
+  if (response.status === 401) throw new Error("Sessão expirada. Entre novamente na ServProx.");
   if (!response.ok) {
     const body = await response.text().catch(() => "");
     throw new Error(formatDispatchApiError(response.status, response.statusText, body));
