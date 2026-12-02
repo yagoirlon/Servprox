@@ -61,7 +61,7 @@ export default function NewDiagnosticPage() {
     event.preventDefault();
     setError(null);
     if (!jobId || !equipmentId) {
-      setError("Select a job and the exact appliance before starting diagnostics.");
+      setError("Selecione o serviço e o equipamento correto antes de iniciar o diagnóstico.");
       return;
     }
 
@@ -89,25 +89,25 @@ export default function NewDiagnosticPage() {
   return (
     <div>
       <PageHeader
-        title="Start diagnostic"
-        description="Bind the work order to the exact appliance and applicable workflow before testing."
+        title="Iniciar diagnóstico"
+        description="Vincule a ordem de serviço ao equipamento correto e ao procedimento aplicável antes dos testes."
         actions={
           <Link href="/diagnostics">
-            <Button variant="secondary" size="sm">Cancel</Button>
+            <Button variant="secondary" size="sm">Cancelar</Button>
           </Link>
         }
       />
 
       <form onSubmit={submit} className="grid gap-6 xl:grid-cols-[1fr_.72fr]">
         <Card>
-          <CardHeader><CardTitle>Field intake</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Dados do atendimento</CardTitle></CardHeader>
           <CardContent className="space-y-5">
             {loading ? (
-              <p className="text-sm text-fg-muted">Loading jobs, appliances, and workflows…</p>
+              <p className="text-sm text-fg-muted">Carregando serviços, equipamentos e procedimentos…</p>
             ) : (
               <>
                 <label className="block">
-                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-fg-muted">Assigned job</span>
+                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-fg-muted">Serviço atribuído</span>
                   <select
                     value={jobId}
                     onChange={(event) => {
@@ -117,7 +117,7 @@ export default function NewDiagnosticPage() {
                     className="w-full rounded-lg border border-border bg-surface-200 px-3 py-2.5 text-sm text-fg"
                     required
                   >
-                    <option value="">Select a job</option>
+                    <option value="">Selecione um serviço</option>
                     {jobs
                       .filter((job) => !["completed", "canceled"].includes(job.status))
                       .map((job) => (
@@ -127,7 +127,7 @@ export default function NewDiagnosticPage() {
                 </label>
 
                 <label className="block">
-                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-fg-muted">Exact appliance</span>
+                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-fg-muted">Equipamento específico</span>
                   <select
                     value={equipmentId}
                     onChange={(event) => setEquipmentId(event.target.value)}
@@ -135,7 +135,7 @@ export default function NewDiagnosticPage() {
                     required
                     disabled={!jobId}
                   >
-                    <option value="">Select model and serial</option>
+                    <option value="">Selecione modelo e número de série</option>
                     {eligibleEquipment.map((item) => (
                       <option key={item.id} value={item.id}>
                         {[item.make, item.model, item.serialNumber && `S/N ${item.serialNumber}`]
@@ -146,19 +146,19 @@ export default function NewDiagnosticPage() {
                   </select>
                   {jobId && eligibleEquipment.length === 0 && (
                     <span className="mt-2 block text-xs text-yellow">
-                      No appliance record is attached to this customer. Add equipment from the customer profile first.
+                      Não há equipamento vinculado ao cliente. Cadastre o equipamento no perfil do cliente.
                     </span>
                   )}
                 </label>
 
                 <label className="block">
-                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-fg-muted">Validated workflow</span>
+                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-fg-muted">Procedimento validado</span>
                   <select
                     value={workflowId}
                     onChange={(event) => setWorkflowId(event.target.value)}
                     className="w-full rounded-lg border border-border bg-surface-200 px-3 py-2.5 text-sm text-fg"
                   >
-                    <option value="">No matching workflow — mark identification/coverage required</option>
+                    <option value="">Nenhum procedimento compatível — identificação ou cobertura necessária</option>
                     {workflows.map((workflow) => (
                       <option key={workflow.id} value={workflow.id}>
                         {workflow.name} · {workflow.supportStatus} · v{workflow.versionNumber}
@@ -168,35 +168,35 @@ export default function NewDiagnosticPage() {
                 </label>
 
                 <label className="block">
-                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-fg-muted">Customer-reported complaint</span>
+                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-fg-muted">Problema relatado pelo cliente</span>
                   <textarea
                     value={complaint}
                     onChange={(event) => setComplaint(event.target.value)}
                     rows={3}
-                    placeholder="What did the customer report, in their words?"
+                    placeholder="O que o cliente relatou, em suas próprias palavras?"
                     className="w-full rounded-lg border border-border bg-surface-200 px-3 py-2.5 text-sm text-fg placeholder:text-fg-dim"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-fg-muted">Technician observation</span>
+                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-fg-muted">Observação do técnico</span>
                   <textarea
                     value={observation}
                     onChange={(event) => setObservation(event.target.value)}
                     rows={3}
-                    placeholder="What is actively observed at the unit?"
+                    placeholder="O que foi observado no equipamento?"
                     className="w-full rounded-lg border border-border bg-surface-200 px-3 py-2.5 text-sm text-fg placeholder:text-fg-dim"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-fg-muted">Error codes</span>
+                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-fg-muted">Códigos de erro</span>
                   <Input
                     value={errorCodes}
                     onChange={(event) => setErrorCodes(event.target.value)}
                     placeholder="F6E0, F2E1"
                   />
-                  <span className="mt-1 block text-xs text-fg-dim">Separate multiple codes with commas.</span>
+                  <span className="mt-1 block text-xs text-fg-dim">Separe os códigos por vírgulas.</span>
                 </label>
               </>
             )}
@@ -204,26 +204,26 @@ export default function NewDiagnosticPage() {
             {error && <p className="rounded-lg border border-red/30 bg-red/5 p-3 text-sm text-red">{error}</p>}
 
             <Button type="submit" disabled={saving || loading || !jobId || !equipmentId}>
-              {saving ? "Starting…" : workflowId ? "Start validated workflow" : "Create unresolved session"}
+              {saving ? "Iniciando…" : workflowId ? "Iniciar procedimento validado" : "Criar sessão pendente de diagnóstico"}
             </Button>
           </CardContent>
         </Card>
 
         <div className="space-y-6">
           <Card>
-            <CardHeader><CardTitle>Applicability gate</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Verificação de aplicabilidade</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-sm text-fg-muted">
-              <p>The model and serial must be confirmed before a workflow is treated as applicable.</p>
-              <p>A missing workflow is not an error. It creates an explicit coverage-required state.</p>
-              <p>Experimental and pilot workflows must remain visibly labeled during field use.</p>
+              <p>Confirme o modelo e o número de série antes de considerar um procedimento aplicável.</p>
+              <p>A ausência de um procedimento não é um erro: indica que é necessário verificar a cobertura técnica.</p>
+              <p>Procedimentos experimentais e piloto devem permanecer claramente identificados durante o atendimento.</p>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle>Safety boundary</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Limites de segurança</CardTitle></CardHeader>
             <CardContent>
               <p className="text-sm text-fg-muted">
-                OpenFieldPro supports qualified technicians. The active check must still define power state,
-                operating condition, meter mode, exact points, and stop conditions.
+                A ServProx, com base no OpenFieldPro, destina-se a técnicos qualificados. A verificação deve definir o estado de alimentação,
+                a condição de operação, o modo do instrumento de medição, os pontos exatos e as condições de interrupção.
               </p>
             </CardContent>
           </Card>
