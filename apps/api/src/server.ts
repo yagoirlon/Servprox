@@ -69,6 +69,7 @@ export function buildServer(
   app.register(cors, {
     origin: resolveCorsOrigin(),
     credentials: true,
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     exposedHeaders: ["Content-Disposition"],
   });
   app.register(jwt, {
@@ -156,11 +157,11 @@ export function buildServer(
   return app;
 }
 
-const isMain = import.meta.url === pathToFileURL(process.argv[1]).href;
+const isMain = !!process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   const port = Number(process.env.API_PORT ?? 3001);
   buildServer()
-    .listen({ port, host: "0.0.0.0" })
+    .listen({ port, host: process.env.API_HOST ?? "0.0.0.0" })
     .catch((err) => {
       console.error(err);
       process.exit(1);
