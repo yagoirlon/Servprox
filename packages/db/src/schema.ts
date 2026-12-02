@@ -593,3 +593,47 @@ export const documents = pgTable(
     orgDocument: uniqueIndex("documents_org_kind_document_idx").on(t.orgId, t.kind, t.documentId),
   }),
 );
+
+/** ServProx marketplace: one public listing per organization. */
+export const marketplaceProfiles = pgTable("marketplace_profiles", {
+  id: id(),
+  orgId: orgId(),
+  displayName: text("display_name").notNull(),
+  category: text("category").notNull(),
+  city: text("city").notNull(),
+  cityKey: text("city_key").notNull(),
+  state: text("state").notNull(),
+  description: text("description").notNull(),
+  whatsapp: text("whatsapp").notNull().default(""),
+  published: boolean("published").notNull().default(false),
+  blocked: boolean("blocked").notNull().default(false),
+  createdAt: ts(),
+  updatedAt: updatedAt(),
+}, (t) => ({
+  orgUnique: uniqueIndex("marketplace_profile_org_uq").on(t.orgId),
+  lookup: index("marketplace_profile_lookup_idx").on(t.published, t.blocked, t.category, t.cityKey, t.state),
+}));
+
+export const marketplaceLeads = pgTable("marketplace_leads", {
+  id: id(),
+  profileId: uuid("profile_id").notNull().references(() => marketplaceProfiles.id, { onDelete: "cascade" }),
+  orgId: orgId(),
+  customerName: text("customer_name").notNull(),
+  contact: text("contact").notNull(),
+  message: text("message").notNull(),
+  status: text("status").notNull().default("new"),
+  createdAt: ts(),
+}, (t) => ({ orgLookup: index("marketplace_leads_org_idx").on(t.orgId, t.createdAt) }));
+
+export const marketplaceCampaigns = pgTable("marketplace_campaigns", {
+  id: id(),
+  profileId: uuid("profile_id").notNull().references(() => marketplaceProfiles.id, { onDelete: "cascade" }),
+  orgId: orgId(),
+  plan: text("plan").notNull(),
+  priceCents: integer("price_cents").notNull(),
+  days: integer("days").notNull(),
+  status: text("status").notNull().default("pending"),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  createdAt: ts(),
+}, (t) => ({ orgLookup: index("marketplace_campaigns_org_idx").on(t.orgId, t.createdAt) }));
