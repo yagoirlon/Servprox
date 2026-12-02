@@ -12,11 +12,11 @@ import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/empty-state";
 
 const COLUMNS = [
-  { status: "lead", label: "Lead", color: "border-t-purple" },
-  { status: "scheduled", label: "Scheduled", color: "border-t-blue" },
-  { status: "in_progress", label: "In Progress", color: "border-t-yellow" },
-  { status: "completed", label: "Completed", color: "border-t-green" },
-  { status: "canceled", label: "Canceled", color: "border-t-red" },
+  { status: "lead", label: "Novo pedido", color: "border-t-purple" },
+  { status: "scheduled", label: "Agendado", color: "border-t-blue" },
+  { status: "in_progress", label: "Em andamento", color: "border-t-yellow" },
+  { status: "completed", label: "Concluído", color: "border-t-green" },
+  { status: "canceled", label: "Cancelado", color: "border-t-red" },
 ] as const;
 
 export default function PipelinePage() {
@@ -99,7 +99,7 @@ export default function PipelinePage() {
   return (
     <div>
       <PageHeader
-        title="Pipeline"
+        title="Funil de vendas"
         description={`${jobs.length} job${jobs.length !== 1 ? "s" : ""} across 5 stages`}
         actions={
           <Link href="/schedule">
@@ -119,8 +119,8 @@ export default function PipelinePage() {
       {jobs.length === 0 && !error ? (
         <Card>
           <EmptyState
-            title="No jobs yet"
-            description="Your pipeline will show here once you create jobs."
+            title="Nenhum serviço cadastrado"
+            description="O funil aparecerá aqui após cadastrar serviços."
           />
         </Card>
       ) : (
@@ -129,7 +129,7 @@ export default function PipelinePage() {
           <div className="mb-4">
             <Input
               type="search"
-              placeholder="Search by job title or customer..."
+              placeholder="Buscar por serviço ou cliente..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="max-w-xs"
