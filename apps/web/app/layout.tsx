@@ -4,14 +4,14 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { AppShell } from "@/components/app-shell";
 
 export const metadata = {
-  title: "OpenFieldPro — Open-source field service management",
+  title: "ServProx — Gestão de serviços",
   description:
-    "Open-source field service management with CRM, scheduling, dispatch, estimates, invoices, payments, service plans, reporting, and technician mobile workflows.",
+    "Plataforma de gestão de clientes, equipes, serviços, agendas, orçamentos e pagamentos.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="pt-BR" data-theme="light" suppressHydrationWarning>
       <body>
         <ThemeProvider>
           <AppShell>{children}</AppShell>
