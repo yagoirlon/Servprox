@@ -22,7 +22,7 @@ interface InvoiceRow {
 type BusyAction = { jobId: string; action: "start" | "complete" | "invoice" } | null;
 
 function customerName(job: JobDTO, customers: Map<string, CustomerDTO>) {
-  return customers.get(job.customerId)?.name ?? "Customer unavailable";
+  return customers.get(job.customerId)?.name ?? "Cliente indisponível";
 }
 
 export default function CloseoutPage() {
@@ -98,7 +98,7 @@ export default function CloseoutPage() {
 
   async function createInvoice(job: JobDTO) {
     if (job.total <= 0) {
-      setError("Add billable line items before creating an invoice.");
+      setError("Adicione itens cobráveis antes de criar a fatura.");
       return;
     }
     setError(null);
@@ -116,7 +116,7 @@ export default function CloseoutPage() {
   if (loading) {
     return (
       <div>
-        <PageHeader title="Job closeout" description="Move completed field work into billing without losing the handoff." />
+        <PageHeader title="Encerramento de serviços" description="Encaminhe os serviços concluídos para faturamento sem perder o histórico." />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-24 rounded-xl" />)}
         </div>
@@ -131,12 +131,12 @@ export default function CloseoutPage() {
   return (
     <div data-testid="closeout-board">
       <PageHeader
-        title="Job closeout"
-        description="Start work, complete the visit, resolve missing pricing, and create the invoice from one operations queue."
+        title="Encerramento de serviços"
+        description="Inicie e conclua a visita, defina preços pendentes e gere a fatura em uma só fila."
         actions={
           <div className="flex gap-2">
-            <Link href="/jobs/new"><Button variant="secondary" size="sm">New job</Button></Link>
-            <Link href="/invoices"><Button size="sm">Invoices</Button></Link>
+            <Link href="/jobs/new"><Button variant="secondary" size="sm">Novo serviço</Button></Link>
+            <Link href="/invoices"><Button size="sm">Faturas</Button></Link>
           </div>
         }
       />
@@ -149,11 +149,11 @@ export default function CloseoutPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {[
-          ["Awaiting start", scheduled.length, "text-blue"],
-          ["In progress", inProgress.length, "text-yellow"],
-          ["Ready to invoice", readyToInvoice.length, "text-green"],
-          ["Needs pricing", needsPricing.length, needsPricing.length ? "text-red" : "text-green"],
-          ["Invoiced", recentlyInvoiced.length, "text-fg"],
+          ["Aguardando início", scheduled.length, "text-blue"],
+          ["Em andamento", inProgress.length, "text-yellow"],
+          ["Pronto para faturar", readyToInvoice.length, "text-green"],
+          ["Precisa de preço", needsPricing.length, needsPricing.length ? "text-red" : "text-green"],
+          ["Faturado", recentlyInvoiced.length, "text-fg"],
         ].map(([label, value, tone]) => (
           <Card key={String(label)}>
             <CardContent className="p-4">
@@ -165,7 +165,7 @@ export default function CloseoutPage() {
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
-        <QueueCard title="Awaiting start" description="Scheduled jobs ready for the technician to begin." empty="No scheduled jobs are waiting to start.">
+        <QueueCard title="Aguardando início" description="Serviços agendados prontos para iniciar." empty="Nenhum serviço aguardando início.">
           {scheduled.map((job) => (
             <JobCard key={job.id} job={job} customer={customerName(job, customerMap)}>
               <Button
@@ -174,13 +174,13 @@ export default function CloseoutPage() {
                 disabled={busy?.jobId === job.id}
                 aria-label={`Start ${job.title}`}
               >
-                {busy?.jobId === job.id ? "Starting…" : "Start job"}
+                {busy?.jobId === job.id ? "Iniciando…" : "Iniciar serviço"}
               </Button>
             </JobCard>
           ))}
         </QueueCard>
 
-        <QueueCard title="In progress" description="Active field work that still needs a completion decision." empty="No jobs are currently in progress.">
+        <QueueCard title="Em andamento" description="Serviços em andamento que precisam ser concluídos." empty="Nenhum serviço em andamento.">
           {inProgress.map((job) => (
             <JobCard key={job.id} job={job} customer={customerName(job, customerMap)}>
               <Button
@@ -189,13 +189,13 @@ export default function CloseoutPage() {
                 disabled={busy?.jobId === job.id}
                 aria-label={`Complete ${job.title}`}
               >
-                {busy?.jobId === job.id ? "Completing…" : "Mark complete"}
+                {busy?.jobId === job.id ? "Concluindo…" : "Marcar como concluído"}
               </Button>
             </JobCard>
           ))}
         </QueueCard>
 
-        <QueueCard title="Ready to invoice" description="Completed jobs with billable pricing and no active invoice." empty="No completed jobs are ready for invoicing.">
+        <QueueCard title="Pronto para faturar" description="Serviços concluídos com preço e sem fatura ativa." empty="Nenhum serviço pronto para faturar.">
           {readyToInvoice.map((job) => (
             <JobCard key={job.id} job={job} customer={customerName(job, customerMap)}>
               <Button
@@ -204,16 +204,16 @@ export default function CloseoutPage() {
                 disabled={busy?.jobId === job.id}
                 aria-label={`Create invoice for ${job.title}`}
               >
-                {busy?.jobId === job.id ? "Creating…" : "Create invoice"}
+                {busy?.jobId === job.id ? "Criando…" : "Criar fatura"}
               </Button>
             </JobCard>
           ))}
         </QueueCard>
 
-        <QueueCard title="Needs pricing" description="Completed jobs that cannot be invoiced because their total is still zero." empty="No completed jobs are missing pricing.">
+        <QueueCard title="Precisa de preço" description="Serviços concluídos sem preço definido." empty="Nenhum serviço concluído sem preço.">
           {needsPricing.map((job) => (
             <JobCard key={job.id} job={job} customer={customerName(job, customerMap)} tone="warning">
-              <Link href={`/jobs/${job.id}`}><Button variant="secondary" size="sm">Add line items</Button></Link>
+              <Link href={`/jobs/${job.id}`}><Button variant="secondary" size="sm">Adicionar itens</Button></Link>
             </JobCard>
           ))}
         </QueueCard>
@@ -221,12 +221,12 @@ export default function CloseoutPage() {
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle>Recently invoiced</CardTitle>
-          <p className="text-xs text-fg-muted">The latest work orders that have crossed into accounts receivable.</p>
+          <CardTitle>Faturados recentemente</CardTitle>
+          <p className="text-xs text-fg-muted">Últimas ordens encaminhadas para contas a receber.</p>
         </CardHeader>
         <CardContent>
           {recentlyInvoiced.length === 0 ? (
-            <p className="py-6 text-center text-sm text-fg-muted">No active invoices have been created yet.</p>
+            <p className="py-6 text-center text-sm text-fg-muted">Nenhuma fatura ativa criada.</p>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               {recentlyInvoiced.map((job) => {
