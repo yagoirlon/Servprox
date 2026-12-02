@@ -1,0 +1,131 @@
+import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
+import { z } from "zod";
+import { and, eq, desc, sql } from "drizzle-orm";
+import { db, users, marketplaceProfiles as profiles, marketplaceLeads as leads, marketplaceCampaigns as campaigns } from "@ofp/db";
+import { categories, marketplaceStates, marketplacePlans, normalizeMarketplace } from "@ofp/shared";
+import { createFixedWindowRateLimit, requestIpKey } from "../rate-limit.js";
+
+const cat = z.string().refine(v => categories.some(c => c.name === v));
+const state = z.string().refine(v => marketplaceStates.includes(v));
+const profileInput = z.object({
+  displayName: z.string().trim().min(3).max(100),
+  category: cat, city: z.string().trim().min(2).max(100), state,
+  description: z.string().trim().min(20).max(1200),
+  whatsapp: z.string().trim().regex(/^(?:|[1-9][0-9]{10,12})$/),
+  published: z.boolean(),
+}).strict();
+const searchInput = z.object({ category: cat.optional(), city: z.string().trim().max(100).optional(), state: state.optional(), offset: z.coerce.number().int().min(0).max(10000).default(0) });
+const leadInput = z.object({ profileId: z.string().uuid(), customerName: z.string().trim().min(2).max(100), contact: z.string().trim().min(5).max(120), message: z.string().trim().min(10).max(1500), consent: z.literal(true) }).strict();
+const rate = (max: number, windowMs: number) => createFixedWindowRateLimit({ max, windowMs, key: requestIpKey });
+const quoteLimit = rate(8, 60 * 60 * 1000);
+const writeLimit = rate(40, 60 * 60 * 1000);
+const browseLimit = rate(180, 60 * 1000);
+const idInput = z.object({ id: z.string().uuid() });
+const publicProfile = { id: profiles.id, displayName: profiles.displayName, category: profiles.category, city: profiles.city, state: profiles.state, description: profiles.description, whatsapp: profiles.whatsapp };
+
+async function owner(req: FastifyRequest, reply: FastifyReply) {
+  try { await req.jwtVerify(); } catch { reply.code(401).send({error:"Entre na sua conta."}); return null; }
+  const u = req.user;
+  if (!u || !z.string().uuid().safeParse(u.userId).success || !z.string().uuid().safeParse(u.orgId).success) { reply.code(401).send({error:"Sessão inválida."}); return null; }
+  const [row] = await db.select({id: users.id, orgId: users.orgId, email: users.email, role: users.role}).from(users).where(and(eq(users.id,u.userId),eq(users.orgId,u.orgId),eq(users.active,true))).limit(1);
+  if (!row || row.role !== "owner" || u.role !== "owner") { reply.code(403).send({error:"Apenas o responsável da empresa pode acessar esta área."}); return null; }
+  return row;
+}
+async function operator(req: FastifyRequest, reply: FastifyReply) {
+  const row = await owner(req,reply);
+  if (!row) return null;
+  const email = process.env.SERVPROX_TEST_ADMIN_EMAIL?.trim().toLowerCase();
+  if (!email || row.email.toLowerCase() !== email) { reply.code(403).send({error:"Acesso restrito ao operador de testes."}); return null; }
+  return row;
+}
+
+export async function marketplaceRoutes(app: FastifyInstance) {
+  // Local beta only. Deliberate production gate until identity verification,
+  // moderation, privacy notices, anti-abuse and payment reconciliation are ready.
+  app.addHook("onRequest", async (_req, reply) => {
+    reply.header("Cache-Control","no-store");
+    if (process.env.NODE_ENV === "production") return reply.code(503).send({error:"Marketplace ainda em beta local."});
+  });
+  app.get("/profiles", {preHandler:browseLimit}, async (req,reply) => {
+    const q=searchInput.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({error:"Filtro inválido."});
+    const {category,city,state:uf,offset}=q.data;
+    const now=new Date();
+    const sponsored=sql<boolean>`exists (select 1 from ${campaigns} where ${campaigns.profileId} = ${profiles.id} and ${campaigns.status} = 'test_active' and ${campaigns.startsAt} <= ${now.toISOString()}::timestamptz and ${campaigns.endsAt} > ${now.toISOString()}::timestamptz)`;
+    const rows=await db.select({...publicProfile,sponsored}).from(profiles).where(and(eq(profiles.published,true),eq(profiles.blocked,false),category?eq(profiles.category,category):undefined,city?eq(profiles.cityKey,normalizeMarketplace(city)):undefined,uf?eq(profiles.state,uf):undefined)).orderBy(desc(sponsored),desc(profiles.updatedAt),profiles.id).limit(25).offset(offset);
+    return {items:rows.slice(0,24),hasMore:rows.length>24};
+  });
+  app.get("/me", async (req,reply) => {
+    const u=await owner(req,reply); if(!u)return;
+    const [profile]=await db.select().from(profiles).where(eq(profiles.orgId,u.orgId)).limit(1);
+    const inbox=await db.select().from(leads).where(eq(leads.orgId,u.orgId)).orderBy(desc(leads.createdAt)).limit(100);
+    const ads=await db.select().from(campaigns).where(eq(campaigns.orgId,u.orgId)).orderBy(desc(campaigns.createdAt)).limit(100);
+    return {profile:profile??null,leads:inbox,campaigns:ads,isTestAdmin:!!process.env.SERVPROX_TEST_ADMIN_EMAIL && u.email.toLowerCase()===process.env.SERVPROX_TEST_ADMIN_EMAIL.trim().toLowerCase()};
+  });
+  app.put("/me/profile",{preHandler:writeLimit},async(req,reply)=>{
+    const u=await owner(req,reply); if(!u)return;
+    const p=profileInput.safeParse(req.body); if(!p.success)return reply.code(400).send({error:"Confira os dados do perfil. Descrição: mínimo 20 caracteres; WhatsApp: somente números com DDD."});
+    const values={...p.data,cityKey:normalizeMarketplace(p.data.city),updatedAt:new Date()};
+    const [row]=await db.insert(profiles).values({...values,orgId:u.orgId}).onConflictDoUpdate({target:profiles.orgId,set:values}).returning();
+    return row;
+  });
+  app.post("/leads",{preHandler:quoteLimit},async(req,reply)=>{
+    const p=leadInput.safeParse(req.body);if(!p.success)return reply.code(400).send({error:"Preencha nome, contato, descrição e autorização de compartilhamento."});
+    const [profile]=await db.select({id:profiles.id,orgId:profiles.orgId}).from(profiles).where(and(eq(profiles.id,p.data.profileId),eq(profiles.published,true),eq(profiles.blocked,false))).limit(1);
+    if(!profile)return reply.code(404).send({error:"Profissional indisponível."});
+    const {customerName,contact,message}=p.data;
+    await db.insert(leads).values({profileId:profile.id,orgId:profile.orgId,customerName,contact,message});
+    return reply.code(201).send({ok:true});
+  });
+  app.patch("/me/leads/:id",{preHandler:writeLimit},async(req,reply)=>{
+    const u=await owner(req,reply);if(!u)return;
+    const i=idInput.safeParse(req.params);const p=z.object({status:z.enum(["new","contacted","closed"])}).strict().safeParse(req.body);
+    if(!i.success||!p.success)return reply.code(400).send({error:"Solicitação inválida."});
+    const [row]=await db.update(leads).set({status:p.data.status}).where(and(eq(leads.id,i.data.id),eq(leads.orgId,u.orgId))).returning();
+    if(!row)return reply.code(404).send({error:"Solicitação não encontrada."});
+    return row;
+  });
+  app.post("/me/campaigns",{preHandler:writeLimit},async(req,reply)=>{
+    const u=await owner(req,reply);if(!u)return;
+    const p=z.object({plan:z.enum(["day","week","month"])}).strict().safeParse(req.body);
+    if(!p.success)return reply.code(400).send({error:"Plano inválido."});
+    const plan=marketplacePlans.find(x=>x.id===p.data.plan)!;
+    const result=await db.transaction(async tx=>{
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${u.orgId}))`);
+      const [profile]=await tx.select().from(profiles).where(and(eq(profiles.orgId,u.orgId),eq(profiles.published,true),eq(profiles.blocked,false))).limit(1);
+      if(!profile)return {error:"Publique seu perfil antes de solicitar destaque."};
+      const [existing]=await tx.select({id:campaigns.id}).from(campaigns).where(and(eq(campaigns.orgId,u.orgId),sql`(${campaigns.status} = 'pending' OR (${campaigns.status} = 'test_active' AND ${campaigns.endsAt} > now()))`)).limit(1);
+      if(existing)return {error:"Já existe uma campanha pendente ou ativa."};
+      const [row]=await tx.insert(campaigns).values({profileId:profile.id,orgId:u.orgId,plan:plan.id,days:plan.days,priceCents:plan.priceCents}).returning();
+      return {row};
+    });
+    if("error" in result)return reply.code(409).send({error:result.error});
+    return reply.code(201).send(result.row);
+  });
+  app.patch("/me/campaigns/:id/cancel",{preHandler:writeLimit},async(req,reply)=>{
+    const u=await owner(req,reply);if(!u)return;
+    const i=idInput.safeParse(req.params);if(!i.success)return reply.code(400).send({error:"Campanha inválida."});
+    const [row]=await db.update(campaigns).set({status:"cancelled"}).where(and(eq(campaigns.id,i.data.id),eq(campaigns.orgId,u.orgId),eq(campaigns.status,"pending"))).returning();
+    if(!row)return reply.code(404).send({error:"Campanha pendente não encontrada."}); return row;
+  });
+  app.get("/test-admin",async(req,reply)=>{
+    if(!await operator(req,reply))return;
+    const listings=await db.select().from(profiles).orderBy(desc(profiles.createdAt)).limit(100);
+    const pending=await db.select({id:campaigns.id,displayName:profiles.displayName,category:profiles.category,days:campaigns.days,priceCents:campaigns.priceCents,status:campaigns.status}).from(campaigns).innerJoin(profiles,eq(campaigns.profileId,profiles.id)).where(eq(campaigns.status,"pending")).orderBy(desc(campaigns.createdAt)).limit(100);
+    return {profiles:listings,campaigns:pending};
+  });
+  app.patch("/test-admin/profiles/:id",{preHandler:writeLimit},async(req,reply)=>{
+    if(!await operator(req,reply))return;
+    const i=idInput.safeParse(req.params);const p=z.object({blocked:z.boolean()}).strict().safeParse(req.body);
+    if(!i.success||!p.success)return reply.code(400).send({error:"Dados inválidos."});
+    const [row]=await db.update(profiles).set({blocked:p.data.blocked,updatedAt:new Date()}).where(eq(profiles.id,i.data.id)).returning({id:profiles.id});
+    if(!row)return reply.code(404).send({error:"Perfil não encontrado."});return row;
+  });
+  app.patch("/test-admin/campaigns/:id",{preHandler:writeLimit},async(req,reply)=>{
+    if(!await operator(req,reply))return;
+    const i=idInput.safeParse(req.params);const p=z.object({action:z.enum(["activate_test","reject"])}).strict().safeParse(req.body);
+    if(!i.success||!p.success)return reply.code(400).send({error:"Dados inválidos."});
+    const [row]=await db.update(campaigns).set(p.data.action==="activate_test"?{status:"test_active",startsAt:new Date(),endsAt:sql`now() + ${campaigns.days} * interval '1 day'`}:{status:"cancelled"}).where(and(eq(campaigns.id,i.data.id),eq(campaigns.status,"pending"))).returning();
+    if(!row)return reply.code(404).send({error:"Campanha pendente não encontrada."});return row;
+  });
+}
