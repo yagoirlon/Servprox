@@ -1,6 +1,6 @@
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
-class ApiError extends Error {
+export class ApiError extends Error {
   constructor(
     public status: number,
     body: string,
@@ -38,11 +38,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   ) {
     headers["content-type"] = "application/json";
   }
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    credentials: init?.credentials ?? "include",
-    headers,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, { ...init, credentials: init?.credentials ?? "include", headers });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+    throw new Error("Não foi possível conectar à API da ServProx. Confira se o servidor está ativo na porta 3001.");
+  }
   if (!res.ok) {
     const body = await res.text().catch(() => "");
     throw new ApiError(res.status, body);
