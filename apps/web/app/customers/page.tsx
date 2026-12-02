@@ -148,7 +148,7 @@ export default function CustomersPage() {
       setCreatePhone("");
       setCreateNotes("");
     } catch {
-      setCreateErr("Failed to create customer");
+      setCreateErr("Não foi possível criar o cliente");
     } finally {
       setCreating(false);
     }
@@ -213,7 +213,7 @@ export default function CustomersPage() {
   return (
     <div>
       <PageHeader
-        title="Customers"
+        title="Clientes"
         description={
           customers.length > 0
             ? `${filteredSorted.length} of ${customers.length} total`
@@ -234,13 +234,13 @@ export default function CustomersPage() {
             <span className="ml-1.5 font-semibold text-fg">{customers.length}</span>
           </div>
           <div>
-            <span className="text-fg-dim">With activity</span>
+            <span className="text-fg-dim">Com atividade</span>
             <span className="ml-1.5 font-semibold text-fg">
               {lastActivityMap.size}
             </span>
           </div>
           <div>
-            <span className="text-fg-dim">New (30d)</span>
+            <span className="text-fg-dim">Novos (30 dias)</span>
             <span className="ml-1.5 font-semibold text-fg">
               {customers.filter(
                 (c) => new Date(c.createdAt).getTime() > Date.now() - 30 * 86400000
@@ -262,7 +262,7 @@ export default function CustomersPage() {
         <div className="mb-4">
           <Input
             type="search"
-            placeholder="Search customers by name, email, or phone..."
+            placeholder="Buscar clientes por nome, e-mail ou telefone..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="max-w-md"
@@ -274,8 +274,8 @@ export default function CustomersPage() {
       {customers.length === 0 && !error ? (
         <Card>
           <EmptyState
-            title="No customers yet"
-            description="Add your first customer to get started"
+            title="Nenhum cliente cadastrado"
+            description="Cadastre seu primeiro cliente para começar"
           />
           <div className="flex justify-center pb-6">
             <Button size="sm" onClick={() => setShowCreate(true)}>
@@ -290,12 +290,12 @@ export default function CustomersPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <SortHeader field="name" label="Name" />
-                  <TableHead>Email</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <SortHeader field="lastActivity" label="Last activity" />
-                  <SortHeader field="createdAt" label="Added" />
-                  <TableHead className="text-right">Detail</TableHead>
+                  <SortHeader field="name" label="Nome" />
+                  <TableHead>E-mail</TableHead>
+                  <TableHead>Telefone</TableHead>
+                  <SortHeader field="lastActivity" label="Última atividade" />
+                  <SortHeader field="createdAt" label="Adicionado em" />
+                  <TableHead className="text-right">Detalhes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -400,7 +400,7 @@ export default function CustomersPage() {
                       <div className="flex items-center gap-4 pt-2 border-t border-border">
                         {last ? (
                           <div className="flex-1 min-w-0">
-                            <p className="text-xs text-fg-muted">Last activity</p>
+                            <p className="text-xs text-fg-muted">Última atividade</p>
                             <p className="text-xs text-fg leading-snug line-clamp-1 mt-0.5">
                               {last.summary}
                             </p>
@@ -409,7 +409,7 @@ export default function CustomersPage() {
                             </p>
                           </div>
                         ) : (
-                          <p className="text-xs text-fg-dim flex-1">No activity</p>
+                          <p className="text-xs text-fg-dim flex-1">Sem atividade</p>
                         )}
                         <p className="text-xs text-fg-dim text-right shrink-0">
                           Added {new Date(c.createdAt).toLocaleDateString()}
@@ -439,7 +439,7 @@ export default function CustomersPage() {
         }}
       >
         <DialogHeader>
-          <DialogTitle>New Customer</DialogTitle>
+          <DialogTitle>Novo cliente</DialogTitle>
         </DialogHeader>
         <DialogContent>
           <form
@@ -450,43 +450,43 @@ export default function CustomersPage() {
             className="flex flex-col gap-4"
           >
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-fg-muted">Name *</label>
+              <label className="text-xs font-medium text-fg-muted">Nome *</label>
               <input
                 className="h-10 px-3 rounded-lg border border-border bg-surface-300 text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50"
                 value={createName}
                 onChange={(e) => setCreateName(e.target.value)}
-                placeholder="Jane Smith"
+                placeholder="Maria Silva"
                 autoFocus
                 required
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-fg-muted">Email</label>
+              <label className="text-xs font-medium text-fg-muted">E-mail</label>
               <input
                 className="h-10 px-3 rounded-lg border border-border bg-surface-300 text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50"
                 type="email"
                 value={createEmail}
                 onChange={(e) => setCreateEmail(e.target.value)}
-                placeholder="jane@example.com"
+                placeholder="maria@example.com"
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-fg-muted">Phone</label>
+              <label className="text-xs font-medium text-fg-muted">Telefone</label>
               <input
                 className="h-10 px-3 rounded-lg border border-border bg-surface-300 text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50"
                 type="tel"
                 value={createPhone}
                 onChange={(e) => setCreatePhone(e.target.value)}
-                placeholder="(555) 123-4567"
+                placeholder="(86) 99999-0000"
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-fg-muted">Notes</label>
+              <label className="text-xs font-medium text-fg-muted">Observações</label>
               <textarea
                 className="min-h-[80px] px-3 py-2 rounded-lg border border-border bg-surface-300 text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 resize-none"
                 value={createNotes}
                 onChange={(e) => setCreateNotes(e.target.value)}
-                placeholder="Optional notes..."
+                placeholder="Observações opcionais..."
               />
             </div>
             {createErr && (
@@ -494,10 +494,10 @@ export default function CustomersPage() {
             )}
             <DialogFooter>
               <Button type="button" variant="ghost" size="sm" disabled={creating} onClick={() => setShowCreate(false)}>
-                Cancel
+                Cancelar
               </Button>
               <Button type="submit" size="sm" disabled={!createName.trim() || creating}>
-                {creating ? "Creating..." : "Create"}
+                {creating ? "Criando..." : "Criar"}
               </Button>
             </DialogFooter>
           </form>
