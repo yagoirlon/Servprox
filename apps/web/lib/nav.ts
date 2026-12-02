@@ -13,6 +13,7 @@ export interface NavSection {
 }
 
 export const NAV_SECTIONS: NavSection[] = [
+  { label: "ServProx Marketplace", links: [{href:"/marketplace",label:"Meu perfil e anúncios",icon:"★"},{href:"/servicos",label:"Buscar profissionais",icon:"⌕"}] },
   {
     label: "Atendimento",
     links: [
