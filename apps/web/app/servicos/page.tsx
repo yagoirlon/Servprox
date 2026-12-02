@@ -49,7 +49,7 @@ export default function PublicServicesPage() {
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-700 font-black text-white">SP</span>
             <span className="text-xl font-black tracking-tight">Serv<span className="text-teal-700">Prox</span></span>
           </Link>
-          <Link href="/login" className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-800 no-underline hover:bg-slate-100">Área do profissional</Link>
+          <Link href="/marketplace" className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-800 no-underline hover:bg-slate-100">Área do profissional</Link>
           <Link href="/cadastro" className="rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white no-underline">Cadastrar meu serviço</Link>
         </div>
       </header>
