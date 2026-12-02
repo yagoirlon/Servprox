@@ -1,3 +1,4 @@
+export * from "./marketplace.js";
 export * from "./sponsors.js";
 export * from "./documents.js";
 export * from "./business-settings.js";
