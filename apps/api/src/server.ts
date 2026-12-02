@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import jwt from "@fastify/jwt";
+import { marketplaceRoutes } from "./routes/marketplace.js";
 import { healthRoutes } from "./routes/health.js";
 import { authRoutes } from "./routes/auth.js";
 import { customerRoutes } from "./routes/customers.js";
@@ -109,6 +110,7 @@ export function buildServer(
   app.addHook("preHandler", diagnosticAuthoringGuard);
   app.register(healthRoutes, { probes: options.healthProbes, timeoutMs: options.healthProbeTimeoutMs });
   app.get("/internal/drain", async () => apiDrain.status());
+  app.register(marketplaceRoutes, { prefix: "/api/marketplace" });
   app.register(authRoutes, { prefix: "/api/auth" });
   app.register(customerRoutes, { prefix: "/api/customers" });
   app.register(jobRoutes, { prefix: "/api/jobs" });
