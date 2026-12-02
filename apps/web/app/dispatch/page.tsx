@@ -108,7 +108,7 @@ function DispatchCard({
 
       {hasConflict ? (
         <div className="mt-3 rounded-lg border border-red/30 bg-red/10 px-2.5 py-2" role="alert">
-          <p className="text-[10px] font-black uppercase tracking-wide text-red">Time conflict</p>
+          <p className="text-[10px] font-black uppercase tracking-wide text-red">Conflito de horário</p>
           <p className="mt-1 text-[11px] text-fg-muted">
             Overlaps {conflictTitles.join(", ")}
           </p>
@@ -127,7 +127,7 @@ function DispatchCard({
           onChange={(event) => onAssign(appointment, event.target.value || null)}
           className="mt-1.5 w-full rounded-lg border border-border bg-surface-100 px-2.5 py-2 text-xs text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
         >
-          <option value="">Unassigned</option>
+          <option value="">Sem responsável</option>
           {technicians.map((technician) => (
             <option key={technician.id} value={technician.id}>
               {technician.name}
@@ -199,8 +199,8 @@ function DispatchLane({
       <div className="space-y-3 p-3">
         {column.appointments.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border px-3 py-8 text-center">
-            <p className="text-xs font-medium text-fg-muted">No visits assigned</p>
-            <p className="mt-1 text-[11px] text-fg-dim">Drop an appointment here</p>
+            <p className="text-xs font-medium text-fg-muted">Nenhuma visita atribuída</p>
+            <p className="mt-1 text-[11px] text-fg-dim">Arraste um atendimento para cá</p>
           </div>
         ) : (
           column.appointments.map((appointment) => {
@@ -312,8 +312,8 @@ export default function DispatchPage() {
       {
         id: "unassigned",
         technicianId: null,
-        title: "Unassigned",
-        subtitle: "Needs dispatcher attention",
+        title: "Sem responsável",
+        subtitle: "Requer atenção da equipe",
         appointments: unassigned,
       },
       ...technicianColumns,
@@ -333,16 +333,16 @@ export default function DispatchPage() {
     if (conflicts.length > 0) {
       const conflictLabels = conflicts.map((item) => {
         const job = jobsById.get(item.jobId);
-        return `${job?.title ?? "another visit"} (${formatTime(item.startsAt)}–${formatTime(item.endsAt)})`;
+        return `${job?.title ?? "outra visita"} (${formatTime(item.startsAt)}–${formatTime(item.endsAt)})`;
       });
-      const message = `Cannot assign ${jobsById.get(appointment.jobId)?.title ?? "this visit"} to ${technician?.name ?? "that technician"} because it overlaps ${conflictLabels.join(", ")}.`;
+      const message = `Cannot assign ${jobsById.get(appointment.jobId)?.title ?? "esta visita"} to ${technician?.name ?? "esse técnico"} because it overlaps ${conflictLabels.join(", ")}.`;
       setError(message);
       setAnnouncement(message);
       return;
     }
 
     const previous = appointment.technicianId;
-    const title = jobsById.get(appointment.jobId)?.title ?? "Visit";
+    const title = jobsById.get(appointment.jobId)?.title ?? "Visita";
     setError(null);
     setAnnouncement(`Assigning ${title}.`);
     setSavingIds((current) => new Set(current).add(appointment.id));
@@ -353,7 +353,7 @@ export default function DispatchPage() {
     try {
       const saved = await dispatchApi.assignAppointment(appointment.id, technicianId);
       setAppointments((current) => current.map((item) => (item.id === saved.id ? saved : item)));
-      setAnnouncement(`${title} assigned to ${technician?.name ?? "Unassigned"}.`);
+      setAnnouncement(`${title} assigned to ${technician?.name ?? "Sem responsável"}.`);
     } catch (caught) {
       setAppointments((current) =>
         current.map((item) => (item.id === appointment.id ? { ...item, technicianId: previous } : item)),
@@ -404,82 +404,82 @@ export default function DispatchPage() {
         {announcement}
       </p>
       <PageHeader
-        title="Dispatch board"
-        description="Assign today’s visits, balance technician workload, and prevent double-booking."
+        title="Painel de equipes"
+        description="Distribua as visitas de hoje, equilibre a carga dos técnicos e evite conflitos de agenda."
         actions={
           <div className="flex gap-2">
             <Link href="/schedule" className="no-underline">
-              <Button variant="secondary" size="sm">Calendar</Button>
+              <Button variant="secondary" size="sm">Calendário</Button>
             </Link>
-            <Button variant="secondary" size="sm" onClick={() => void load()}>Refresh</Button>
+            <Button variant="secondary" size="sm" onClick={() => void load()}>Atualizar</Button>
           </div>
         }
       />
 
       {error ? (
         <Card className="mb-5 border-red/30 bg-red/5" role="alert">
-          <p className="text-sm font-semibold text-red">Dispatch attention required</p>
+          <p className="text-sm font-semibold text-red">Atenção necessária no painel</p>
           <p className="mt-1 text-xs text-fg-muted">{error}</p>
           <button
             type="button"
             onClick={() => setError(null)}
             className="mt-3 text-xs font-semibold text-red underline underline-offset-2"
           >
-            Dismiss
+            Dispensar
           </button>
         </Card>
       ) : null}
 
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Card className="p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-fg-dim">Visits</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-fg-dim">Visitas</p>
           <p className="mt-2 text-2xl font-black text-fg">{dayAppointments.length}</p>
-          <p className="mt-1 text-xs text-fg-muted">On the selected day</p>
+          <p className="mt-1 text-xs text-fg-muted">No dia selecionado</p>
         </Card>
         <Card className="p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-fg-dim">Unassigned</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-fg-dim">Sem responsável</p>
           <p className={`mt-2 text-2xl font-black ${columns[0]?.appointments.length ? "text-yellow" : "text-green"}`}>
             {columns[0]?.appointments.length ?? 0}
           </p>
-          <p className="mt-1 text-xs text-fg-muted">Needs dispatcher action</p>
+          <p className="mt-1 text-xs text-fg-muted">Requer ação da equipe</p>
         </Card>
         <Card className={`p-4 ${conflictPairCount > 0 ? "border-red/35 bg-red/5" : ""}`}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-fg-dim">Schedule conflicts</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-fg-dim">Conflitos de agenda</p>
           <p className={`mt-2 text-2xl font-black ${conflictPairCount > 0 ? "text-red" : "text-green"}`}>
             {conflictPairCount}
           </p>
-          <p className="mt-1 text-xs text-fg-muted">Overlapping technician visits</p>
+          <p className="mt-1 text-xs text-fg-muted">Visitas simultâneas do técnico</p>
         </Card>
         <Card className="p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-fg-dim">Technicians</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-fg-dim">Técnicos</p>
           <p className="mt-2 text-2xl font-black text-fg">{technicians.length}</p>
-          <p className="mt-1 text-xs text-fg-muted">Active field staff</p>
+          <p className="mt-1 text-xs text-fg-muted">Equipe de campo ativa</p>
         </Card>
         <Card className="p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-fg-dim">Highest load</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-fg-dim">Maior carga</p>
           <p className="mt-2 text-2xl font-black text-fg">{busiestCount}</p>
-          <p className="mt-1 text-xs text-fg-muted">Visits on one lane</p>
+          <p className="mt-1 text-xs text-fg-muted">Visitas por técnico</p>
         </Card>
       </div>
 
       <Card className="mb-5 p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setSelectedDate((current) => addDays(current, -1))}>← Previous</Button>
-            <Button variant="secondary" size="sm" onClick={() => setSelectedDate(new Date())}>Today</Button>
-            <Button variant="secondary" size="sm" onClick={() => setSelectedDate((current) => addDays(current, 1))}>Next →</Button>
+            <Button variant="secondary" size="sm" onClick={() => setSelectedDate((current) => addDays(current, -1))}>← Anterior</Button>
+            <Button variant="secondary" size="sm" onClick={() => setSelectedDate(new Date())}>Hoje</Button>
+            <Button variant="secondary" size="sm" onClick={() => setSelectedDate((current) => addDays(current, 1))}>Próximo →</Button>
             <div className="ml-1">
               <p className="text-sm font-bold text-fg">
                 {selectedDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
               </p>
-              <p className="text-[11px] text-fg-dim">Drag cards between lanes or use the assignment menu. Conflicting assignments are blocked.</p>
+              <p className="text-[11px] text-fg-dim">Arraste os cartões entre colunas ou use o menu de atribuição. Conflitos são bloqueados.</p>
             </div>
           </div>
           <Input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search job, status, or technician…"
+            placeholder="Buscar serviço, situação ou técnico…"
             className="w-full lg:max-w-sm"
           />
         </div>
@@ -487,10 +487,10 @@ export default function DispatchPage() {
 
       {visibleAppointments.length === 0 ? (
         <Card className="py-16 text-center">
-          <p className="text-base font-semibold text-fg">No visits on this day</p>
-          <p className="mt-2 text-sm text-fg-muted">Choose another date or create an appointment from the calendar.</p>
+          <p className="text-base font-semibold text-fg">Nenhuma visita neste dia</p>
+          <p className="mt-2 text-sm text-fg-muted">Escolha outra data ou crie um agendamento no calendário.</p>
           <Link href="/schedule" className="mt-4 inline-block text-sm font-semibold text-accent no-underline hover:underline">
-            Open calendar
+            Abrir calendário
           </Link>
         </Card>
       ) : (
