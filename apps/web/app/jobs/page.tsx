@@ -20,12 +20,12 @@ type SortDir = "asc" | "desc";
 type StatusFilter = "all" | "lead" | "scheduled" | "in_progress" | "completed" | "canceled";
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "All statuses" },
-  { value: "lead", label: "Lead" },
-  { value: "scheduled", label: "Scheduled" },
-  { value: "in_progress", label: "In Progress" },
-  { value: "completed", label: "Completed" },
-  { value: "canceled", label: "Canceled" },
+  { value: "all", label: "Todas as situações" },
+  { value: "lead", label: "Novo pedido" },
+  { value: "scheduled", label: "Agendado" },
+  { value: "in_progress", label: "Em andamento" },
+  { value: "completed", label: "Concluído" },
+  { value: "canceled", label: "Cancelado" },
 ];
 
 export default function JobsPage() {
@@ -181,7 +181,7 @@ export default function JobsPage() {
   return (
     <div>
       <PageHeader
-        title="Jobs"
+        title="Ordens de serviço"
         description={
           jobs.length > 0
             ? `${filteredSorted.length} of ${jobs.length} total`
@@ -208,7 +208,7 @@ export default function JobsPage() {
         <div className="mb-4 flex flex-col sm:flex-row gap-3">
           <Input
             type="search"
-            placeholder="Search by title, customer name, or status..."
+            placeholder="Buscar por título, cliente ou situação..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="max-w-md"
@@ -231,8 +231,8 @@ export default function JobsPage() {
       {jobs.length === 0 && !error ? (
         <Card>
           <EmptyState
-            title="No jobs yet"
-            description="Create your first job from the Schedule page"
+            title="Nenhum serviço cadastrado"
+            description="Crie seu primeiro serviço pela agenda"
           />
         </Card>
       ) : (
@@ -242,9 +242,9 @@ export default function JobsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <SortHead field="title" label="Title" />
-                  <SortHead field="status" label="Status" />
-                  <SortHead field="customer" label="Customer" />
+                  <SortHead field="title" label="Título" />
+                  <SortHead field="status" label="Situação" />
+                  <SortHead field="customer" label="Cliente" />
                   <TableHead className="text-right">
                     <span
                       className="inline-flex items-center gap-1 cursor-pointer select-none hover:text-fg transition-colors"
@@ -256,7 +256,7 @@ export default function JobsPage() {
                       </span>
                     </span>
                   </TableHead>
-                  <TableHead className="text-right">Detail</TableHead>
+                  <TableHead className="text-right">Detalhes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
