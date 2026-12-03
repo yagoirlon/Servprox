@@ -502,7 +502,7 @@ function InvoiceSection({ settings, updateSettings }: SettingsProps) {
           showJobInfo: "Job info",
           showLineItems: "Line items",
           showLineItemPrices: "Line-item prices",
-          showPagamentos: "Payments",
+          showPayments: "Pagamentos",
           showBalance: "Balance",
         }}
         onChange={(visibility) => updateSettings({ ...settings, invoice: { ...settings.invoice, visibility } })}
