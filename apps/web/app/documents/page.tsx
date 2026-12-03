@@ -5,18 +5,18 @@ import { Button } from "@/components/ui/button";
 
 const documentTypes = [
   {
-    title: "Invoices",
-    description: "Customer-facing invoices and receipts rendered from real line items and payments.",
+    title: "Faturas",
+    description: "Faturas e recibos gerados a partir dos itens e pagamentos registrados.",
     href: "/invoices",
   },
   {
-    title: "Estimates",
-    description: "Customer-facing estimate previews rendered from job totals and line items.",
+    title: "Orçamentos",
+    description: "Prévia dos orçamentos com valores e itens do serviço.",
     href: "/estimates",
   },
   {
-    title: "Template preview",
-    description: "Standalone demo of the shared Field Command document renderer.",
+    title: "Prévia do modelo",
+    description: "Demonstração do modelo de documentos.",
     href: "/documents/preview",
   },
 ];
@@ -31,7 +31,7 @@ export default function DocumentsPage() {
 
       <Card className="mb-6 border-accent/30 bg-accent/5">
         <p className="text-sm text-fg-muted">
-          The current implementation renders HTML documents that can be printed or saved as PDF. The next production layer is server-side PDF generation and email delivery using the same shared renderer.
+          Visualize documentos e utilize a impressão do navegador para salvar em PDF.
         </p>
       </Card>
 
