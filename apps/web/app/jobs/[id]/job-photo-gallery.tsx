@@ -32,6 +32,51 @@ function PhotoPreview({ photo }: { photo: Photo }) {
   </figure>;
 }
 
+
+async function openPhotoReport(jobId: string, photos: Photo[]) {
+  const win = window.open("", "_blank");
+  if (!win) throw new Error("Permita pop-ups para abrir o relatório.");
+  win.opener = null;
+  const urls: string[] = [];
+  try {
+    const doc = win.document;
+    doc.title = "Servprox — Relatório fotográfico";
+    doc.documentElement.lang = "pt-BR";
+    const style = doc.createElement("style");
+    style.textContent = "body{font:15px system-ui;margin:32px;color:#17201b}figure{margin:24px 0;break-inside:avoid}img{max-width:100%;max-height:580px;object-fit:contain}figcaption{margin-top:8px}@page{size:A4;margin:15mm}@media print{button{display:none}}";
+    doc.head.append(style);
+    const title = doc.createElement("h1");
+    title.textContent = "Relatório fotográfico — Servprox";
+    const info = doc.createElement("p");
+    info.textContent = "Ordem: " + jobId + " · " + new Date().toLocaleDateString("pt-BR");
+    doc.body.append(title, info);
+    for (const photo of photos) {
+      const res = await fetch(base + "/api/photos/" + encodeURIComponent(photo.id) + "/file", { credentials: "include" });
+      if (!res.ok) throw new Error("Não foi possível carregar uma fotografia.");
+      const url = URL.createObjectURL(await res.blob());
+      urls.push(url);
+      const fig = doc.createElement("figure");
+      const img = doc.createElement("img");
+      img.src = url;
+      img.alt = "Registro do serviço";
+      const cap = doc.createElement("figcaption");
+      cap.textContent = (photo.fileName || "Fotografia") + " · " + new Date(photo.uploadedAt).toLocaleString("pt-BR");
+      fig.append(img, cap);
+      doc.body.append(fig);
+      await img.decode();
+    }
+    const button = doc.createElement("button");
+    button.textContent = "Imprimir / salvar PDF";
+    button.onclick = () => win.print();
+    doc.body.prepend(button);
+    win.addEventListener("pagehide", () => urls.forEach(url => URL.revokeObjectURL(url)), { once: true });
+  } catch (error) {
+    urls.forEach(url => URL.revokeObjectURL(url));
+    win.close();
+    throw error;
+  }
+}
+
 export function JobPhotoGallery({ jobId }: { jobId: string }) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,6 +84,7 @@ export function JobPhotoGallery({ jobId }: { jobId: string }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [reload, setReload] = useState(0);
+  const [reportBusy, setReportBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -80,6 +126,12 @@ export function JobPhotoGallery({ jobId }: { jobId: string }) {
         <Button size="sm" disabled={busy || loading} onClick={() => camera.current?.click()}>Tirar foto</Button>
         <Button size="sm" variant="secondary" disabled={busy || loading} onClick={() => input.current?.click()}>Adicionar fotos</Button>
         <Button size="sm" variant="secondary" disabled={busy || loading} onClick={() => setReload(n => n + 1)}>Atualizar</Button>
+        <Button size="sm" variant="secondary" disabled={busy || loading || reportBusy || !photos.length} onClick={async () => {
+          setReportBusy(true); setError("");
+          try { await openPhotoReport(jobId, photos); }
+          catch (err) { setError(err instanceof Error ? err.message : "Falha ao gerar relatório."); }
+          finally { setReportBusy(false); }
+        }}>{reportBusy ? "Preparando relatório…" : "Relatório fotográfico"}</Button>
       </div>
       {busy && <p role="status" className="text-sm">Enviando fotografias…</p>}
       {notice && <p role="status" className="text-sm text-green">{notice}</p>}
