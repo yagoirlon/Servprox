@@ -10,6 +10,7 @@ import {
   customers,
   orgs,
   invoices,
+  jobs,
   payments,
   servicePlans,
   customerServicePlans,
@@ -267,16 +268,17 @@ export async function portalRoutes(app: FastifyInstance) {
     if (views.length === 0) return reply.code(410).send({ error: "this portal link does not grant any views" });
 
     const orgInvoices = await db
-      .select()
+      .select({ invoice: invoices })
       .from(invoices)
-      .where(and(eq(invoices.orgId, link.orgId), eq(invoices.status, "sent")))
+      .innerJoin(jobs, and(eq(jobs.id, invoices.jobId), eq(jobs.orgId, link.orgId), eq(jobs.customerId, link.customerId)))
+      .where(and(eq(invoices.orgId, link.orgId), sql`${invoices.status} in ('sent', 'paid')`))
       .orderBy(desc(invoices.createdAt));
 
     const balanceInvoices: Array<{ id: string; number: string; total: number; paid: number; remaining: number; dueAt: string | null }> = [];
     const receipts: Array<{ id: string; number: string; total: number; paidAt: string | null; payments: Array<{ amount: number; method: string; paidAt: string }> }> = [];
 
     if (invoiceViews) {
-      for (const inv of orgInvoices) {
+      for (const { invoice: inv } of orgInvoices) {
         const paidRows = await db
           .select({ amount: payments.amount, method: payments.method, paidAt: payments.paidAt })
           .from(payments)
@@ -284,7 +286,7 @@ export async function portalRoutes(app: FastifyInstance) {
           .orderBy(asc(payments.paidAt));
         const paid = paidRows.reduce((sum, p) => sum + p.amount, 0);
         const remaining = inv.total - paid;
-        if (remaining > 0 && scopes.includes("balance")) {
+        if (inv.status === "sent" && remaining > 0 && scopes.includes("balance")) {
           balanceInvoices.push({ id: inv.id, number: inv.number, total: inv.total, paid, remaining, dueAt: inv.dueAt ? inv.dueAt.toISOString() : null });
         }
         if (scopes.includes("receipts") && inv.status === "paid") {
@@ -397,10 +399,12 @@ export async function portalRoutes(app: FastifyInstance) {
       });
     }
 
-    const [inv] = await db
-      .select()
+    const [invoiceRow] = await db
+      .select({ invoice: invoices })
       .from(invoices)
-      .where(and(eq(invoices.orgId, link.orgId), eq(invoices.id, parsed.data.invoiceId)));
+      .innerJoin(jobs, and(eq(jobs.id, invoices.jobId), eq(jobs.orgId, link.orgId), eq(jobs.customerId, link.customerId)))
+      .where(and(eq(invoices.orgId, link.orgId), eq(invoices.id, parsed.data.invoiceId), eq(invoices.status, "sent")));
+    const inv = invoiceRow?.invoice;
     if (!inv) return reply.code(404).send({ error: "invoice not found" });
     if (inv.status === "paid" || inv.status === "void") {
       return reply.code(409).send({ error: `cannot create checkout for a ${inv.status} invoice` });
