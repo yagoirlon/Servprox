@@ -11,6 +11,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isPublicSurface =
     pathname === "/cadastro" ||
     pathname === "/servicos" ||
+    pathname === "/acompanhar" ||
     pathname === "/login" ||
     pathname === "/welcome" ||
     pathname.startsWith("/welcome/") ||
