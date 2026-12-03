@@ -48,8 +48,8 @@ export default function JobsPage() {
     async function load() {
       try {
         const [jb, cu] = await Promise.all([
-          api.jobs().catch(() => [] as JobDTO[]),
-          api.customers().catch(() => [] as CustomerDTO[]),
+          api.jobs(),
+          api.customers(),
         ]);
         if (!cancelled) {
           setJobs(jb);
@@ -172,7 +172,7 @@ export default function JobsPage() {
   }
 
   // ── No results state ──
-  const paginated = useMemo(() => filteredSorted.slice(skip, skip + take), [filteredSorted, skip, take]);
+  const paginated = filteredSorted.slice(skip, skip + take);
 
   const noResults =
     (jobs.length > 0 && search.trim() && filteredSorted.length === 0) ||
@@ -184,13 +184,13 @@ export default function JobsPage() {
         title="Ordens de serviço"
         description={
           jobs.length > 0
-            ? `${filteredSorted.length} of ${jobs.length} total`
+            ? `${filteredSorted.length} de ${jobs.length} serviços`
             : undefined
         }
         actions={
-          <Link href="/schedule">
+          <Link href="/jobs/new">
             <Button variant="default" size="sm">
-              <span className="text-base mr-1">⊕</span> New Job
+              <span className="text-base mr-1">⊕</span> Novo serviço
             </Button>
           </Link>
         }
@@ -199,7 +199,7 @@ export default function JobsPage() {
       {/* ── Error ── */}
       {error && (
         <Card className="mb-6 border-red/30 bg-red/5">
-          <p className="text-red text-sm">API unreachable ({error}).</p>
+          <p className="text-red text-sm">Não foi possível carregar os serviços. Confira a conexão e tente novamente.</p>
         </Card>
       )}
 
@@ -232,7 +232,7 @@ export default function JobsPage() {
         <Card>
           <EmptyState
             title="Nenhum serviço cadastrado"
-            description="Crie seu primeiro serviço pela agenda"
+            description="Cadastre sua primeira ordem de serviço"
           />
         </Card>
       ) : (
@@ -264,13 +264,13 @@ export default function JobsPage() {
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-10">
                       <p className="text-sm text-fg-muted">
-                        No jobs match your filters
+                        Nenhum serviço corresponde aos filtros
                       </p>
                       <button
                         onClick={() => { setSearch(""); setStatusFilter("all"); }}
                         className="text-xs text-fg-link hover:text-fg mt-1 cursor-pointer bg-transparent border-none"
                       >
-                        Clear search
+                        Limpar busca
                       </button>
                     </TableCell>
                   </TableRow>
@@ -294,7 +294,7 @@ export default function JobsPage() {
                           href={`/jobs/${j.id}`}
                           className="text-xs text-fg-link hover:text-fg transition-colors"
                         >
-                          View →
+                          Ver detalhes →
                         </Link>
                       </TableCell>
                     </TableRow>
@@ -310,12 +310,12 @@ export default function JobsPage() {
               <Card>
                 <div className="text-center py-10">
                   <p className="text-sm text-fg-muted">
-                    No jobs match your filters
+                    Nenhum serviço corresponde aos filtros
                   </p>
                   <button                      onClick={() => { setSearch(""); setStatusFilter("all"); }}
                     className="text-xs text-fg-link hover:text-fg mt-1 cursor-pointer bg-transparent border-none"
                   >
-                    Clear search
+                    Limpar busca
                   </button>
                 </div>
               </Card>
