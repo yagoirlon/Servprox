@@ -1,5 +1,10 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import multipart from "@fastify/multipart";
+import { and, eq } from "drizzle-orm";
+import { db, jobs, photos } from "@ofp/db";
+import { verifiedClaims } from "../operational-authorization.js";
+import type { FastifyReply } from "fastify";
+import { z } from "zod";
 import { resolveOrgId } from "./org.js";
 import { savePhoto, getPhotoFile, listJobPhotos } from "../uploads.js";
 import { createFixedWindowRateLimit, requestIpKey } from "../rate-limit.js";
@@ -30,6 +35,17 @@ const uploadRateLimit = createFixedWindowRateLimit({
   },
 });
 
+// Apply the same assigned-job boundary as the job detail routes.
+async function allowedJob(req: FastifyRequest, reply: FastifyReply, orgId: string, jobId: string) {
+  const claims = await verifiedClaims(req, reply);
+  if (!claims || reply.sent) return false;
+  if (claims.role !== "technician") return true;
+  const [job] = await db.select({ id: jobs.id }).from(jobs)
+    .where(and(eq(jobs.id, jobId), eq(jobs.orgId, orgId), eq(jobs.assignedTo, claims.userId))).limit(1);
+  if (!job) { await reply.code(404).send({ error: "Serviço não encontrado." }); return false; }
+  return true;
+}
+
 export async function photoRoutes(app: FastifyInstance) {
   await app.register(multipart, {
     limits: {
@@ -45,6 +61,8 @@ export async function photoRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const orgId = await resolveOrgId(req);
       const { jobId } = req.params;
+      if (!z.string().uuid().safeParse(jobId).success && process.env.NODE_ENV === "production") return reply.code(400).send({ error: "Serviço inválido." });
+      if (!await allowedJob(req, reply, orgId, jobId)) return;
 
       try {
         const file = await req.file();
@@ -74,11 +92,20 @@ export async function photoRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const orgId = await resolveOrgId(req);
       const { photoId } = req.params;
+      const claims = await verifiedClaims(req, reply);
+      if (!claims || reply.sent) return;
+      if (!z.string().uuid().safeParse(photoId).success && process.env.NODE_ENV === "production") return reply.code(400).send({ error: "Foto inválida." });
+      if (claims.role === "technician") {
+        const [photo] = await db.select({ jobId: photos.jobId }).from(photos).where(and(eq(photos.id, photoId), eq(photos.orgId, orgId))).limit(1);
+        if (!photo) return reply.code(404).send({ error: "Foto não encontrada." });
+        if (!await allowedJob(req, reply, orgId, photo.jobId)) return;
+      }
 
       try {
         const result = await getPhotoFile(photoId, orgId);
         if (!result) return reply.code(404).send({ error: "photo not found" });
-        reply.header("Cache-Control", "private, max-age=300");
+        reply.header("Cache-Control", "private, no-store");
+        reply.header("X-Content-Type-Options", "nosniff");
         return reply.type(result.record.contentType).send(result.buffer);
       } catch (err: unknown) {
         const error = err as { statusCode?: number; message?: string } | null;
@@ -96,6 +123,8 @@ export async function photoRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const orgId = await resolveOrgId(req);
       const { jobId } = req.params;
+      if (!z.string().uuid().safeParse(jobId).success && process.env.NODE_ENV === "production") return reply.code(400).send({ error: "Serviço inválido." });
+      if (!await allowedJob(req, reply, orgId, jobId)) return;
       return listJobPhotos(jobId, orgId);
     },
   );
