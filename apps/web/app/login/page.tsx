@@ -21,8 +21,9 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login(email.trim(), password);
-      try { await currentUser(); } catch { throw new Error("Login recebido, mas a sessão não foi confirmada. Use http://localhost:3000 e tente novamente."); }
-      router.replace("/marketplace");
+      let session;
+      try { session = await currentUser(); } catch { throw new Error("Login recebido, mas a sessão não foi confirmada. Use http://localhost:3000 e tente novamente."); }
+      router.replace(session.role === "owner" ? "/marketplace" : "/");
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError) {
