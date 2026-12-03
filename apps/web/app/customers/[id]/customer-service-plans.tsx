@@ -43,7 +43,7 @@ export function CustomerServicePlans({ customerId }: { customerId: string }) {
       setVisits(visitRows);
       if (!selectedPlanId && planRows[0]) setSelectedPlanId(planRows[0].id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load service plans");
+      setError(err instanceof Error ? err.message : "Não foi possível carregar os planos");
     } finally {
       setLoading(false);
     }
@@ -95,22 +95,22 @@ export function CustomerServicePlans({ customerId }: { customerId: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Service Plans</CardTitle>
+        <CardTitle>Planos de serviço</CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
-          <p className="text-sm text-fg-muted py-6 text-center">Loading service plans...</p>
+          <p className="text-sm text-fg-muted py-6 text-center">Carregando planos...</p>
         ) : error ? (
           <div className="rounded-lg border border-red/30 bg-red/5 p-3">
-            <p className="text-sm text-red font-medium">Service plans unavailable</p>
+            <p className="text-sm text-red font-medium">Planos indisponíveis</p>
             <p className="mt-1 text-xs text-fg-muted">{error}</p>
           </div>
         ) : (
           <div className="grid gap-4">
             {enrollments.length === 0 ? (
               <div className="rounded-xl border border-border bg-surface-200 p-4">
-                <p className="text-sm font-medium text-fg">No active membership on this customer.</p>
-                <p className="mt-1 text-xs text-fg-muted">Enroll them in a service plan to track included visits, renewal timing, and priority benefits.</p>
+                <p className="text-sm font-medium text-fg">Este cliente não possui um plano ativo.</p>
+                <p className="mt-1 text-xs text-fg-muted">Vincule um plano para acompanhar visitas, renovações e benefícios.</p>
               </div>
             ) : (
               <div className="grid gap-3">
@@ -131,7 +131,7 @@ export function CustomerServicePlans({ customerId }: { customerId: string }) {
                       </div>
                       <div className="mt-4">
                         <div className="mb-1 flex justify-between text-xs text-fg-muted">
-                          <span>Included visits</span>
+                          <span>Visitas incluídas</span>
                           <span>{enrollment.visitsCompleted} / {enrollment.visitsIncluded}</span>
                         </div>
                         <div className="h-2 overflow-hidden rounded-full bg-surface-400">
@@ -139,8 +139,8 @@ export function CustomerServicePlans({ customerId }: { customerId: string }) {
                         </div>
                       </div>
                       <div className="mt-3 grid gap-2 text-xs text-fg-muted sm:grid-cols-2">
-                        <div>Renews: {enrollment.renewsAt ? new Date(enrollment.renewsAt).toLocaleDateString() : "—"}</div>
-                        <div>Reminder: {enrollment.renewalReminderAt ? new Date(enrollment.renewalReminderAt).toLocaleDateString() : "—"}</div>
+                        <div>Renews: {enrollment.renewsAt ? new Date(enrollment.renewsAt).toLocaleDateString("pt-BR") : "—"}</div>
+                        <div>Reminder: {enrollment.renewalReminderAt ? new Date(enrollment.renewalReminderAt).toLocaleDateString("pt-BR") : "—"}</div>
                         <div className="sm:col-span-2">Visits tracked: {rows.length}</div>
                       </div>
                     </div>
@@ -156,13 +156,13 @@ export function CustomerServicePlans({ customerId }: { customerId: string }) {
                 className="h-10 flex-1 rounded-lg border border-border bg-surface-200 px-3 text-sm text-fg"
               >
                 {plans.length === 0 ? (
-                  <option value="">Create a plan first</option>
+                  <option value="">Cadastre um plano primeiro</option>
                 ) : (
-                  plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)
+                  plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name === "Comfort Club" ? "Clube de manutenção" : plan.name}</option>)
                 )}
               </select>
               <Button size="sm" disabled={!selectedPlanId || enrolling} onClick={enroll}>
-                {enrolling ? "Enrolling..." : "Enroll customer"}
+                {enrolling ? "Enrolling..." : "Vincular cliente"}
               </Button>
             </div>
           </div>
