@@ -70,7 +70,7 @@ function StatCard({
 function RatingStars({ rating }: { rating: number }) {
   const full = Math.round(rating);
   return (
-    <span className="inline-flex gap-0.5" aria-label={`${rating.toFixed(1)} out of 5 stars`}>
+    <span className="inline-flex gap-0.5" aria-label={`${rating.toFixed(1)} de 5 estrelas`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <span
           key={i}
@@ -140,7 +140,7 @@ export default function ReportsPage() {
 
   return (
     <div>
-      <PageHeader title="Reports" description="Business performance at a glance." />
+      <PageHeader title="Relatórios" description="Visão geral do desempenho da empresa." />
 
       {error && (
         <Card className="mb-6 border-red/30 bg-red/5">
@@ -153,25 +153,25 @@ export default function ReportsPage() {
           {/* Top-level KPIs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
             <StatCard
-              title="Revenue Collected"
+              title="Receita recebida"
               value={formatMoney(data.revenueCollectedCents)}
-              subtitle="Paid invoices"
+              subtitle="Faturas pagas"
             />
             <StatCard
-              title="Accounts Receivable"
+              title="Contas a receber"
               value={formatMoney(data.accountsReceivableCents)}
-              subtitle="Outstanding"
+              subtitle="Em aberto"
             />
             <StatCard
-              title="Realized Margin"
+              title="Margem realizada"
               value={formatMoney(data.realizedMarginCents)}
-              subtitle="Completed jobs"
+              subtitle="Serviços concluídos"
               accent={data.realizedMarginCents >= 0 ? "border-l-4 border-l-green" : "border-l-4 border-l-red"}
             />
             <StatCard
-              title="Pipeline Margin"
+              title="Margem do funil"
               value={formatMoney(data.pipelineMarginCents)}
-              subtitle="All non-canceled"
+              subtitle="Serviços não cancelados"
               accent={data.pipelineMarginCents >= 0 ? "border-l-4 border-l-green" : "border-l-4 border-l-red"}
             />
           </div>
@@ -180,7 +180,7 @@ export default function ReportsPage() {
             {/* Pipeline by status */}
             <Card>
               <CardHeader>
-                <CardTitle>Pipeline by Status</CardTitle>
+                <CardTitle>Funil por situação</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -212,7 +212,7 @@ export default function ReportsPage() {
             {/* Margin by status */}
             <Card>
               <CardHeader>
-                <CardTitle>Margin by Status</CardTitle>
+                <CardTitle>Margem por situação</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -240,7 +240,7 @@ export default function ReportsPage() {
             {/* Ratings */}
             <Card>
               <CardHeader>
-                <CardTitle>Customer Rating</CardTitle>
+                <CardTitle>Avaliação dos clientes</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex items-center gap-4">
@@ -260,15 +260,15 @@ export default function ReportsPage() {
             {/* Quick summary */}
             <Card>
               <CardHeader>
-                <CardTitle>Summary</CardTitle>
+                <CardTitle>Resumo</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   {[
-                    { label: "Total jobs", value: Object.values(data.jobsByStatus).reduce((a, b) => a + b, 0) },
-                    { label: "Completed", value: data.jobsByStatus.completed ?? 0 },
-                    { label: "Canceled", value: data.jobsByStatus.canceled ?? 0 },
-                    { label: "Avg rating", value: `${data.rating.average.toFixed(1)} ⭐` },
+                    { label: "Total de serviços", value: Object.values(data.jobsByStatus).reduce((a, b) => a + b, 0) },
+                    { label: "Concluídos", value: data.jobsByStatus.completed ?? 0 },
+                    { label: "Cancelados", value: data.jobsByStatus.canceled ?? 0 },
+                    { label: "Nota média", value: `${data.rating.average.toFixed(1)} ⭐` },
                   ].map((row) => (
                     <div key={row.label} className="flex justify-between items-center">
                       <span className="text-xs text-fg-muted">{row.label}</span>
@@ -285,13 +285,13 @@ export default function ReportsPage() {
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between gap-3">
-                  <CardTitle>Accounts Receivable Aging</CardTitle>
-                  <Button size="sm" variant="secondary" onClick={() => void downloadCsv("ar-aging").catch(() => {})}>Download CSV</Button>
+                  <CardTitle>Contas a receber por vencimento</CardTitle>
+                  <Button size="sm" variant="secondary" onClick={() => void downloadCsv("ar-aging").catch(() => {})}>Baixar CSV</Button>
                 </div>
               </CardHeader>
               <CardContent>
                 {arAging && arAging.invoiceCount === 0 ? (
-                  <p className="text-sm text-fg-muted">No outstanding balances.</p>
+                  <p className="text-sm text-fg-muted">Nenhum saldo em aberto.</p>
                 ) : (
                   <>
                     <div className="space-y-2">
@@ -306,7 +306,7 @@ export default function ReportsPage() {
                     </div>
                     <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
                       <span className="text-xs text-fg-muted">Total outstanding ({arAging?.invoiceCount ?? 0} invoices)</span>
-                      <span className="text-sm font-bold text-fg tabular-nums">{formatMoney(arAging?.totalOutstandingCents ?? 0)}</span>
+                      <span className="text-sm font-bold text-fg tabular-nums">{formatMoney(arAging?.totalEm abertoCents ?? 0)}</span>
                     </div>
                   </>
                 )}
@@ -316,8 +316,8 @@ export default function ReportsPage() {
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between gap-3">
-                  <CardTitle>Estimate Conversion</CardTitle>
-                  <Button size="sm" variant="secondary" onClick={() => void downloadCsv("estimate-conversion", { days: 90 }).catch(() => {})}>Download CSV</Button>
+                  <CardTitle>Conversão de orçamentos</CardTitle>
+                  <Button size="sm" variant="secondary" onClick={() => void downloadCsv("estimate-conversion", { days: 90 }).catch(() => {})}>Baixar CSV</Button>
                 </div>
               </CardHeader>
               <CardContent>
@@ -325,14 +325,14 @@ export default function ReportsPage() {
                   <div className="text-3xl font-bold text-fg tabular-nums">
                     {conversion ? Math.round(conversion.conversionRate * 100) : 0}%
                   </div>
-                  <p className="pb-1 text-xs text-fg-muted">approved of sent · last 90 days</p>
+                  <p className="pb-1 text-xs text-fg-muted">aprovados entre os enviados · últimos 90 dias</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {[
-                    { label: "Sent", value: conversion?.sent ?? 0 },
-                    { label: "Approved", value: conversion?.approved ?? 0 },
-                    { label: "Declined", value: conversion?.declined ?? 0 },
-                    { label: "Expired", value: conversion?.expired ?? 0 },
+                    { label: "Enviados", value: conversion?.sent ?? 0 },
+                    { label: "Aprovados", value: conversion?.approved ?? 0 },
+                    { label: "Recusados", value: conversion?.declined ?? 0 },
+                    { label: "Expirados", value: conversion?.expired ?? 0 },
                   ].map((row) => (
                     <div key={row.label} className="rounded-lg bg-surface-200 p-3 text-center">
                       <div className="text-lg font-bold text-fg tabular-nums">{row.value}</div>
@@ -351,8 +351,8 @@ export default function ReportsPage() {
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between gap-3">
-                  <CardTitle>Revenue Trend</CardTitle>
-                  <Button size="sm" variant="secondary" onClick={() => void downloadCsv("revenue-trend", { months: 12 }).catch(() => {})}>Download CSV</Button>
+                  <CardTitle>Evolução da receita</CardTitle>
+                  <Button size="sm" variant="secondary" onClick={() => void downloadCsv("revenue-trend", { months: 12 }).catch(() => {})}>Baixar CSV</Button>
                 </div>
               </CardHeader>
               <CardContent>
@@ -381,23 +381,23 @@ export default function ReportsPage() {
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between gap-3">
-                  <CardTitle>Technician Scorecards</CardTitle>
-                  <Button size="sm" variant="secondary" onClick={() => void downloadCsv("technician-scorecards", { days: 90 }).catch(() => {})}>Download CSV</Button>
+                  <CardTitle>Desempenho dos técnicos</CardTitle>
+                  <Button size="sm" variant="secondary" onClick={() => void downloadCsv("technician-scorecards", { days: 90 }).catch(() => {})}>Baixar CSV</Button>
                 </div>
               </CardHeader>
               <CardContent>
                 {!scorecards || scorecards.scorecards.length === 0 ? (
-                  <p className="text-sm text-fg-muted">No completed jobs in the last 90 days.</p>
+                  <p className="text-sm text-fg-muted">Nenhum serviço concluído nos últimos 90 dias.</p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-fg-muted">
-                          <th className="py-2 pr-3">Technician</th>
-                          <th className="py-2 pr-3 text-right">Jobs</th>
-                          <th className="py-2 pr-3 text-right">Revenue</th>
-                          <th className="py-2 pr-3 text-right">Rating</th>
-                          <th className="py-2 text-right">On-time</th>
+                          <th className="py-2 pr-3">Técnico</th>
+                          <th className="py-2 pr-3 text-right">Serviços</th>
+                          <th className="py-2 pr-3 text-right">Receita</th>
+                          <th className="py-2 pr-3 text-right">Nota</th>
+                          <th className="py-2 text-right">Pontualidade</th>
                         </tr>
                       </thead>
                       <tbody>
