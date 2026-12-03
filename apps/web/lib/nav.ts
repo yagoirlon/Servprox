@@ -33,6 +33,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/customers", label: "Clientes e equipamentos", icon: "⊕" },
       { href: "/estimates", label: "Orçamentos", icon: "◷" },
       { href: "/invoices", label: "Faturas e pagamentos", icon: "◎" },
+      { href: "/recebimentos", label: "Meus recebimentos", icon: "＄" },
       { href: "/service-plans", label: "Planos de serviço", icon: "◌" },
       { href: "/documents", label: "Documentos", icon: "▤" },
       { href: "/price-book", label: "Tabela de preços", icon: "⊡" },
