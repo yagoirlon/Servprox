@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { diagnosticsApi, type CoverageResponse } from "@/lib/diagnostics-api";
+import { serverRequest } from "@/lib/server-api";
+import { type CoverageResponse } from "@/lib/diagnostics-api";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ export default async function CoveragePage() {
   let coverage = EMPTY;
   let error: string | null = null;
   try {
-    coverage = await diagnosticsApi.coverage();
+    coverage = await serverRequest<CoverageResponse>("/api/diagnostics/coverage");
   } catch (caught) {
     error = caught instanceof Error ? caught.message : String(caught);
   }
@@ -33,11 +34,11 @@ export default async function CoveragePage() {
   return (
     <div>
       <PageHeader
-        title="Coverage & quality"
-        description="See what OpenFieldPro can support, where field demand exceeds coverage, and which workflows require review."
+        title="Cobertura e qualidade"
+        description="Consulte a cobertura técnica, a demanda não atendida e os procedimentos que precisam de revisão."
         actions={
           <Link href="/diagnostics">
-            <Button variant="secondary" size="sm">Back to diagnostics</Button>
+            <Button variant="secondary" size="sm">Voltar aos diagnósticos</Button>
           </Link>
         }
       />
@@ -69,14 +70,14 @@ export default async function CoveragePage() {
       <div className="grid gap-6 xl:grid-cols-[1.35fr_.65fr]">
         <Card>
           <CardHeader>
-            <CardTitle>Workflow library status</CardTitle>
+            <CardTitle>Situação da biblioteca de procedimentos</CardTitle>
           </CardHeader>
           <CardContent>
             {coverage.workflows.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border p-8 text-center">
-                <p className="font-semibold text-fg">No diagnostic workflows yet</p>
+                <p className="font-semibold text-fg">Nenhum procedimento de diagnóstico</p>
                 <p className="mt-1 text-sm text-fg-muted">
-                  The operations core remains usable. Add the first model-family workflow before advertising diagnostic coverage.
+                  A gestão de serviços permanece disponível. Adicione procedimentos validados antes de anunciar cobertura técnica.
                 </p>
               </div>
             ) : (
