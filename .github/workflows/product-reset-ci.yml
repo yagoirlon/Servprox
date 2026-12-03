@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [ofp-monorepo]
   push:
-    branches: [ofp-monorepo]
+    branches: [ofp-monorepo, feature/servprox-fotos]
 
 concurrency:
   group: openfieldpro-release-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
