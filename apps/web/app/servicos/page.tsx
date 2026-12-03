@@ -18,6 +18,14 @@ export default function PublicServicesPage() {
   const [error,setError]=useState("");
   const [selected,setSelected]=useState<PublicProfile|null>(null);
   const [viewProfile,setViewProfile]=useState<PublicProfile|null>(null);
+  const [stats,setStats]=useState<{completed:number;inProgress:number}|null>(null);
+  const [statsError,setStatsError]=useState(false);
+  useEffect(()=>{
+    if(!viewProfile)return;
+    let active=true;
+    marketplaceRequest<{completed:number;inProgress:number}>("/marketplace/profiles/"+encodeURIComponent(viewProfile.id)+"/statistics").then(value=>{if(active)setStats(value);}).catch(()=>{if(active)setStatsError(true);});
+    return ()=>{active=false;};
+  },[viewProfile]);
   const [customerName,setCustomerName]=useState("");
   const [contact,setContact]=useState("");
   const [message,setMessage]=useState("");
@@ -106,7 +114,7 @@ export default function PublicServicesPage() {
                 </div>
                 <p className="mt-4 text-sm text-slate-700">{item.city} · {item.state}</p>
                 <p className="mt-2 flex-1 text-sm text-slate-600">{item.description}</p>
-                <button type="button" onClick={()=>setViewProfile(item)} className="mt-5 rounded-lg border border-teal-700 p-3 text-center text-sm font-bold text-teal-800 hover:bg-teal-50">Ver perfil profissional</button>
+                <button type="button" onClick={()=>{setStats(null);setStatsError(false);setViewProfile(item);}} className="mt-5 rounded-lg border border-teal-700 p-3 text-center text-sm font-bold text-teal-800 hover:bg-teal-50">Ver perfil profissional</button>
                 <button type="button" onClick={()=>{setSelected(item);setFeedback("");}} className="mt-5 rounded-lg bg-teal-700 p-3 text-center text-sm font-bold text-white">Solicitar orçamento</button>
                 {item.whatsapp && <a target="_blank" rel="noopener noreferrer" href={"https://wa.me/55"+item.whatsapp} className="mt-3 text-center text-sm font-semibold text-teal-800">WhatsApp do profissional</a>}
               </article>)}
@@ -122,6 +130,7 @@ export default function PublicServicesPage() {
         <section role="dialog" aria-modal="true" aria-label="Perfil profissional" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 text-slate-900 shadow-xl">
           <div className="flex items-start justify-between gap-3"><div className="flex items-center gap-3"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-teal-50 text-xl font-black text-teal-800">{viewProfile.displayName.slice(0,2).toUpperCase()}</span><div><h2 className="text-2xl font-bold">{viewProfile.displayName}</h2><p className="text-sm text-slate-600">{viewProfile.category} · {viewProfile.city} / {viewProfile.state}</p></div></div><button type="button" onClick={()=>setViewProfile(null)} className="rounded border px-3 py-2">Fechar</button></div>
           <p className="mt-4 text-xs text-slate-600">Perfil cadastrado pelo profissional. Identidade ainda não verificada.</p>
+          {stats ? <div className="mt-5 grid grid-cols-2 gap-3"><div className="rounded-xl bg-teal-50 p-4"><p className="text-2xl font-bold text-teal-800">{stats.completed}</p><p className="text-sm">Serviços concluídos</p></div><div className="rounded-xl bg-slate-100 p-4"><p className="text-2xl font-bold">{stats.inProgress}</p><p className="text-sm">Em andamento</p></div><p className="col-span-2 text-xs text-slate-600">Registros da empresa no sistema; não representam contratações verificadas pelo marketplace.</p></div> : <p className="mt-4 text-sm text-slate-600" role="status">{statsError?"Indicadores indisponíveis.":"Carregando indicadores..."}</p>}
           <div className="mt-5 space-y-4">
             <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-bold">Sobre o profissional</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm">{viewProfile.description}</p></section>
             <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-bold">Portfólio de trabalhos</h3><p className="mt-2 text-sm text-slate-600">A publicação de trabalhos autorizados ainda não está disponível.</p></section>
