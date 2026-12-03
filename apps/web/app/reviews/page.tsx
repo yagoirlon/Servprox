@@ -27,7 +27,7 @@ interface ReviewList {
 
 function Stars({ rating }: { rating: number }) {
   return (
-    <span className="inline-flex gap-0.5" aria-label={`${rating} out of 5 stars`}>
+    <span className="inline-flex gap-0.5" aria-label={`${rating} de 5 estrelas`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <span key={i} className={`text-sm ${i <= rating ? "text-yellow" : "text-surface-500"}`}>
           ★
@@ -54,9 +54,9 @@ export default function ReviewsPage() {
     async function load() {
       try {
         const [rev, jb, cust] = await Promise.all([
-          api.reviews().catch(() => ({ reviews: [], average: 0, count: 0 } as ReviewList)),
-          api.jobs().catch(() => [] as JobDTO[]),
-          api.customers().catch(() => [] as CustomerDTO[]),
+          api.reviews(),
+          api.jobs(),
+          api.customers(),
         ]);
         if (!cancelled) {
           setData(rev);
@@ -109,7 +109,7 @@ export default function ReviewsPage() {
 
     list.sort((a, b) => {
       const m = dir === "asc" ? 1 : -1;
-      if (sort === "rating") return m * (b.rating - a.rating); // higher first by default
+      if (sort === "rating") return m * (a.rating - b.rating); // higher first by default
       return m * (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     });
 
@@ -141,21 +141,21 @@ export default function ReviewsPage() {
   return (
     <div>
       <PageHeader
-        title="Reviews"
-        description={data ? `${data.count} review${data.count !== 1 ? "s" : ""} · ${data.average.toFixed(1)} avg` : ""}
+        title="Avaliações"
+        description={data ? `${data.count} ${data.count === 1 ? "avaliação" : "avaliações"} · média ${data.average.toFixed(1).replace(".", ",")}` : ""}
       />
 
       {error && (
         <Card className="mb-6 border-red/30 bg-red/5">
-          <p className="text-red text-sm">API unreachable ({error}).</p>
+          <p className="text-red text-sm">Não foi possível carregar as avaliações. Atualize a página e tente novamente.</p>
         </Card>
       )}
 
       {data && data.reviews.length === 0 && !error ? (
         <Card>
           <EmptyState
-            title="No reviews yet"
-            description="Reviews appear here after customers rate completed jobs."
+            title="Nenhuma avaliação ainda"
+            description="As avaliações dos clientes sobre serviços concluídos aparecerão aqui."
           />
         </Card>
       ) : data ? (
@@ -165,18 +165,18 @@ export default function ReviewsPage() {
             <Card>
               <CardContent className="p-4 flex items-center gap-3">
                 <div className="text-3xl font-bold text-fg tabular-nums">
-                  {data.average.toFixed(1)}
+                  {data.average.toFixed(1).replace(".", ",")}
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <Stars rating={Math.round(data.average)} />
-                  <span className="text-xs text-fg-muted">{data.count} reviews</span>
+                  <span className="text-xs text-fg-muted">{data.count} {data.count === 1 ? "avaliação" : "avaliações"}</span>
                 </div>
               </CardContent>
             </Card>
             <div className="flex-1 flex items-center gap-3">
               <Input
                 type="search"
-                placeholder="Search by comment, job, or customer..."
+                placeholder="Buscar por comentário, serviço ou cliente..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="max-w-sm flex-1"
@@ -188,7 +188,7 @@ export default function ReviewsPage() {
                     sort === "date" ? "bg-accent text-white" : "bg-surface-300 text-fg-muted hover:text-fg"
                   }`}
                 >
-                  Date {sort === "date" ? (dir === "asc" ? "↑" : "↓") : ""}
+                  Data {sort === "date" ? (dir === "asc" ? "↑" : "↓") : ""}
                 </button>
                 <button
                   onClick={() => handleSort("rating")}
@@ -196,7 +196,7 @@ export default function ReviewsPage() {
                     sort === "rating" ? "bg-accent text-white" : "bg-surface-300 text-fg-muted hover:text-fg"
                   }`}
                 >
-                  Rating {sort === "rating" ? (dir === "asc" ? "↑" : "↓") : ""}
+                  Nota {sort === "rating" ? (dir === "asc" ? "↑" : "↓") : ""}
                 </button>
               </div>
             </div>
@@ -206,12 +206,12 @@ export default function ReviewsPage() {
           {filteredSorted.length === 0 ? (
             <Card>
               <div className="text-center py-10">
-                <p className="text-sm text-fg-muted">No reviews match your search</p>
+                <p className="text-sm text-fg-muted">Nenhuma avaliação corresponde à busca</p>
                 <button
                   onClick={() => setSearch("")}
                   className="text-xs text-fg-link hover:text-fg mt-1 cursor-pointer bg-transparent border-none"
                 >
-                  Clear search
+                  Limpar busca
                 </button>
               </div>
             </Card>
@@ -226,7 +226,7 @@ export default function ReviewsPage() {
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <Stars rating={r.rating} />
                         <span className="text-[11px] text-fg-dim shrink-0">
-                          {new Date(r.createdAt).toLocaleDateString()}
+                          {new Date(r.createdAt).toLocaleDateString("pt-BR")}
                         </span>
                       </div>
                       {r.comment && (
