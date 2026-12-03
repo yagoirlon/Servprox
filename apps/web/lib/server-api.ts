@@ -54,7 +54,7 @@ export async function serverRequest<T>(path: string, init?: RequestInit): Promis
 
   const response = await fetch(`${BASE}${path}`, {
     ...init,
-    headers: { "content-type": "application/json", ...headers },
+    headers: { ...(init?.body ? { "content-type": "application/json" } : {}), ...headers },
     cache: "no-store",
   });
   if (!response.ok) {
