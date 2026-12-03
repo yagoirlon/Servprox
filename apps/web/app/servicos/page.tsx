@@ -17,6 +17,7 @@ export default function PublicServicesPage() {
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [selected,setSelected]=useState<PublicProfile|null>(null);
+  const [viewProfile,setViewProfile]=useState<PublicProfile|null>(null);
   const [customerName,setCustomerName]=useState("");
   const [contact,setContact]=useState("");
   const [message,setMessage]=useState("");
@@ -90,7 +91,7 @@ export default function PublicServicesPage() {
         </section>
         <section aria-labelledby="results-heading">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-            <div><h2 id="results-heading" className="text-2xl font-bold">Profissionais</h2><p className="mt-1 text-sm text-slate-600" aria-live="polite">{results.length} profissionais nesta página{search.city.trim() ? " em " + search.city : ""}</p></div>
+            <div><h2 id="results-heading" className="text-2xl font-bold">Profissionais</h2><p className="mt-1 text-sm text-slate-600" aria-live="polite">{results.length} {results.length === 1 ? "profissional" : "profissionais"} nesta página{search.city.trim() ? " em " + search.city : ""}</p></div>
             <button type="button" className="text-sm font-semibold text-teal-800 underline" onClick={() => { setCategory(""); setCity(""); setUf(""); setOffset(0); setSearch({category:"",city:"",state:""}); }}>Limpar filtros</button>
           </div>
           <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Beta local: perfis cadastrados pelos próprios profissionais, sem verificação de identidade. Não há pagamentos nem contratação garantida. Use dados de teste.</p>
@@ -105,6 +106,7 @@ export default function PublicServicesPage() {
                 </div>
                 <p className="mt-4 text-sm text-slate-700">{item.city} · {item.state}</p>
                 <p className="mt-2 flex-1 text-sm text-slate-600">{item.description}</p>
+                <button type="button" onClick={()=>setViewProfile(item)} className="mt-5 rounded-lg border border-teal-700 p-3 text-center text-sm font-bold text-teal-800 hover:bg-teal-50">Ver perfil profissional</button>
                 <button type="button" onClick={()=>{setSelected(item);setFeedback("");}} className="mt-5 rounded-lg bg-teal-700 p-3 text-center text-sm font-bold text-white">Solicitar orçamento</button>
                 {item.whatsapp && <a target="_blank" rel="noopener noreferrer" href={"https://wa.me/55"+item.whatsapp} className="mt-3 text-center text-sm font-semibold text-teal-800">WhatsApp do profissional</a>}
               </article>)}
@@ -116,6 +118,19 @@ export default function PublicServicesPage() {
           <Link href="/cadastro" className="rounded-lg bg-white px-5 py-3 text-sm font-bold text-teal-900 no-underline">Cadastrar meu serviço</Link>
         </section>
       </div>
+      {viewProfile && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <section role="dialog" aria-modal="true" aria-label="Perfil profissional" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 text-slate-900 shadow-xl">
+          <div className="flex items-start justify-between gap-3"><div className="flex items-center gap-3"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-teal-50 text-xl font-black text-teal-800">{viewProfile.displayName.slice(0,2).toUpperCase()}</span><div><h2 className="text-2xl font-bold">{viewProfile.displayName}</h2><p className="text-sm text-slate-600">{viewProfile.category} · {viewProfile.city} / {viewProfile.state}</p></div></div><button type="button" onClick={()=>setViewProfile(null)} className="rounded border px-3 py-2">Fechar</button></div>
+          <p className="mt-4 text-xs text-slate-600">Perfil cadastrado pelo profissional. Identidade ainda não verificada.</p>
+          <div className="mt-5 space-y-4">
+            <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-bold">Sobre o profissional</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm">{viewProfile.description}</p></section>
+            <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-bold">Portfólio de trabalhos</h3><p className="mt-2 text-sm text-slate-600">A publicação de trabalhos autorizados ainda não está disponível.</p></section>
+            <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-bold">Avaliações verificadas</h3><p className="mt-2 text-sm text-slate-600">As avaliações de contratações verificadas ainda não estão disponíveis.</p></section>
+            <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-bold">Serviços em andamento</h3><p className="mt-2 text-sm text-slate-600">O acompanhamento individual será reservado aos clientes responsáveis pela contratação. Nenhum dado privado é exibido neste perfil.</p></section>
+          </div>
+          <button type="button" onClick={()=>{setSelected(viewProfile);setViewProfile(null);setFeedback("");}} className="mt-5 w-full rounded-lg bg-teal-700 p-3 font-bold text-white">Solicitar orçamento</button>
+        </section>
+      </div>}
       {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"><section role="dialog" aria-modal="true" aria-label="Solicitar orçamento" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 text-slate-900 shadow-xl">
         <div className="flex items-start justify-between gap-3"><h2 className="text-xl font-bold">Orçamento para {selected.displayName}</h2><button type="button" disabled={sending} onClick={()=>{setSelected(null);setFeedback("");}} className="rounded border px-3 py-1">Fechar</button></div>
         <form onSubmit={sendQuote} className="mt-4 space-y-4">
