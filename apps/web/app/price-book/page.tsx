@@ -16,6 +16,7 @@ interface Service {
   category: string;
 }
 
+const categoryLabels: Record<string, string> = { HVAC: "Climatização", Plumbing: "Hidráulica", Electrical: "Elétrica", General: "Serviços gerais", Other: "Outros" };
 const CATEGORIES = ["HVAC", "Plumbing", "Electrical", "General", "Other"];
 
 function uid() {
@@ -136,10 +137,10 @@ export default function PriceBookPage() {
     <div>
       <PageHeader
         title="Tabela de preços"
-        description={`${services.length} service${services.length !== 1 ? "s" : ""} across ${CATEGORIES.filter((c) => services.some((s) => s.category === c)).length} categories`}
+        description={`${services.length} serviço(s) em ${CATEGORIES.filter((c) => services.some((s) => s.category === c)).length} categoria(s)`}
         actions={
           <Button onClick={openNew} size="sm">
-            ⊕ Add Service
+            ⊕ Adicionar serviço
           </Button>
         }
       />
@@ -161,7 +162,7 @@ export default function PriceBookPage() {
           <option value="all">Todas as categorias</option>
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>
-              {c}
+              {categoryLabels[c] ?? c}
             </option>
           ))}
         </select>
@@ -203,14 +204,14 @@ export default function PriceBookPage() {
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {categoryLabels[c] ?? c}
                   </option>
                 ))}
               </select>
             </div>
             <div className="flex gap-2">
               <Button onClick={handleSave} disabled={!form.name.trim() || !form.price}>
-                {editing ? "Save Changes" : "Add Service"}
+                {editing ? "Save Changes" : "Adicionar serviço"}
               </Button>
               <Button
                 variant="secondary"
