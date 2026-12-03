@@ -97,7 +97,7 @@ export default function SettingsPage() {
             <div>
               <p className="px-2 py-1 text-xs font-bold uppercase tracking-wide text-fg-dim">Conexões</p>
               <Link className="block min-h-10 rounded-lg px-3 py-2 text-sm font-medium text-fg-muted hover:bg-surface-300 hover:text-fg" href="/integrations">
-                Integrations
+                Integrações
               </Link>
             </div>
           </nav>
@@ -276,7 +276,7 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
           {(message || error) && <p aria-live="polite" role={error ? "alert" : "status"} className={`mt-4 text-sm ${error ? "text-red" : "text-green"}`}>{error ?? message}</p>}
 
           <div className="mt-6 flex gap-2">
-            <Button onClick={save} disabled={saving || !dirty}>{saving ? "Saving…" : "Save settings"}</Button>
+            <Button onClick={save} disabled={saving || !dirty}>{saving ? "Salvando…" : "Salvar configurações"}</Button>
             <Button variant="secondary" onClick={() => { setForm(org); setError(null); setMessage(null); setFieldErrors({}); }} disabled={saving || !dirty}>Restaurar</Button>
           </div>
         </CardContent>
@@ -285,6 +285,17 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
       <SettingsPreview form={form} tab={tab} />
     </div>
   );
+}
+
+function normalizeLogoUrl(value?: string | null) {
+  if (!value) return value;
+  try {
+    const url = new URL(value);
+    if (url.hostname === "localhost" && !url.port && /^\/api\/public\/[0-9a-f-]+\/logo$/.test(url.pathname)) {
+      return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001").replace(/\/$/, "") + url.pathname + url.search;
+    }
+  } catch { /* preserve the original value */ }
+  return value;
 }
 
 function CompanySection({ form, updateOrg, updateSettings, logoBusy, onUploadLogo, onRemoveLogo }: {
@@ -317,16 +328,16 @@ function CompanySection({ form, updateOrg, updateSettings, logoBusy, onUploadLog
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-surface-200 p-4 md:col-span-2">
         {localLogo || form.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={localLogo ?? form.logoUrl ?? ""} alt={`${form.name} logo preview`} className="h-20 w-20 rounded-xl border border-border bg-white object-contain p-2" />
+          <img src={localLogo ?? normalizeLogoUrl(form.logoUrl) ?? ""} alt={`${form.name} — prévia do logotipo`} className="h-20 w-20 rounded-xl border border-border bg-white object-contain p-2" />
         ) : (
           <div className="grid h-20 w-20 place-items-center rounded-xl text-xl font-black text-white" style={{ backgroundColor: form.brandColor }}>{form.name.slice(0, 2).toUpperCase()}</div>
         )}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-fg">Logotipo da empresa</p>
-          <p className="mt-1 text-xs text-fg-muted">PNG, JPEG, or WebP up to 2 MB. It appears on invoices and estimates automatically.</p>
+          <p className="mt-1 text-xs text-fg-muted">PNG, JPEG ou WebP de até 2 MB. Exibido automaticamente em faturas e orçamentos.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <label className="inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-accent px-3 text-sm font-semibold text-white hover:opacity-90">
-              {logoBusy ? "Uploading…" : form.logoUrl ? "Replace logo" : "Upload logo"}
+              {logoBusy ? "Enviando…" : form.logoUrl ? "Substituir logotipo" : "Enviar logotipo"}
               <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp" onChange={chooseLogo} disabled={logoBusy} />
             </label>
             {form.logoUrl ? <Button type="button" size="sm" variant="secondary" onClick={onRemoveLogo} disabled={logoBusy}>Remover logotipo</Button> : null}
@@ -339,11 +350,11 @@ function CompanySection({ form, updateOrg, updateSettings, logoBusy, onUploadLog
         updateSettings({ ...settings, businessHours: { ...settings.businessHours, timezone: value } });
       }} />
       <label className="grid gap-1.5 text-sm text-fg-muted">
-        Brand color
+        Cor da marca
         <div className="flex gap-2">
           <Input name="brandColor" value={form.brandColor} onChange={(event) => updateOrg("brandColor", event.target.value)} />
           <input
-            aria-label="Brand color picker"
+            aria-label="Seletor da cor da marca"
             type="color"
             value={form.brandColor}
             onChange={(event) => updateOrg("brandColor", event.target.value)}
@@ -353,7 +364,7 @@ function CompanySection({ form, updateOrg, updateSettings, logoBusy, onUploadLog
       </label>
       <div>
         <TextField label="URL do logotipo (opcional)" name="logoUrl" type="url" autoComplete="url" value={form.logoUrl ?? ""} onChange={(value) => updateOrg("logoUrl", value || null)} placeholder="https://example.com/logo.png" />
-        <p className="mt-1 text-xs text-fg-dim">You can paste an existing hosted image instead of uploading a file.</p>
+        <p className="mt-1 text-xs text-fg-dim">Você também pode informar a URL de uma imagem hospedada.</p>
       </div>
       <TextField label="E-mail público" name="email" type="email" autoComplete="email" value={form.publicEmail ?? ""} onChange={(value) => updateOrg("publicEmail", value || null)} />
       <TextField label="Telefone público" name="tel" type="tel" autoComplete="tel" value={form.publicPhone ?? ""} onChange={(value) => updateOrg("publicPhone", value || null)} />
@@ -366,15 +377,15 @@ function CompanySection({ form, updateOrg, updateSettings, logoBusy, onUploadLog
           checked={form.removeOpenFieldProAttribution}
           onChange={(event) => updateOrg("removeOpenFieldProAttribution", event.target.checked)}
         />
-        Remove OpenFieldPro attribution on customer-facing documents
+        Remover a atribuição OpenFieldPro nos documentos destinados ao cliente
       </label>
     </div>
   );
 }
 
 const WORK_DAYS = [
-  ["sun", "Sun"], ["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"],
-  ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"],
+  ["sun", "Dom"], ["mon", "Seg"], ["tue", "Ter"], ["wed", "Qua"],
+  ["thu", "Qui"], ["fri", "Sex"], ["sat", "Sáb"],
 ] as const;
 
 function BusinessHoursSection({ settings, updateSettings, errors }: SettingsProps & { errors: ReturnType<typeof validateBusinessHours> }) {
@@ -491,7 +502,7 @@ function InvoiceSection({ settings, updateSettings }: SettingsProps) {
           showJobInfo: "Job info",
           showLineItems: "Line items",
           showLineItemPrices: "Line-item prices",
-          showPayments: "Payments",
+          showPagamentos: "Payments",
           showBalance: "Balance",
         }}
         onChange={(visibility) => updateSettings({ ...settings, invoice: { ...settings.invoice, visibility } })}
@@ -567,7 +578,7 @@ function PaymentsSection({ settings, updateSettings }: SettingsProps) {
           allowManualCash: "Cash payments",
           allowManualCheck: "Check payments",
           allowManualCard: "Manual card payments",
-          allowPartialPayments: "Partial payments",
+          allowPartialPagamentos: "Partial payments",
           tipsEnabled: "Tips",
         }}
         onChange={set}
@@ -979,14 +990,14 @@ function SettingsPreview({ form, tab }: { form: OrgSettingsDTO; tab: Exclude<Tab
   const workDays = WORK_DAYS.filter(([value]) => form.businessSettings.businessHours.workDays.includes(value)).map(([, label]) => label).join(", ");
   return (
     <Card>
-      <CardHeader><CardTitle>{tab === "hours" || tab === "areas" ? "Operations summary" : "Customer-facing preview"}</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{tab === "hours" || tab === "areas" ? "Resumo operacional" : "Prévia para o cliente"}</CardTitle></CardHeader>
       <CardContent>
         <div className="rounded-2xl border border-border bg-surface-200 p-5">
           <div className="flex items-center gap-3 border-b border-border pb-4">
             <div className="h-10 w-10 rounded-xl" style={{ background: form.brandColor }} />
             <div>
               <p className="text-sm font-bold text-fg">{form.name}</p>
-              <p className="text-xs text-fg-muted">{form.publicPhone || "No phone"} · {form.publicEmail || "No email"}</p>
+              <p className="text-xs text-fg-muted">{form.publicPhone || "Sem telefone"} · {form.publicEmail || "Sem e-mail"}</p>
             </div>
           </div>
           {tab === "hours" ? (
@@ -1013,12 +1024,12 @@ function SettingsPreview({ form, tab }: { form: OrgSettingsDTO; tab: Exclude<Tab
             </div>
           ) : (
             <div className="mt-4 grid gap-2 text-xs text-fg-muted">
-              <p>Invoice terms: {form.businessSettings.invoice.dueTerm === "net_days" ? `Net ${form.businessSettings.invoice.netDays}` : form.businessSettings.invoice.dueTerm.replaceAll("_", " ")}</p>
-              <p>Invoice number: {form.businessSettings.numbering.invoicePrefix}-{form.businessSettings.numbering.invoiceNextNumber}</p>
+              <p>Prazo da fatura: {form.businessSettings.invoice.dueTerm === "net_days" ? `Net ${form.businessSettings.invoice.netDays}` : form.businessSettings.invoice.dueTerm.replaceAll("_", " ")}</p>
+              <p>Número da fatura: {form.businessSettings.numbering.invoicePrefix}-{form.businessSettings.numbering.invoiceNextNumber}</p>
               <p>Estimate: expires in {form.businessSettings.estimate.expirationDays} days · {form.businessSettings.estimate.approvalMode.replaceAll("_", " ")}</p>
-              <p>Payments: {form.businessSettings.payments.onlinePaymentsEnabled ? "online enabled" : "manual only"} · partial {form.businessSettings.payments.allowPartialPayments ? "allowed" : "blocked"}</p>
-              <p>Tax: {form.businessSettings.taxes.taxEnabled ? `${form.businessSettings.taxes.taxLabel} ${form.businessSettings.taxes.defaultTaxRateBps / 100}%` : "disabled"}</p>
-              <p>Portal: {form.businessSettings.portal.enabled ? "enabled" : "disabled"} · sponsor slot {form.businessSettings.portal.showSponsorSlot ? "allowed" : "hidden"}</p>
+              <p>Pagamentos: {form.businessSettings.payments.onlinePaymentsEnabled ? "online habilitado" : "somente manual"} · pagamentos parciais {form.businessSettings.payments.allowPartialPayments ? "allowed" : "blocked"}</p>
+              <p>Impostos: {form.businessSettings.taxes.taxEnabled ? `${form.businessSettings.taxes.taxLabel} ${form.businessSettings.taxes.defaultTaxRateBps / 100}%` : "disabled"}</p>
+              <p>Portal: {form.businessSettings.portal.enabled ? "enabled" : "disabled"} · espaço de anúncio {form.businessSettings.portal.showSponsorSlot ? "allowed" : "hidden"}</p>
             </div>
           )}
         </div>
