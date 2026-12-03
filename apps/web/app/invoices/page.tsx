@@ -105,9 +105,9 @@ export default function InvoicesPage() {
     async function load() {
       try {
         const [iv, jb, cu] = await Promise.all([
-          api.invoices().catch(() => [] as Invoice[]),
-          api.jobs().catch(() => [] as JobDTO[]),
-          api.customers().catch(() => [] as CustomerDTO[]),
+          api.invoices(),
+          api.jobs(),
+          api.customers(),
         ]);
         const orgSettings = await api.org().catch(() => null);
         if (!cancelled) {
@@ -257,7 +257,7 @@ export default function InvoicesPage() {
         }
         actions={
           <Button onClick={openCreate} size="sm">
-            ⊕ Create Invoice
+            ⊕ Criar fatura
           </Button>
         }
       />
@@ -301,7 +301,7 @@ export default function InvoicesPage() {
                 <div className="space-y-4">
                   <div>
                     <label className="block text-xs font-semibold text-fg-muted mb-1.5">
-                      Job *
+                      Serviço *
                     </label>
                     <select
                       value={createJobId}
@@ -326,7 +326,7 @@ export default function InvoicesPage() {
                   {discountsEnabled && discounts.length > 0 && (
                     <div>
                       <label className="block text-xs font-semibold text-fg-muted mb-1.5">
-                        Discount
+                        Desconto
                       </label>
                       <select
                         value={createDiscountId}
@@ -345,7 +345,7 @@ export default function InvoicesPage() {
 
                   <div>
                     <label className="block text-xs font-semibold text-fg-muted mb-1.5">
-                      Due date (optional)
+                      Vencimento (opcional)
                     </label>
                     <Input
                       type="date"
@@ -437,13 +437,13 @@ export default function InvoicesPage() {
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-10">
                       <p className="text-sm text-fg-muted">
-                        No invoices match your filters
+                        Nenhuma fatura corresponde aos filtros
                       </p>
                       <button
                         onClick={() => { setSearch(""); setStatusFilter("all"); }}
                         className="text-xs text-fg-link hover:text-fg mt-1 cursor-pointer bg-transparent border-none"
                       >
-                        Clear search
+                        Limpar busca
                       </button>
                     </TableCell>
                   </TableRow>
@@ -500,7 +500,7 @@ export default function InvoicesPage() {
                     onClick={() => setSearch("")}
                     className="text-xs text-fg-link hover:text-fg mt-1 cursor-pointer bg-transparent border-none"
                   >
-                    Clear search
+                    Limpar busca
                   </button>
                 </div>
               </Card>
