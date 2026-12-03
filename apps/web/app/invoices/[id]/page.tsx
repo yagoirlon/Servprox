@@ -27,9 +27,9 @@ interface Payment {
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   manual: "Manual",
-  card: "Card",
-  cash: "Cash",
-  check: "Check",
+  card: "Cartão",
+  cash: "Dinheiro",
+  check: "Cheque",
 };
 
 export default function InvoiceDetailPage() {
@@ -130,9 +130,9 @@ export default function InvoiceDetailPage() {
   const allowPartialPayments = paymentSettings?.allowPartialPayments !== false;
   const acceptedPaymentMethods = useMemo(() => {
     const methods: { value: string; label: string }[] = [{ value: "manual", label: "Manual" }];
-    if (paymentSettings?.allowManualCash !== false) methods.push({ value: "cash", label: "Cash" });
-    if (paymentSettings?.allowManualCheck !== false) methods.push({ value: "check", label: "Check" });
-    if (paymentSettings?.allowManualCard !== false) methods.push({ value: "card", label: "Card" });
+    if (paymentSettings?.allowManualCash !== false) methods.push({ value: "cash", label: "Dinheiro" });
+    if (paymentSettings?.allowManualCheck !== false) methods.push({ value: "check", label: "Cheque" });
+    if (paymentSettings?.allowManualCard !== false) methods.push({ value: "card", label: "Cartão" });
     return methods;
   }, [paymentSettings]);
 
@@ -151,7 +151,7 @@ export default function InvoiceDetailPage() {
       anchor.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Unable to download the PDF");
+      setActionError(err instanceof Error ? err.message : "Não foi possível baixar o PDF");
     } finally {
       setDownloadingPdf(false);
     }
@@ -249,15 +249,15 @@ export default function InvoiceDetailPage() {
     const quantity = Math.floor(Number(lineQuantity));
     const cents = Math.round(parseFloat(linePrice || "0") * 100);
     if (!description) {
-      setLineError("Description is required.");
+      setLineError("Informe a descrição.");
       return;
     }
     if (!Number.isInteger(quantity) || quantity < 1) {
-      setLineError("Quantity must be a whole number of at least 1.");
+      setLineError("Informe uma quantidade inteira de pelo menos 1.");
       return;
     }
     if (!Number.isFinite(cents) || cents < 0) {
-      setLineError("Unit price must be zero or more.");
+      setLineError("O preço unitário deve ser igual ou superior a zero.");
       return;
     }
     setLineSubmitting(true);
@@ -329,7 +329,7 @@ export default function InvoiceDetailPage() {
             <Card className="w-full max-w-sm">
               <div className="p-6">
                 <h3 className="text-base font-semibold text-fg mb-2">
-                  {confirmAction === "sent" ? "Mark as Sent?" : confirmAction === "paid" ? "Mark as Paid?" : "Void this invoice?"}
+                  {confirmAction === "sent" ? "Marcar como enviada?" : confirmAction === "paid" ? "Registrar pagamento?" : "Cancelar esta fatura?"}
                 </h3>
                 <p className="text-sm text-fg-muted mb-4">
                   {confirmAction === "sent"
@@ -348,11 +348,11 @@ export default function InvoiceDetailPage() {
                     variant={confirmAction === "void" ? "danger" : "default"}
                   >
                     {submittingStatus === confirmAction
-                      ? (confirmAction === "void" ? "Voiding..." : confirmAction === "paid" ? "Paying..." : "Sending...")
-                      : (confirmAction === "void" ? "Yes, void it" : confirmAction === "paid" ? "Yes, record payment" : "Yes, mark as sent")}
+                      ? (confirmAction === "void" ? "Cancelando..." : confirmAction === "paid" ? "Registrando..." : "Enviando...")
+                      : (confirmAction === "void" ? "Sim, cancelar" : confirmAction === "paid" ? "Sim, registrar pagamento" : "Sim, marcar como enviada")}
                   </Button>
                   <Button variant="secondary" onClick={() => setConfirmAction(null)}>
-                    Cancel
+                    Cancelar
                   </Button>
                 </div>
               </div>
@@ -375,7 +375,7 @@ export default function InvoiceDetailPage() {
                 className="p-6"
               >
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-base font-semibold text-fg">Record Payment</h3>
+                  <h3 className="text-base font-semibold text-fg">Registrar pagamento</h3>
                   <button
                     type="button"
                     onClick={() => setShowPayment(false)}
@@ -396,7 +396,7 @@ export default function InvoiceDetailPage() {
                 <div className="space-y-4">
                   <div>
                     <label className="block text-xs font-semibold text-fg-muted mb-1.5">
-                      Amount ($) *
+                      Valor (moeda do sistema) *
                     </label>
                     <Input
                       type="number"
@@ -435,10 +435,10 @@ export default function InvoiceDetailPage() {
 
                 <div className="flex gap-2 mt-6">
                   <Button type="submit" disabled={paySubmitting || !payAmount}>
-                    {paySubmitting ? "Recording..." : "Record Payment"}
+                    {paySubmitting ? "Registrando..." : "Registrar pagamento"}
                   </Button>
                   <Button type="button" variant="secondary" onClick={() => setShowPayment(false)}>
-                    Cancel
+                    Cancelar
                   </Button>
                 </div>
               </form>
@@ -462,7 +462,7 @@ export default function InvoiceDetailPage() {
               >
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-base font-semibold text-fg">
-                    {lineModal.mode === "edit" ? "Edit line item" : "Add line item"}
+                    {lineModal.mode === "edit" ? "Editar item" : "Adicionar item"}
                   </h3>
                   <button
                     type="button"
@@ -480,7 +480,7 @@ export default function InvoiceDetailPage() {
                 <div className="space-y-4">
                   <div>
                     <label htmlFor="line-description" className="block text-xs font-semibold text-fg-muted mb-1.5">
-                      Description *
+                      Descrição *
                     </label>
                     <Input
                       id="line-description"
@@ -493,7 +493,7 @@ export default function InvoiceDetailPage() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="line-quantity" className="block text-xs font-semibold text-fg-muted mb-1.5">
-                        Quantity *
+                        Quantidade *
                       </label>
                       <Input
                         id="line-quantity"
@@ -506,7 +506,7 @@ export default function InvoiceDetailPage() {
                     </div>
                     <div>
                       <label htmlFor="line-price" className="block text-xs font-semibold text-fg-muted mb-1.5">
-                        Unit price ($) *
+                        Preço unitário (moeda do sistema) *
                       </label>
                       <Input
                         id="line-price"
@@ -527,10 +527,10 @@ export default function InvoiceDetailPage() {
 
                 <div className="flex gap-2 mt-6">
                   <Button type="submit" disabled={lineSubmitting || !lineDescription.trim() || !linePrice}>
-                    {lineSubmitting ? "Saving..." : lineModal.mode === "edit" ? "Save changes" : "Add line"}
+                    {lineSubmitting ? "Salvando..." : lineModal.mode === "edit" ? "Salvar alterações" : "Adicionar item"}
                   </Button>
                   <Button type="button" variant="secondary" onClick={() => setLineModal(null)}>
-                    Cancel
+                    Cancelar
                   </Button>
                 </div>
               </form>
@@ -541,9 +541,9 @@ export default function InvoiceDetailPage() {
 
       {/* ── Header ── */}
       {loadFailed ? (
-        <PageHeader title="Couldn't load invoice" description={`ID: ${invoiceId}`} />
+        <PageHeader title="Não foi possível carregar a fatura" description={`ID: ${invoiceId}`} />
       ) : !invoice ? (
-        <PageHeader title="Invoice not found" description={`No invoice with id ${invoiceId}.`} />
+        <PageHeader title="Fatura não encontrada" description={`No invoice with id ${invoiceId}.`} />
       ) : (
         <PageHeader
           title={invoice.number}
@@ -578,17 +578,17 @@ export default function InvoiceDetailPage() {
             <div className="flex gap-2 flex-wrap">
               {(invoice.status === "draft" || invoice.status === "sent" || invoice.status === "paid") && (
                 <Button size="sm" variant="secondary" disabled={downloadingPdf} onClick={() => void downloadPdf()}>
-                  {downloadingPdf ? "Preparing…" : "Download PDF"}
+                  {downloadingPdf ? "Preparando…" : "Baixar PDF"}
                 </Button>
               )}
               {(invoice.status === "draft" || invoice.status === "sent" || invoice.status === "paid") && (
                 <Button size="sm" variant="secondary" onClick={() => setEmailOpen(true)}>
-                  Email invoice
+                  Enviar fatura por e-mail
                 </Button>
               )}
               {invoice.status === "draft" && (
                 <Button size="sm" onClick={() => setConfirmAction("sent")}>
-                  Mark as Sent
+                  Marcar como enviada
                 </Button>
               )}
               {(invoice.status === "draft" || invoice.status === "sent") && (
@@ -598,17 +598,17 @@ export default function InvoiceDetailPage() {
               )}
               {(invoice.status === "draft" || invoice.status === "sent") && remaining > 0 && (
                 <Button size="sm" onClick={() => setConfirmAction("paid")}>
-                  Mark as Paid
+                  Registrar quitação
                 </Button>
               )}
               {(invoice.status === "draft" || invoice.status === "sent" || (invoice.status === "paid" && remaining > 0)) && (
                 <Button size="sm" variant="secondary" onClick={openPayment}>
-                  Record Payment
+                  Registrar pagamento
                 </Button>
               )}
               {job && (
                 <Link href={`/jobs/${job.id}`}>
-                  <Button variant="secondary" size="sm">View job</Button>
+                  <Button variant="secondary" size="sm">Ver serviço</Button>
                 </Link>
               )}
             </div>
@@ -619,8 +619,8 @@ export default function InvoiceDetailPage() {
       {!invoice ? (
         <Card>
           <EmptyState
-            title="No invoice data"
-            description="Verify the invoice ID or check your API connection"
+            title="Nenhum dado da fatura"
+            description="Confira a fatura ou a conexão com a API."
           />
         </Card>
       ) : (
@@ -646,12 +646,12 @@ export default function InvoiceDetailPage() {
               {/* Invoice details */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Invoice details</CardTitle>
+                  <CardTitle>Detalhes da fatura</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
-                      <span className="text-xs text-fg-muted">Status</span>
+                      <span className="text-xs text-fg-muted">Situação</span>
                       <InvoiceStatusBadge status={invoice.status} />
                     </div>
                     <div className="flex justify-between items-center">
@@ -679,13 +679,13 @@ export default function InvoiceDetailPage() {
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-xs text-fg-muted">Paid</span>
+                      <span className="text-xs text-fg-muted">Pago</span>
                       <span className="text-sm font-semibold text-green tabular-nums">
                         {formatMoney(totalPaid)}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-xs text-fg-muted">Remaining</span>
+                      <span className="text-xs text-fg-muted">Saldo</span>
                       <span
                         className={`text-sm font-semibold tabular-nums ${
                           remaining <= 0 ? "text-green" : "text-yellow"
@@ -696,7 +696,7 @@ export default function InvoiceDetailPage() {
                     </div>
                     {invoice.dueAt && (
                       <div className="flex justify-between items-center pt-3 border-t border-border">
-                        <span className="text-xs text-fg-muted">Due date</span>
+                        <span className="text-xs text-fg-muted">Vencimento</span>
                         <span className="text-sm text-fg">
                           {new Date(invoice.dueAt).toLocaleDateString(undefined, {
                             year: "numeric",
@@ -708,7 +708,7 @@ export default function InvoiceDetailPage() {
                     )}
                     {invoice.createdAt && (
                       <div className="flex justify-between items-center">
-                        <span className="text-xs text-fg-muted">Created</span>
+                        <span className="text-xs text-fg-muted">Criada em</span>
                         <span className="text-sm text-fg">
                           {new Date(invoice.createdAt).toLocaleDateString(undefined, {
                             year: "numeric",
@@ -726,13 +726,13 @@ export default function InvoiceDetailPage() {
               {(job || customer) && (
                 <Card>
                   <CardHeader>
-                    <CardTitle>Related</CardTitle>
+                    <CardTitle>Vínculos</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
                       {job && (
                         <div>
-                          <p className="text-xs text-fg-muted mb-1">Job</p>
+                          <p className="text-xs text-fg-muted mb-1">Serviço</p>
                           <Link
                             href={`/jobs/${job.id}`}
                             className="text-sm font-medium text-fg-link hover:text-fg transition-colors"
@@ -743,7 +743,7 @@ export default function InvoiceDetailPage() {
                       )}
                       {customer && (
                         <div className="pt-2 border-t border-border">
-                          <p className="text-xs text-fg-muted mb-1">Customer</p>
+                          <p className="text-xs text-fg-muted mb-1">Cliente</p>
                           <Link
                             href={`/customers/${customer.id}`}
                             className="text-sm font-medium text-fg-link hover:text-fg transition-colors"
@@ -769,10 +769,10 @@ export default function InvoiceDetailPage() {
               {/* Line items */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Line Items</CardTitle>
+                  <CardTitle>Itens da fatura</CardTitle>
                   <CardDescription>
                     {invoice.lineItems.length === 0
-                      ? "No items"
+                      ? "Nenhum item"
                       : `${invoice.lineItems.length} item${invoice.lineItems.length !== 1 ? "s" : ""}`}
                     {invoice.status === "draft" ? " · Editable while draft" : " · Frozen at send"}
                   </CardDescription>
@@ -785,8 +785,8 @@ export default function InvoiceDetailPage() {
                     <div className="py-4 text-center">
                       <p className="text-sm text-fg-muted">
                         {invoice.status === "draft"
-                          ? "No line items yet — add them before sending."
-                          : "No line items on this invoice."}
+                          ? "Adicione itens antes de enviar a fatura."
+                          : "Nenhum item nesta fatura."}
                       </p>
                       {invoice.status === "draft" && (
                         <Button size="sm" variant="secondary" className="mt-3" onClick={openAddLine}>
@@ -858,10 +858,10 @@ export default function InvoiceDetailPage() {
               {/* Payments */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Payments</CardTitle>
+                  <CardTitle>Pagamentos</CardTitle>
                   <CardDescription>
                     {invoice.payments.length === 0
-                      ? "No payments yet"
+                      ? "Nenhum pagamento"
                       : `${invoice.payments.length} payment${invoice.payments.length !== 1 ? "s" : ""}`}
                   </CardDescription>
                 </CardHeader>
