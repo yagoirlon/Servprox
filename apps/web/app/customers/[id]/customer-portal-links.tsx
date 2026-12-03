@@ -14,17 +14,17 @@ const SCOPE_LABELS: Record<PortalLinkScope, string> = {
 };
 
 const TTL_OPTIONS = [
-  { value: "7", label: "7 days" },
-  { value: "30", label: "30 days" },
-  { value: "90", label: "90 days" },
-  { value: "365", label: "1 year" },
-  { value: "null", label: "No expiration" },
+  { value: "7", label: "7 dias" },
+  { value: "30", label: "30 dias" },
+  { value: "90", label: "90 dias" },
+  { value: "365", label: "1 ano" },
+  { value: "null", label: "Sem vencimento" },
 ];
 
 function linkState(link: PortalLinkDTO): { label: string; className: string } {
-  if (link.revokedAt) return { label: "Revoked", className: "bg-red/10 text-red" };
-  if (link.expiresAt && new Date(link.expiresAt).getTime() < Date.now()) return { label: "Expired", className: "bg-red/10 text-red" };
-  return { label: "Active", className: "bg-green/10 text-green" };
+  if (link.revokedAt) return { label: "Revogado", className: "bg-red/10 text-red" };
+  if (link.expiresAt && new Date(link.expiresAt).getTime() < Date.now()) return { label: "Expirado", className: "bg-red/10 text-red" };
+  return { label: "Ativo", className: "bg-green/10 text-green" };
 }
 
 export function CustomerPortalLinks({ customerId }: { customerId: string }) {
@@ -49,7 +49,7 @@ export function CustomerPortalLinks({ customerId }: { customerId: string }) {
     try {
       setLinks(await api.portalLinks(customerId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load portal links");
+      setError(err instanceof Error ? err.message : "Não foi possível carregar os links do portal");
     } finally {
       setLoading(false);
     }
@@ -79,7 +79,7 @@ export function CustomerPortalLinks({ customerId }: { customerId: string }) {
       setNewToken(result.token);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to create portal link");
+      setError(err instanceof Error ? err.message : "Não foi possível criar o link do portal");
     } finally {
       setCreating(false);
     }
@@ -99,7 +99,7 @@ export function CustomerPortalLinks({ customerId }: { customerId: string }) {
       await api.revokePortalLink(id);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to revoke portal link");
+      setError(err instanceof Error ? err.message : "Não foi possível revogar o link");
     } finally {
       setRevokingId(null);
     }
@@ -124,17 +124,17 @@ export function CustomerPortalLinks({ customerId }: { customerId: string }) {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between">
-        <CardTitle>Customer portal links</CardTitle>
+        <CardTitle>Links do portal do cliente</CardTitle>
         <Button size="sm" onClick={() => { setNewToken(null); setDialogOpen(true); }}>
-          New link
+          Novo link
         </Button>
       </CardHeader>
       <CardContent>
         {loading ? (
-          <p className="py-6 text-center text-sm text-fg-muted">Loading portal links…</p>
+          <p className="py-6 text-center text-sm text-fg-muted">Carregando links…</p>
         ) : error ? (
           <div className="rounded-lg border border-red/30 bg-red/5 p-3">
-            <p className="text-sm font-medium text-red">Portal links unavailable</p>
+            <p className="text-sm font-medium text-red">Links do portal indisponíveis</p>
             <p className="mt-1 text-xs text-fg-muted">{error}</p>
           </div>
         ) : (
@@ -146,7 +146,7 @@ export function CustomerPortalLinks({ customerId }: { customerId: string }) {
             ) : null}
             {links.length === 0 ? (
               <div className="rounded-xl border border-border bg-surface-200 p-4">
-                <p className="text-sm font-medium text-fg">No portal link yet.</p>
+                <p className="text-sm font-medium text-fg">Nenhum link do portal cadastrado.</p>
                 <p className="mt-1 text-xs text-fg-muted">
                   Create a signed, expiring link to share the customer’s balance, checkout, receipts, and service plans.
                   You can revoke it at any time.
@@ -173,11 +173,11 @@ export function CustomerPortalLinks({ customerId }: { customerId: string }) {
                           </Button>
                           {revokingId === link.id ? (
                             <>
-                              <Button size="sm" variant="ghost" onClick={() => setRevokingId(null)}>Keep</Button>
-                              <Button size="sm" variant="danger" onClick={() => void revoke(link.id)}>Confirm revoke</Button>
+                              <Button size="sm" variant="ghost" onClick={() => setRevokingId(null)}>Manter</Button>
+                              <Button size="sm" variant="danger" onClick={() => void revoke(link.id)}>Confirmar revogação</Button>
                             </>
                           ) : (
-                            <Button size="sm" variant="ghost" onClick={() => setRevokingId(link.id)}>Revoke</Button>
+                            <Button size="sm" variant="ghost" onClick={() => setRevokingId(link.id)}>Revogar</Button>
                           )}
                         </>
                       ) : null}
@@ -187,9 +187,9 @@ export function CustomerPortalLinks({ customerId }: { customerId: string }) {
                       {link.scopes.map((scope) => SCOPE_LABELS[scope]).join(" · ")}
                     </p>
                     <p className="mt-1 text-xs text-fg-dim">
-                      {link.expiresAt ? `Expires ${new Date(link.expiresAt).toLocaleDateString()} · ` : "No expiration · "}
-                      {link.lastUsedAt ? `last used ${new Date(link.lastUsedAt).toLocaleDateString()} · ` : "never used · "}
-                      {link.sentCount > 0 ? `emailed ${link.sentCount}×${link.lastSentAt ? ` (${new Date(link.lastSentAt).toLocaleDateString()})` : ""}` : "not yet emailed"}
+                      {link.expiresAt ? `Expires ${new Date(link.expiresAt).toLocaleDateString("pt-BR")} · ` : "Sem vencimento · "}
+                      {link.lastUsedAt ? `last used ${new Date(link.lastUsedAt).toLocaleDateString("pt-BR")} · ` : "never used · "}
+                      {link.sentCount > 0 ? `emailed ${link.sentCount}×${link.lastSentAt ? ` (${new Date(link.lastSentAt).toLocaleDateString("pt-BR")})` : ""}` : "not yet emailed"}
                     </p>
                   </div>
                 );
@@ -201,14 +201,14 @@ export function CustomerPortalLinks({ customerId }: { customerId: string }) {
 
       <Dialog open={dialogOpen} onOpenChange={(open) => { if (!creating) setDialogOpen(open); }}>
         <DialogHeader>
-          <DialogTitle>New customer portal link</DialogTitle>
+          <DialogTitle>Novo link do portal do cliente</DialogTitle>
           <DialogDescription>
             Choose which views this link opens. The link expires automatically and can be revoked at any time.
           </DialogDescription>
         </DialogHeader>
         <DialogContent>
           <fieldset className="grid gap-2">
-            <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-dim">Views</legend>
+            <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-dim">Visualizações</legend>
             {Object.entries(SCOPE_LABELS).map(([scope, label]) => (
               <label key={scope} className="flex items-center gap-3 rounded-lg border border-border bg-surface-300 px-3 py-2 text-sm text-fg">
                 <input
@@ -221,12 +221,12 @@ export function CustomerPortalLinks({ customerId }: { customerId: string }) {
               </label>
             ))}
             {selectedScopes.length === 0 ? (
-              <p className="text-xs text-red">Select at least one view.</p>
+              <p className="text-xs text-red">Selecione pelo menos uma opção.</p>
             ) : null}
           </fieldset>
 
           <label className="mt-4 block text-sm text-fg">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-fg-dim">Expiration</span>
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-fg-dim">Validade</span>
             <select value={ttl} onChange={(event) => setTtl(event.target.value)} className="h-10 w-full rounded-lg border border-border bg-surface-300 px-3 text-sm text-fg">
               {TTL_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -236,7 +236,7 @@ export function CustomerPortalLinks({ customerId }: { customerId: string }) {
 
           {newToken ? (
             <div className="mt-4 rounded-xl border border-green/40 bg-green/10 p-4">
-              <p className="text-sm font-semibold text-green">Portal link created</p>
+              <p className="text-sm font-semibold text-green">Link do portal criado</p>
               <p className="mt-1 text-xs text-fg-muted">
                 Share this link with the customer. It is shown only once — copy it now.
               </p>
@@ -252,7 +252,7 @@ export function CustomerPortalLinks({ customerId }: { customerId: string }) {
           ) : null}
         </DialogContent>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setDialogOpen(false)}>Close</Button>
+          <Button variant="ghost" onClick={() => setDialogOpen(false)}>Fechar</Button>
           {newToken ? null : (
             <Button onClick={() => void createLink()} disabled={selectedScopes.length === 0 || creating}>
               {creating ? "Creating…" : "Create link"}
