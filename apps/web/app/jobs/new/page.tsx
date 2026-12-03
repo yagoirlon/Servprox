@@ -22,12 +22,11 @@ async function createJob(body: {
   description?: string;
   status: "lead";
 }) {
-  const token = localStorage.getItem("ofp_token");
   const response = await fetch(`${BASE}/api/jobs`, {
     method: "POST",
+    credentials: "include",
     headers: {
       "content-type": "application/json",
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(body),
   });
