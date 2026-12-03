@@ -8,13 +8,15 @@ const initial:ProfileInput={displayName:"",category:"Ar-condicionado",city:"Tere
 const field="mt-1 block w-full rounded-lg border border-border bg-surface-50 p-3 text-sm text-fg";
 const primary="rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
 const secondary="rounded-lg border border-border bg-surface-50 px-3 py-2 text-sm font-semibold text-fg disabled:opacity-50";
-const statusLabels:Record<string,string>={new:"Novo",contacted:"Em atendimento",closed:"Encerrado",pending:"Aguardando análise",test_active:"Destaque de teste",cancelled:"Cancelado"};
+const statusLabels:Record<string,string>={new:"Novo",contacted:"Em negociação",closed:"Recusado / encerrado",quoted:"Aguardando aprovação",approved:"Aprovado",declined:"Recusado pelo cliente",pending:"Aguardando análise",test_active:"Destaque de teste",cancelled:"Cancelado"};
 type AdminData={profiles:Profile[];campaigns:{id:string;displayName:string;category:string;days:number;priceCents:number;status:string}[]};
 export default function MarketplaceDashboard(){
  const [account,setAccount]=useState<MarketplaceAccount|null>(null);
  const [profile,setProfile]=useState<ProfileInput>(initial);
  const [admin,setAdmin]=useState<AdminData|null>(null);
  const [tab,setTab]=useState("profile");
+ const [proposal,setProposal]=useState<{id:string;title:string;description:string;price:string;date:string}|null>(null);
+ const [share,setShare]=useState<{id:string;url:string}|null>(null);
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
  const [unauthorized,setUnauthorized]=useState(false);
@@ -54,7 +56,25 @@ export default function MarketplaceDashboard(){
    <div className="sm:col-span-2"><button disabled={busy} className={primary}>{busy?"Salvando...":"Salvar perfil"}</button></div>
   </form></section>}
   {tab==="leads"&&<section className="space-y-3"><h2 className="text-xl font-bold">Solicitações de orçamento</h2><p className="text-sm text-fg-muted">Últimos 100 pedidos recebidos. Use os contatos apenas para responder à solicitação.</p>{!account.leads.length&&<p className="rounded-xl border border-border bg-surface-50 p-6">Nenhum orçamento recebido.</p>}
-  {account.leads.map(l=><article key={l.id} className="rounded-xl border border-border bg-surface-50 p-5"><div className="flex flex-wrap justify-between gap-3"><div><h3 className="font-bold">{l.customerName}</h3><p className="text-sm text-fg-muted">{l.contact} · {new Date(l.createdAt).toLocaleString("pt-BR")}</p></div><select aria-label="Situação do pedido" value={l.status} disabled={busy} onChange={e=>void action(()=>marketplaceRequest("/marketplace/me/leads/"+l.id,"PATCH",{status:e.target.value as Lead["status"]}),"Situação atualizada.")} className={secondary}>{["new","contacted","closed"].map(s=><option key={s} value={s}>{statusLabels[s]}</option>)}</select></div><p className="mt-4 whitespace-pre-wrap break-words text-sm">{l.message}</p></article>)}</section>}
+  {account.leads.map(l=><article key={l.id} className="space-y-4 rounded-xl border border-border bg-surface-50 p-5">
+    <div className="flex flex-wrap justify-between gap-3"><div><h3 className="font-bold">{l.customerName}</h3><p className="text-sm text-fg-muted">{l.contact} · {new Date(l.createdAt).toLocaleString("pt-BR")}</p></div><span className="text-sm font-semibold">{statusLabels[l.status]??l.status}</span></div>
+    <p className="whitespace-pre-wrap break-words text-sm">{l.message}</p>
+    {l.proposalCents!=null&&<p className="text-sm font-semibold">Proposta: {money(l.proposalCents)} · {l.proposalTitle}</p>}
+    <div className="flex flex-wrap gap-2">
+      {l.status==="new"&&<><button disabled={busy} className={primary} onClick={()=>void action(()=>marketplaceRequest("/marketplace/me/leads/"+l.id,"PATCH",{status:"contacted"}),"Solicitação aceita. Prepare a proposta.")}>Aceitar solicitação</button><button disabled={busy} className={secondary} onClick={()=>void action(()=>marketplaceRequest("/marketplace/me/leads/"+l.id,"PATCH",{status:"closed"}),"Solicitação recusada.")}>Recusar</button></>}
+      {(l.status==="contacted"||l.status==="quoted")&&<button disabled={busy} className={primary} onClick={()=>{setProposal({id:l.id,title:l.proposalTitle??l.message.slice(0,150),description:l.proposalDescription??l.message,price:l.proposalCents!=null?(l.proposalCents/100).toFixed(2).replace(".",","):"",date:l.proposalDate??""});setShare(null);}}>{l.status==="quoted"?"Revisar proposta / gerar novo link":"Preparar proposta"}</button>}
+      {l.status==="approved"&&l.jobId&&<Link className={primary} href={"/jobs/"+l.jobId}>Abrir ordem de serviço</Link>}
+    </div>
+    {proposal?.id===l.id&&<form className="space-y-3 rounded-xl border border-border p-4" onSubmit={e=>{e.preventDefault();const p=proposal;if(!p)return;const raw=p.price.trim().replace(",",".");if(!/^\d{1,7}(\.\d{1,2})?$/.test(raw)||Number(raw)<=0){setError("Informe um valor positivo com até duas casas decimais.");return;}void action(async()=>{const result=await marketplaceRequest<{token:string}>("/marketplace/me/leads/"+l.id+"/proposal","POST",{title:p.title,description:p.description,priceCents:Math.round(Number(raw)*100),...(p.date?{date:p.date}:{})});setShare({id:l.id,url:window.location.origin+"/acompanhar#"+result.token});setProposal(null);},"Proposta registrada. Compartilhe o link privado com o cliente.");}}>
+      <label className="block text-sm font-semibold">Título<input className={field} required minLength={3} maxLength={150} value={proposal.title} onChange={e=>setProposal({...proposal,title:e.target.value})}/></label>
+      <label className="block text-sm font-semibold">Descrição<textarea className={field} required minLength={3} maxLength={1500} value={proposal.description} onChange={e=>setProposal({...proposal,description:e.target.value})}/></label>
+      <label className="block text-sm font-semibold">Valor (R$)<input className={field} required inputMode="decimal" value={proposal.price} onChange={e=>setProposal({...proposal,price:e.target.value})}/></label>
+      <label className="block text-sm font-semibold">Data prevista (opcional)<input type="date" className={field} value={proposal.date} onChange={e=>setProposal({...proposal,date:e.target.value})}/></label>
+      <p className="text-xs text-fg-muted">Um novo link invalida o anterior. A data é uma previsão, não um agendamento confirmado.</p>
+      <button className={primary} disabled={busy}>Registrar proposta e gerar link</button> <button type="button" className={secondary} onClick={()=>setProposal(null)}>Cancelar</button>
+    </form>}
+    {share?.id===l.id&&<div className="space-y-2 rounded-lg border border-border p-3"><p className="text-sm">Compartilhe somente com o cliente. O link permite aprovar ou recusar a proposta e expira em 30 dias.</p><input readOnly className={field} value={share.url} onFocus={e=>e.target.select()}/><button className={secondary} onClick={()=>{void navigator.clipboard.writeText(share.url).then(()=>setNotice("Link copiado.")).catch(()=>setError("Selecione e copie o link manualmente."));}}>Copiar link</button></div>}
+  </article>)} </section>}
   {tab==="ads"&&<section className="space-y-4"><h2 className="text-xl font-bold">ServProx Ads</h2><p className="text-sm text-fg-muted">Solicite um plano de destaque. Os valores são propostas comerciais; campanhas só podem ser ativadas pelo operador em modo de teste, sem cobrança.</p>
   <div className="grid gap-3 md:grid-cols-3">{marketplacePlans.map(plan=><article key={plan.id} className="rounded-xl border border-border bg-surface-50 p-5"><p className="text-sm font-bold">Destaque por {plan.days} {plan.days===1?"dia":"dias"}</p><p className="my-3 text-3xl font-black">{money(plan.priceCents)}</p><p className="mb-4 text-sm text-fg-muted">Posição patrocinada nas buscas compatíveis com sua categoria e cidade.</p><button disabled={busy||active||!isPublic} className={primary+" w-full"} onClick={()=>void action(()=>marketplaceRequest("/marketplace/me/campaigns","POST",{plan:plan.id}),"Solicitação de destaque registrada. Nenhum valor foi cobrado.")}>Solicitar destaque</button></article>)}</div>
   {!isPublic&&<p className="text-sm">Publique seu perfil para solicitar publicidade.</p>}{active&&<p className="text-sm">Já existe uma campanha pendente ou em andamento.</p>}
