@@ -18,23 +18,23 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 type Tab = "company" | "hours" | "areas" | "invoice" | "estimate" | "payments" | "taxes" | "messages" | "numbering" | "portal" | "team";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "company", label: "Company" },
-  { id: "hours", label: "Business Hours" },
-  { id: "areas", label: "Service Areas" },
-  { id: "invoice", label: "Invoices" },
-  { id: "estimate", label: "Estimates" },
-  { id: "payments", label: "Payments" },
-  { id: "taxes", label: "Taxes & Discounts" },
-  { id: "messages", label: "Messages" },
-  { id: "numbering", label: "Numbering" },
+  { id: "company", label: "Empresa" },
+  { id: "hours", label: "Horário de atendimento" },
+  { id: "areas", label: "Áreas de atendimento" },
+  { id: "invoice", label: "Faturas" },
+  { id: "estimate", label: "Orçamentos" },
+  { id: "payments", label: "Pagamentos" },
+  { id: "taxes", label: "Impostos e descontos" },
+  { id: "messages", label: "Mensagens" },
+  { id: "numbering", label: "Numeração" },
   { id: "portal", label: "Portal" },
-  { id: "team", label: "Team" },
+  { id: "team", label: "Equipe" },
 ];
 
 const TAB_GROUPS: { label: string; tabs: Tab[] }[] = [
-  { label: "Business", tabs: ["company", "hours", "areas", "team"] },
-  { label: "Sales & payments", tabs: ["invoice", "estimate", "payments", "taxes"] },
-  { label: "Customer experience", tabs: ["messages", "numbering", "portal"] },
+  { label: "Empresa", tabs: ["company", "hours", "areas", "team"] },
+  { label: "Vendas e pagamentos", tabs: ["invoice", "estimate", "payments", "taxes"] },
+  { label: "Experiência do cliente", tabs: ["messages", "numbering", "portal"] },
 ];
 
 interface User {
@@ -64,13 +64,13 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader
-        title="Settings"
-        description="Configure the business rules that drive invoices, estimates, payments, documents, the customer portal, and team access."
+        title="Configurações"
+        description="Configure as regras de faturamento, orçamentos, pagamentos, documentos, portal do cliente e acesso da equipe."
       />
 
       <div className="grid gap-6 xl:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="rounded-xl border border-border bg-surface-200 p-2">
-          <nav aria-label="Business settings" className="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
+          <nav aria-label="Configurações da empresa" className="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
             {TAB_GROUPS.map((group) => (
               <div key={group.label}>
                 <p className="px-2 py-1 text-xs font-bold uppercase tracking-wide text-fg-dim">{group.label}</p>
@@ -95,7 +95,7 @@ export default function SettingsPage() {
               </div>
             ))}
             <div>
-              <p className="px-2 py-1 text-xs font-bold uppercase tracking-wide text-fg-dim">Connections</p>
+              <p className="px-2 py-1 text-xs font-bold uppercase tracking-wide text-fg-dim">Conexões</p>
               <Link className="block min-h-10 rounded-lg px-3 py-2 text-sm font-medium text-fg-muted hover:bg-surface-300 hover:text-fg" href="/integrations">
                 Integrations
               </Link>
@@ -128,7 +128,7 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
         setForm(row);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load organization settings");
+        if (!cancelled) setError(err instanceof Error ? err.message : "Não foi possível carregar as configurações da empresa");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -162,11 +162,11 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
 
   const uploadLogo = async (file: File) => {
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      setError("Choose a PNG, JPEG, or WebP logo image.");
+      setError("Selecione uma imagem PNG, JPEG ou WebP.");
       return false;
     }
     if (file.size > 2 * 1024 * 1024) {
-      setError("Choose a logo smaller than 2 MB.");
+      setError("Selecione um logotipo de até 2 MB.");
       return false;
     }
     setLogoBusy(true);
@@ -176,10 +176,10 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
       const row = await api.uploadOrgLogo(file);
       setOrg((current) => current ? { ...current, logoUrl: row.logoUrl } : row);
       setForm((current) => current ? { ...current, logoUrl: row.logoUrl } : row);
-      setMessage("Company logo uploaded and added to customer documents.");
+      setMessage("Logotipo enviado e adicionado aos documentos.");
       return true;
     } catch {
-      setError("The logo could not be uploaded. Check the image and try again.");
+      setError("Não foi possível enviar o logotipo. Verifique a imagem e tente novamente.");
       return false;
     } finally {
       setLogoBusy(false);
@@ -194,9 +194,9 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
       const row = await api.deleteOrgLogo();
       setOrg((current) => current ? { ...current, logoUrl: null } : row);
       setForm((current) => current ? { ...current, logoUrl: null } : row);
-      setMessage("Company logo removed. Customer documents will use the branded initials.");
+      setMessage("Logotipo removido. Os documentos utilizarão as iniciais da empresa.");
     } catch {
-      setError("The logo could not be removed. Please try again.");
+      setError("Não foi possível remover o logotipo. Tente novamente.");
     } finally {
       setLogoBusy(false);
     }
@@ -207,7 +207,7 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
     const nextFieldErrors = validateBusinessHours(form.businessSettings.businessHours);
     setFieldErrors(nextFieldErrors);
     if (Object.keys(nextFieldErrors).length > 0) {
-      setError("Fix the highlighted business hours before saving.");
+      setError("Corrija os horários destacados antes de salvar.");
       return;
     }
     setSaving(true);
@@ -228,9 +228,9 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
       });
       setOrg(row);
       setForm(row);
-      setMessage("Business settings saved.");
+      setMessage("Configurações salvas.");
     } catch (err) {
-      setError("Could not save settings. Your changes are still here; check the fields and try again.");
+      setError("Não foi possível salvar. As alterações foram mantidas; confira os campos e tente novamente.");
     } finally {
       setSaving(false);
     }
@@ -239,7 +239,7 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
   if (loading) {
     return (
       <Card>
-        <CardHeader><CardTitle>Loading settings</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Carregando configurações</CardTitle></CardHeader>
         <CardContent><Skeleton className="h-6 w-64" /></CardContent>
       </Card>
     );
@@ -248,7 +248,7 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
   if (!org || !form) {
     return (
       <Card className="border-red/30 bg-red/5">
-        <CardContent className="p-4"><p className="text-sm text-red">{error ?? "Could not load organization settings."}</p></CardContent>
+        <CardContent className="p-4"><p className="text-sm text-red">{error ?? "Não foi possível carregar as configurações da empresa."}</p></CardContent>
       </Card>
     );
   }
@@ -277,7 +277,7 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
 
           <div className="mt-6 flex gap-2">
             <Button onClick={save} disabled={saving || !dirty}>{saving ? "Saving…" : "Save settings"}</Button>
-            <Button variant="secondary" onClick={() => { setForm(org); setError(null); setMessage(null); setFieldErrors({}); }} disabled={saving || !dirty}>Reset</Button>
+            <Button variant="secondary" onClick={() => { setForm(org); setError(null); setMessage(null); setFieldErrors({}); }} disabled={saving || !dirty}>Restaurar</Button>
           </div>
         </CardContent>
       </Card>
@@ -322,19 +322,19 @@ function CompanySection({ form, updateOrg, updateSettings, logoBusy, onUploadLog
           <div className="grid h-20 w-20 place-items-center rounded-xl text-xl font-black text-white" style={{ backgroundColor: form.brandColor }}>{form.name.slice(0, 2).toUpperCase()}</div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-fg">Company logo</p>
+          <p className="text-sm font-semibold text-fg">Logotipo da empresa</p>
           <p className="mt-1 text-xs text-fg-muted">PNG, JPEG, or WebP up to 2 MB. It appears on invoices and estimates automatically.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <label className="inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-accent px-3 text-sm font-semibold text-white hover:opacity-90">
               {logoBusy ? "Uploading…" : form.logoUrl ? "Replace logo" : "Upload logo"}
               <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp" onChange={chooseLogo} disabled={logoBusy} />
             </label>
-            {form.logoUrl ? <Button type="button" size="sm" variant="secondary" onClick={onRemoveLogo} disabled={logoBusy}>Remove logo</Button> : null}
+            {form.logoUrl ? <Button type="button" size="sm" variant="secondary" onClick={onRemoveLogo} disabled={logoBusy}>Remover logotipo</Button> : null}
           </div>
         </div>
       </div>
-      <TextField label="Company name" name="organization" autoComplete="organization" value={form.name} onChange={(value) => updateOrg("name", value)} />
-      <TextField label="Timezone" name="timezone" value={form.timezone} onChange={(value) => {
+      <TextField label="Nome da empresa" name="organization" autoComplete="organization" value={form.name} onChange={(value) => updateOrg("name", value)} />
+      <TextField label="Fuso horário" name="timezone" value={form.timezone} onChange={(value) => {
         updateOrg("timezone", value);
         updateSettings({ ...settings, businessHours: { ...settings.businessHours, timezone: value } });
       }} />
@@ -352,13 +352,13 @@ function CompanySection({ form, updateOrg, updateSettings, logoBusy, onUploadLog
         </div>
       </label>
       <div>
-        <TextField label="Hosted logo URL (optional)" name="logoUrl" type="url" autoComplete="url" value={form.logoUrl ?? ""} onChange={(value) => updateOrg("logoUrl", value || null)} placeholder="https://example.com/logo.png" />
+        <TextField label="URL do logotipo (opcional)" name="logoUrl" type="url" autoComplete="url" value={form.logoUrl ?? ""} onChange={(value) => updateOrg("logoUrl", value || null)} placeholder="https://example.com/logo.png" />
         <p className="mt-1 text-xs text-fg-dim">You can paste an existing hosted image instead of uploading a file.</p>
       </div>
-      <TextField label="Public email" name="email" type="email" autoComplete="email" value={form.publicEmail ?? ""} onChange={(value) => updateOrg("publicEmail", value || null)} />
-      <TextField label="Public phone" name="tel" type="tel" autoComplete="tel" value={form.publicPhone ?? ""} onChange={(value) => updateOrg("publicPhone", value || null)} />
+      <TextField label="E-mail público" name="email" type="email" autoComplete="email" value={form.publicEmail ?? ""} onChange={(value) => updateOrg("publicEmail", value || null)} />
+      <TextField label="Telefone público" name="tel" type="tel" autoComplete="tel" value={form.publicPhone ?? ""} onChange={(value) => updateOrg("publicPhone", value || null)} />
       <div className="md:col-span-2">
-        <TextField label="Public address" name="street-address" autoComplete="street-address" value={form.publicAddress ?? ""} onChange={(value) => updateOrg("publicAddress", value || null)} />
+        <TextField label="Endereço público" name="street-address" autoComplete="street-address" value={form.publicAddress ?? ""} onChange={(value) => updateOrg("publicAddress", value || null)} />
       </div>
       <label className="flex items-center gap-2 text-sm text-fg-muted md:col-span-2">
         <input
@@ -384,8 +384,8 @@ function BusinessHoursSection({ settings, updateSettings, errors }: SettingsProp
   return (
     <div className="grid gap-6">
       <fieldset>
-        <legend className="text-sm font-medium text-fg">Work days</legend>
-        <p className="mt-1 text-sm text-fg-muted">Choose the days customers can normally schedule service.</p>
+        <legend className="text-sm font-medium text-fg">Dias úteis</legend>
+        <p className="mt-1 text-sm text-fg-muted">Escolha os dias disponíveis para agendamento.</p>
         <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-7">
           {WORK_DAYS.map(([value, label]) => (
             <label key={value} className={`grid min-h-11 cursor-pointer place-items-center rounded-lg border px-2 text-sm font-medium ${hours.workDays.includes(value) ? "border-accent bg-accent-muted text-accent" : "border-border bg-surface-200 text-fg-muted"}`}>
@@ -428,7 +428,7 @@ function ServiceAreasSection({ settings, updateSettings }: SettingsProps) {
 
   return (
     <div>
-      <p className="text-sm text-fg-muted">Add ZIP codes, cities, counties, or named territories. Separate several entries with commas.</p>
+      <p className="text-sm text-fg-muted">Adicione CEPs, cidades ou regiões atendidas, separados por vírgulas.</p>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <Input
           aria-label="Service area"
@@ -438,10 +438,10 @@ function ServiceAreasSection({ settings, updateSettings }: SettingsProps) {
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addAreas(); } }}
         />
-        <Button type="button" variant="secondary" disabled={!draft.trim() || settings.serviceAreas.length >= 50} onClick={addAreas}>Add area</Button>
+        <Button type="button" variant="secondary" disabled={!draft.trim() || settings.serviceAreas.length >= 50} onClick={addAreas}>Adicionar área</Button>
       </div>
       {settings.serviceAreas.length === 0 ? (
-        <div className="mt-5 rounded-xl border border-dashed border-border p-6 text-center text-sm text-fg-muted">No service areas added. Add the places your team serves.</div>
+        <div className="mt-5 rounded-xl border border-dashed border-border p-6 text-center text-sm text-fg-muted">Nenhuma área cadastrada. Adicione os locais atendidos pela equipe.</div>
       ) : (
         <ul className="mt-5 flex flex-wrap gap-2" aria-label="Configured service areas">
           {settings.serviceAreas.map((area) => (
@@ -467,23 +467,23 @@ function ServiceAreasSection({ settings, updateSettings }: SettingsProps) {
 function InvoiceSection({ settings, updateSettings }: SettingsProps) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <p className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-xs text-fg-muted md:col-span-2">Your company logo and name are always included. Change the logo under Company settings.</p>
-      <SelectField label="Due term" value={settings.invoice.dueTerm} onChange={(value) => updateSettings({ ...settings, invoice: { ...settings.invoice, dueTerm: value as BusinessSettingsDTO["invoice"]["dueTerm"] } })}>
-        <option value="on_receipt">Due on receipt</option>
-        <option value="work_start">Due at start of work</option>
-        <option value="work_completion">Due on completion</option>
-        <option value="net_days">Net days</option>
+      <p className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-xs text-fg-muted md:col-span-2">O nome e o logotipo da empresa são sempre incluídos. Altere o logotipo nas configurações da empresa.</p>
+      <SelectField label="Prazo de vencimento" value={settings.invoice.dueTerm} onChange={(value) => updateSettings({ ...settings, invoice: { ...settings.invoice, dueTerm: value as BusinessSettingsDTO["invoice"]["dueTerm"] } })}>
+        <option value="on_receipt">No recebimento</option>
+        <option value="work_start">No início do serviço</option>
+        <option value="work_completion">Na conclusão</option>
+        <option value="net_days">Dias para pagamento</option>
       </SelectField>
-      <NumberField label="Net days" value={settings.invoice.netDays} onChange={(value) => updateSettings({ ...settings, invoice: { ...settings.invoice, netDays: value } })} />
-      <SelectField label="Customer view format" value={settings.invoice.format} onChange={(value) => updateSettings({ ...settings, invoice: { ...settings.invoice, format: value as BusinessSettingsDTO["invoice"]["format"] } })}>
-        <option value="email">Email optimized</option>
-        <option value="envelope">Envelope / print optimized</option>
+      <NumberField label="Dias para pagamento" value={settings.invoice.netDays} onChange={(value) => updateSettings({ ...settings, invoice: { ...settings.invoice, netDays: value } })} />
+      <SelectField label="Formato para o cliente" value={settings.invoice.format} onChange={(value) => updateSettings({ ...settings, invoice: { ...settings.invoice, format: value as BusinessSettingsDTO["invoice"]["format"] } })}>
+        <option value="email">Otimizado para e-mail</option>
+        <option value="envelope">Otimizado para impressão</option>
       </SelectField>
-      <TextField label="Reminder days" value={settings.invoice.reminderDays.join(", ")} onChange={(value) => updateSettings({ ...settings, invoice: { ...settings.invoice, reminderDays: splitCsv(value).map((item) => Number(item)).filter(Number.isFinite) } })} />
-      <TextArea label="Default invoice message" value={settings.invoice.defaultMessage} onChange={(value) => updateSettings({ ...settings, invoice: { ...settings.invoice, defaultMessage: value } })} />
-      <TextArea label="Payment instructions" value={settings.invoice.paymentInstructions} onChange={(value) => updateSettings({ ...settings, invoice: { ...settings.invoice, paymentInstructions: value } })} />
+      <TextField label="Dias de lembrete" value={settings.invoice.reminderDays.join(", ")} onChange={(value) => updateSettings({ ...settings, invoice: { ...settings.invoice, reminderDays: splitCsv(value).map((item) => Number(item)).filter(Number.isFinite) } })} />
+      <TextArea label="Mensagem padrão da fatura" value={settings.invoice.defaultMessage} onChange={(value) => updateSettings({ ...settings, invoice: { ...settings.invoice, defaultMessage: value } })} />
+      <TextArea label="Instruções de pagamento" value={settings.invoice.paymentInstructions} onChange={(value) => updateSettings({ ...settings, invoice: { ...settings.invoice, paymentInstructions: value } })} />
       <VisibilityGroup
-        title="Customer invoice view"
+        title="Visualização da fatura pelo cliente"
         values={settings.invoice.visibility}
         labels={{
           showBusinessInfo: "Business contact details",
@@ -503,19 +503,19 @@ function InvoiceSection({ settings, updateSettings }: SettingsProps) {
 function EstimateSection({ settings, updateSettings }: SettingsProps) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <p className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-xs text-fg-muted md:col-span-2">Your company logo and name are always included. Change the logo under Company settings.</p>
-      <NumberField label="Default expiration days" value={settings.estimate.expirationDays} onChange={(value) => updateSettings({ ...settings, estimate: { ...settings.estimate, expirationDays: value } })} />
-      <SelectField label="Approval mode" value={settings.estimate.approvalMode} onChange={(value) => updateSettings({ ...settings, estimate: { ...settings.estimate, approvalMode: value as BusinessSettingsDTO["estimate"]["approvalMode"] } })}>
-        <option value="single_option">Single option approval</option>
-        <option value="multiple_options">Multiple option approval</option>
+      <p className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-xs text-fg-muted md:col-span-2">O nome e o logotipo da empresa são sempre incluídos. Altere o logotipo nas configurações da empresa.</p>
+      <NumberField label="Validade padrão em dias" value={settings.estimate.expirationDays} onChange={(value) => updateSettings({ ...settings, estimate: { ...settings.estimate, expirationDays: value } })} />
+      <SelectField label="Modo de aprovação" value={settings.estimate.approvalMode} onChange={(value) => updateSettings({ ...settings, estimate: { ...settings.estimate, approvalMode: value as BusinessSettingsDTO["estimate"]["approvalMode"] } })}>
+        <option value="single_option">Aprovação de uma opção</option>
+        <option value="multiple_options">Aprovação de várias opções</option>
       </SelectField>
-      <SelectField label="Deposit mode" value={settings.estimate.depositMode} onChange={(value) => updateSettings({ ...settings, estimate: { ...settings.estimate, depositMode: value as BusinessSettingsDTO["estimate"]["depositMode"] } })}>
-        <option value="none">No deposit</option>
-        <option value="fixed">Fixed amount</option>
-        <option value="percent">Percent</option>
+      <SelectField label="Tipo de entrada" value={settings.estimate.depositMode} onChange={(value) => updateSettings({ ...settings, estimate: { ...settings.estimate, depositMode: value as BusinessSettingsDTO["estimate"]["depositMode"] } })}>
+        <option value="none">Sem entrada</option>
+        <option value="fixed">Valor fixo</option>
+        <option value="percent">Percentual</option>
       </SelectField>
-      <NumberField label="Deposit value" value={settings.estimate.depositValue} onChange={(value) => updateSettings({ ...settings, estimate: { ...settings.estimate, depositValue: value } })} />
-      <TextField label="Option labels" value={settings.estimate.optionLabels.join(", ")} onChange={(value) => {
+      <NumberField label="Valor da entrada" value={settings.estimate.depositValue} onChange={(value) => updateSettings({ ...settings, estimate: { ...settings.estimate, depositValue: value } })} />
+      <TextField label="Nomes das opções" value={settings.estimate.optionLabels.join(", ")} onChange={(value) => {
         const labels = splitCsv(value);
         updateSettings({ ...settings, estimate: { ...settings.estimate, optionLabels: [labels[0] || "Good", labels[1] || "Better", labels[2] || "Best"] } });
       }} />
@@ -527,9 +527,9 @@ function EstimateSection({ settings, updateSettings }: SettingsProps) {
         />
         Require customer signature
       </label>
-      <TextArea label="Default estimate message" value={settings.estimate.defaultMessage} onChange={(value) => updateSettings({ ...settings, estimate: { ...settings.estimate, defaultMessage: value } })} />
+      <TextArea label="Mensagem padrão do orçamento" value={settings.estimate.defaultMessage} onChange={(value) => updateSettings({ ...settings, estimate: { ...settings.estimate, defaultMessage: value } })} />
       <VisibilityGroup
-        title="Customer estimate view"
+        title="Visualização do orçamento pelo cliente"
         values={settings.estimate.visibility}
         labels={{
           showBusinessInfo: "Business contact details",
@@ -550,10 +550,10 @@ function PaymentsSection({ settings, updateSettings }: SettingsProps) {
     updateSettings({ ...settings, payments: { ...settings.payments, [key]: value } });
   const payments = settings.payments;
   const methodRows = [
-    { id: "online" as const, label: "Pay online", enabled: payments.onlinePaymentsEnabled },
-    { id: "cash" as const, label: "Cash", enabled: payments.allowManualCash },
-    { id: "check" as const, label: "Check", enabled: payments.allowManualCheck },
-    { id: "card" as const, label: "Card", enabled: payments.allowManualCard },
+    { id: "online" as const, label: "Pagar online", enabled: payments.onlinePaymentsEnabled },
+    { id: "cash" as const, label: "Dinheiro", enabled: payments.allowManualCash },
+    { id: "check" as const, label: "Cheque", enabled: payments.allowManualCheck },
+    { id: "card" as const, label: "Cartão", enabled: payments.allowManualCard },
   ];
   const enabledMethods = methodRows.filter((row) => row.enabled).map((row) => row.label);
   const noneEnabled = enabledMethods.length === 0;
@@ -578,7 +578,7 @@ function PaymentsSection({ settings, updateSettings }: SettingsProps) {
         aria-live="polite"
         className={`rounded-xl border p-4 ${noneEnabled ? "border-red/30 bg-red/5" : "border-border bg-surface-200"}`}
       >
-        <p className="text-sm font-semibold text-fg">Customer-facing methods</p>
+        <p className="text-sm font-semibold text-fg">Métodos disponíveis ao cliente</p>
         <p className="mt-1 text-sm text-fg-muted">
           {noneEnabled
             ? "No payment methods are enabled for customers. Enable online payments or at least one manual method so invoices can be settled."
@@ -598,7 +598,7 @@ function PaymentsSection({ settings, updateSettings }: SettingsProps) {
 
       {!payments.allowPartialPayments && (
         <div role="alert" className="rounded-xl border border-yellow/40 bg-yellow/10 p-4">
-          <p className="text-sm font-semibold text-fg">Partial payments are disabled</p>
+          <p className="text-sm font-semibold text-fg">Pagamentos parciais desativados</p>
           <p className="mt-1 text-sm text-fg-muted">
             Customers must pay the full balance at once. If you collect deposits or accept progress payments, enable partial payments.
           </p>
@@ -656,10 +656,10 @@ function TaxesSection({ settings, updateSettings }: SettingsProps) {
       <section className="rounded-xl border border-border bg-surface-100 p-4">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-fg">Tax profiles</h3>
+            <h3 className="text-sm font-semibold text-fg">Perfis de impostos</h3>
             <p className="text-xs text-fg-muted">Named rates applied to estimates and invoices. The default profile is used when none is selected.</p>
           </div>
-          <Button type="button" size="sm" variant="secondary" onClick={addProfile}>Add profile</Button>
+          <Button type="button" size="sm" variant="secondary" onClick={addProfile}>Adicionar perfil</Button>
         </div>
         {profiles.length === 0 ? (
           <p className="text-xs text-fg-muted">No profiles yet — add one to charge tax. The legacy single-rate field below still applies when no profile exists.</p>
@@ -676,26 +676,26 @@ function TaxesSection({ settings, updateSettings }: SettingsProps) {
                   />
                   Default
                 </label>
-                <TextField label="Name" value={profile.name} onChange={(value) => patchProfile(profile.id, { name: value })} />
-                <NumberField label="Rate %" value={Math.round((profile.rateBps / 100) * 100) / 100} onChange={(value) => patchProfile(profile.id, { rateBps: Math.max(0, Math.min(10_000, Math.round(value * 100))) })} />
-                <Button type="button" size="sm" variant="danger" onClick={() => removeProfile(profile.id)}>Remove</Button>
+                <TextField label="Nome" value={profile.name} onChange={(value) => patchProfile(profile.id, { name: value })} />
+                <NumberField label="Alíquota %" value={Math.round((profile.rateBps / 100) * 100) / 100} onChange={(value) => patchProfile(profile.id, { rateBps: Math.max(0, Math.min(10_000, Math.round(value * 100))) })} />
+                <Button type="button" size="sm" variant="danger" onClick={() => removeProfile(profile.id)}>Remover</Button>
               </div>
             ))}
           </div>
         )}
         <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <TextField label="Fallback tax label" value={taxes.taxLabel} onChange={(value) => setTaxes({ ...taxes, taxLabel: value })} />
-          <NumberField label="Fallback rate (basis points)" value={taxes.defaultTaxRateBps} onChange={(value) => setTaxes({ ...taxes, defaultTaxRateBps: Math.max(0, Math.min(10_000, Math.round(value))) })} />
+          <TextField label="Nome do imposto padrão" value={taxes.taxLabel} onChange={(value) => setTaxes({ ...taxes, taxLabel: value })} />
+          <NumberField label="Alíquota padrão (pontos-base)" value={taxes.defaultTaxRateBps} onChange={(value) => setTaxes({ ...taxes, defaultTaxRateBps: Math.max(0, Math.min(10_000, Math.round(value))) })} />
         </div>
       </section>
 
       <section className="rounded-xl border border-border bg-surface-100 p-4">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-fg">Saved discounts</h3>
+            <h3 className="text-sm font-semibold text-fg">Descontos salvos</h3>
             <p className="text-xs text-fg-muted">Reusable fixed or percentage discounts selectable on estimates and invoices.</p>
           </div>
-          <Button type="button" size="sm" variant="secondary" onClick={addDiscount}>Add discount</Button>
+          <Button type="button" size="sm" variant="secondary" onClick={addDiscount}>Adicionar desconto</Button>
         </div>
         {discounts.length === 0 ? (
           <p className="text-xs text-fg-muted">No saved discounts yet — add one to offer it from the estimate and invoice editors.</p>
@@ -703,17 +703,17 @@ function TaxesSection({ settings, updateSettings }: SettingsProps) {
           <div className="grid gap-2">
             {discounts.map((discount) => (
               <div key={discount.id} className="grid grid-cols-[1fr_auto_auto_auto] items-end gap-3 rounded-lg bg-surface-200 p-3">
-                <TextField label="Name" value={discount.name} onChange={(value) => patchDiscount(discount.id, { name: value })} />
-                <SelectField label="Type" value={discount.type} onChange={(value) => patchDiscount(discount.id, { type: value as "fixed" | "percent", value: 0 })}>
-                  <option value="fixed">Fixed amount</option>
-                  <option value="percent">Percent off</option>
+                <TextField label="Nome" value={discount.name} onChange={(value) => patchDiscount(discount.id, { name: value })} />
+                <SelectField label="Tipo" value={discount.type} onChange={(value) => patchDiscount(discount.id, { type: value as "fixed" | "percent", value: 0 })}>
+                  <option value="fixed">Valor fixo</option>
+                  <option value="percent">Desconto percentual</option>
                 </SelectField>
                 {discount.type === "fixed" ? (
-                  <NumberField label="Amount $" value={Math.round(discount.value) / 100} onChange={(value) => patchDiscount(discount.id, { value: Math.max(0, Math.round(value * 100)) })} />
+                  <NumberField label="Valor (moeda cadastrada)" value={Math.round(discount.value) / 100} onChange={(value) => patchDiscount(discount.id, { value: Math.max(0, Math.round(value * 100)) })} />
                 ) : (
-                  <NumberField label="Percent %" value={Math.round(discount.value) / 100} onChange={(value) => patchDiscount(discount.id, { value: Math.max(0, Math.min(10_000, Math.round(value * 100))) })} />
+                  <NumberField label="Percentual %" value={Math.round(discount.value) / 100} onChange={(value) => patchDiscount(discount.id, { value: Math.max(0, Math.min(10_000, Math.round(value * 100))) })} />
                 )}
-                <Button type="button" size="sm" variant="danger" onClick={() => removeDiscount(discount.id)}>Remove</Button>
+                <Button type="button" size="sm" variant="danger" onClick={() => removeDiscount(discount.id)}>Remover</Button>
               </div>
             ))}
           </div>
@@ -726,10 +726,10 @@ function TaxesSection({ settings, updateSettings }: SettingsProps) {
 function NumberingSection({ settings, updateSettings }: SettingsProps) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <TextField label="Invoice prefix" value={settings.numbering.invoicePrefix} onChange={(value) => updateSettings({ ...settings, numbering: { ...settings.numbering, invoicePrefix: value } })} />
-      <NumberField label="Next invoice number" value={settings.numbering.invoiceNextNumber} onChange={(value) => updateSettings({ ...settings, numbering: { ...settings.numbering, invoiceNextNumber: value } })} />
-      <TextField label="Estimate prefix" value={settings.numbering.estimatePrefix} onChange={(value) => updateSettings({ ...settings, numbering: { ...settings.numbering, estimatePrefix: value } })} />
-      <NumberField label="Next estimate number" value={settings.numbering.estimateNextNumber} onChange={(value) => updateSettings({ ...settings, numbering: { ...settings.numbering, estimateNextNumber: value } })} />
+      <TextField label="Prefixo da fatura" value={settings.numbering.invoicePrefix} onChange={(value) => updateSettings({ ...settings, numbering: { ...settings.numbering, invoicePrefix: value } })} />
+      <NumberField label="Próximo número de fatura" value={settings.numbering.invoiceNextNumber} onChange={(value) => updateSettings({ ...settings, numbering: { ...settings.numbering, invoiceNextNumber: value } })} />
+      <TextField label="Prefixo do orçamento" value={settings.numbering.estimatePrefix} onChange={(value) => updateSettings({ ...settings, numbering: { ...settings.numbering, estimatePrefix: value } })} />
+      <NumberField label="Próximo número de orçamento" value={settings.numbering.estimateNextNumber} onChange={(value) => updateSettings({ ...settings, numbering: { ...settings.numbering, estimateNextNumber: value } })} />
     </div>
   );
 }
@@ -753,9 +753,9 @@ function PortalSection({ settings, updateSettings }: SettingsProps) {
 }
 
 const ROLE_SUMMARY: { role: string; label: string; description: string }[] = [
-  { role: "owner", label: "Owner", description: "Full access: settings, team, finances, and every workflow." },
-  { role: "dispatcher", label: "Dispatcher", description: "Runs the schedule, dispatch board, jobs, and customer records." },
-  { role: "technician", label: "Technician", description: "Sees and closes out the jobs assigned to them." },
+  { role: "owner", label: "Responsável", description: "Full access: settings, team, finances, and every workflow." },
+  { role: "dispatcher", label: "Coordenador", description: "Runs the schedule, dispatch board, jobs, and customer records." },
+  { role: "technician", label: "Técnico", description: "Sees and closes out the jobs assigned to them." },
 ];
 
 /** Pulls { error, hint } out of an ApiError body for inline display. */
@@ -788,7 +788,7 @@ function TeamTab() {
         setUsers(rows);
         setMe(self);
       })
-      .catch(() => { if (!cancelled) setError("Failed to load the team."); })
+      .catch(() => { if (!cancelled) setError("Não foi possível carregar a equipe."); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
@@ -841,7 +841,7 @@ function TeamTab() {
     <div className="grid gap-6">
       <Card>
         <CardHeader>
-          <CardTitle>Roles & permissions</CardTitle>
+          <CardTitle>Funções e permissões</CardTitle>
           <p className="text-sm text-fg-muted">Only owners can change roles or remove team members. The final owner can never be demoted or removed, and you cannot change your own role.</p>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -857,7 +857,7 @@ function TeamTab() {
       <Card className="overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Role</TableHead><TableHead className="w-24">Actions</TableHead></TableRow>
+            <TableRow><TableHead>Nome</TableHead><TableHead>E-mail</TableHead><TableHead>Função</TableHead><TableHead className="w-24">Ações</TableHead></TableRow>
           </TableHeader>
           <TableBody>
             {users.map((u) => {
@@ -868,7 +868,7 @@ function TeamTab() {
                 <TableRow key={u.id}>
                   <TableCell className="font-medium text-fg">
                     {u.name}
-                    {isSelf ? <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">You</span> : null}
+                    {isSelf ? <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">Você</span> : null}
                   </TableCell>
                   <TableCell className="text-fg-muted">{u.email}</TableCell>
                   <TableCell>
@@ -880,17 +880,17 @@ function TeamTab() {
                       aria-label={`Role for ${u.name}`}
                       className="h-8 rounded-md border border-border bg-surface-300 px-2 text-xs text-fg disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <option value="owner">Owner</option>
-                      <option value="dispatcher">Dispatcher</option>
-                      <option value="technician">Technician</option>
+                      <option value="owner">Responsável</option>
+                      <option value="dispatcher">Coordenador</option>
+                      <option value="technician">Técnico</option>
                     </select>
                     {roleReason ? <p className="mt-1 max-w-56 text-xs text-fg-dim">{roleReason}</p> : null}
                   </TableCell>
                   <TableCell>
                     {confirmDelete === u.id ? (
                       <div className="flex gap-2">
-                        <button onClick={() => handleDelete(u.id)} className="border-none bg-transparent text-xs text-red">Confirm</button>
-                        <button onClick={() => setConfirmDelete(null)} className="border-none bg-transparent text-xs text-fg-muted">Cancel</button>
+                        <button onClick={() => handleDelete(u.id)} className="border-none bg-transparent text-xs text-red">Confirmar</button>
+                        <button onClick={() => setConfirmDelete(null)} className="border-none bg-transparent text-xs text-fg-muted">Cancelar</button>
                       </div>
                     ) : (
                       <button
