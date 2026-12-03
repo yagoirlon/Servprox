@@ -88,6 +88,23 @@ export async function invoiceRoutes(app: FastifyInstance) {
     return db.select().from(invoices).where(eq(invoices.orgId, orgId)).orderBy(desc(invoices.createdAt)).limit(t).offset(s);
   });
 
+  app.get("/receivables", async (req, reply) => {
+    reply.header("Cache-Control", "no-store");
+    try { await req.jwtVerify(); } catch { return reply.code(401).send({error:"Entre na sua conta."}); }
+    const actor=req.user;
+    if (!z.string().uuid().safeParse(actor.orgId).success || !["owner","dispatcher"].includes(actor.role)) return reply.code(403).send({error:"Acesso restrito."});
+    const orgId=actor.orgId;
+    const rows=await db.select({id:invoices.id,number:invoices.number,total:invoices.total,status:invoices.status,dueAt:invoices.dueAt}).from(invoices).where(eq(invoices.orgId,orgId)).orderBy(desc(invoices.createdAt));
+    const receipts=await db.select({invoiceId:payments.invoiceId,amount:payments.amount,paidAt:payments.paidAt,method:payments.method}).from(payments).where(eq(payments.orgId,orgId));
+    const paid=new Map<string,number>();
+    for(const p of receipts)paid.set(p.invoiceId,(paid.get(p.invoiceId)??0)+p.amount);
+    const list=rows.map(i=>({...i,paid:paid.get(i.id)??0,remaining:Math.max(0,i.total-(paid.get(i.id)??0))}));
+    const active=list.filter(i=>i.status==="sent");
+    const valid=new Set(list.filter(i=>i.status!=="void").map(i=>i.id));
+    const actual=receipts.filter(p=>valid.has(p.invoiceId));
+    return {received:actual.reduce((sum,p)=>sum+p.amount,0),outstanding:active.reduce((sum,i)=>sum+i.remaining,0),overdue:active.filter(i=>i.dueAt&&i.dueAt.getTime()<Date.now()).reduce((sum,i)=>sum+i.remaining,0),draft:list.filter(i=>i.status==="draft").reduce((sum,i)=>sum+i.total,0),invoices:list.slice(0,100)};
+  });
+
   app.get("/:id", async (req, reply) => {
     const orgId = await resolveOrgId(req);
     const { id } = req.params as { id: string };
