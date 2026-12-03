@@ -622,8 +622,15 @@ export const marketplaceLeads = pgTable("marketplace_leads", {
   contact: text("contact").notNull(),
   message: text("message").notNull(),
   status: text("status").notNull().default("new"),
+  proposalTitle: text("proposal_title"),
+  proposalDescription: text("proposal_description"),
+  proposalCents: integer("proposal_cents"),
+  proposalDate: text("proposal_date"),
+  trackingHash: text("tracking_hash"),
+  trackingExpiresAt: timestamp("tracking_expires_at", {withTimezone:true}),
+  jobId: uuid("job_id").references(()=>jobs.id,{onDelete:"set null"}),
   createdAt: ts(),
-}, (t) => ({ orgLookup: index("marketplace_leads_org_idx").on(t.orgId, t.createdAt) }));
+}, (t) => ({ orgLookup: index("marketplace_leads_org_idx").on(t.orgId, t.createdAt), trackingUnique: uniqueIndex("marketplace_leads_tracking_uq").on(t.trackingHash) }));
 
 export const marketplaceCampaigns = pgTable("marketplace_campaigns", {
   id: id(),
