@@ -48,6 +48,9 @@ const STATUS_VARIANT: Record<string, "completed" | "canceled" | "draft" | "sent"
   pending: "sent",
 };
 
+const labels: Record<string,string> = {"job.created":"Serviço criado","invoice.created":"Fatura criada","invoice.paid":"Fatura paga","payment.received":"Pagamento recebido","customer.created":"Cliente cadastrado","estimate.accepted":"Orçamento aprovado","jobs:read":"Consultar serviços","customers:read":"Consultar clientes","invoices:read":"Consultar faturas","delivered":"Entregue","failed":"Falhou","skipped":"Ignorado","pending":"Pendente"};
+const descriptions: Record<string,string> = {"Post job, invoice, and payment alerts to a Discord channel.":"Envie avisos de serviços, faturas e pagamentos a um canal do Discord.","Geocode service addresses and optimize technician routes.":"Localize endereços e otimize as rotas dos técnicos.","Sync customers into a marketing audience.":"Sincronize clientes com uma audiência de marketing.","Push job, invoice, and payment alerts to your phone via ntfy.":"Receba avisos de serviços, faturas e pagamentos no celular.","Push paid invoices and payments into accounting.":"Envie faturas pagas e pagamentos à contabilidade.","Send transactional email for invoices and estimates.":"Envie e-mails de faturas e orçamentos.","Post job, invoice, and payment alerts to a Slack channel.":"Envie avisos de serviços, faturas e pagamentos ao Slack.","Text customers on job and payment events.":"Envie SMS aos clientes sobre serviços e pagamentos."};
+
 export default function IntegrationsPage() {
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [events, setEvents] = useState<DeliveryEvent[]>([]);
@@ -142,23 +145,23 @@ export default function IntegrationsPage() {
                       <Badge variant={p.enabled ? "completed" : "draft"}>{p.enabled ? "Ativa" : "Pausada"}</Badge>
                     )}
                   </div>
-                  <p className="text-xs text-fg-muted mt-1">{p.description}</p>
+                  <p className="text-xs text-fg-muted mt-1">{descriptions[p.description ?? ""] ?? p.description}</p>
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-1">
                 {p.events.map((e) => (
-                  <span key={e} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-300 text-fg-dim">{e}</span>
+                  <span key={e} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-300 text-fg-dim">{labels[e] ?? e}</span>
                 ))}
                 {p.scopes.map((s) => (
-                  <span key={s} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-accent/10 text-accent">{s}</span>
+                  <span key={s} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-accent/10 text-accent">{labels[s] ?? s}</span>
                 ))}
               </div>
 
               {/* One-time token reveal */}
               {freshToken?.pluginId === p.id && (
                 <div className="rounded-lg border border-green/30 bg-green/5 p-3 space-y-1">
-                  <p className="text-xs font-semibold text-green">API token — copy it now, it won't be shown again</p>
+                  <p className="text-xs font-semibold text-green">Token da API — copie agora, pois não será exibido novamente</p>
                   <code className="block text-xs font-mono text-fg break-all select-all">{freshToken.token}</code>
                 </div>
               )}
@@ -167,7 +170,7 @@ export default function IntegrationsPage() {
               {p.installed && (
                 <div className="flex gap-2">
                   <Input
-                    placeholder={WEBHOOK_PLACEHOLDER[p.transform] ?? "https://your-endpoint/webhook (optional)"}
+                    placeholder={WEBHOOK_PLACEHOLDER[p.transform] ?? "https://seu-endereco/webhook (opcional)"}
                     value={webhookDraft[p.id] ?? ""}
                     onChange={(e) => setWebhookDraft((d) => ({ ...d, [p.id]: e.target.value }))}
                     className="text-xs"
@@ -207,12 +210,12 @@ export default function IntegrationsPage() {
             <div className="divide-y divide-border">
               {events.map((e) => (
                 <div key={e.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
-                  <span className="font-mono text-fg">{e.kind}</span>
+                  <span className="font-mono text-fg">{labels[e.kind] ?? e.kind}</span>
                   <div className="flex items-center gap-3">
                     {e.error && <span className="text-fg-dim truncate max-w-[200px]">{e.error}</span>}
                     {e.responseStatus != null && <span className="text-fg-dim">HTTP {e.responseStatus}</span>}
-                    <Badge variant={STATUS_VARIANT[e.status] ?? "draft"}>{e.status}</Badge>
-                    <span className="text-fg-dim">{new Date(e.createdAt).toLocaleString()}</span>
+                    <Badge variant={STATUS_VARIANT[e.status] ?? "draft"}>{labels[e.status] ?? e.status}</Badge>
+                    <span className="text-fg-dim">{new Date(e.createdAt).toLocaleString("pt-BR")}</span>
                   </div>
                 </div>
               ))}
