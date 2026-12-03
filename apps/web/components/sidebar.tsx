@@ -83,7 +83,7 @@ export function Sidebar() {
               </div>
               <div className="min-w-0 flex-1">
                 <span className="block truncate text-sm text-fg-muted">{user.name}</span>
-                <span className="block text-[10px] capitalize text-fg-dim">{user.role || "membro da equipe"}</span>
+                <span className="block text-[10px] capitalize text-fg-dim">{({ owner: "Responsável", dispatcher: "Coordenador", technician: "Técnico" } as Record<string, string>)[user.role] ?? "Membro da equipe"}</span>
               </div>
             </div>
             <button
