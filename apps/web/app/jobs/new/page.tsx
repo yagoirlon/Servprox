@@ -21,6 +21,7 @@ async function createJob(body: {
   title: string;
   description?: string;
   status: "lead";
+  total?: number;
 }) {
   const response = await fetch(`${BASE}/api/jobs`, {
     method: "POST",
@@ -54,6 +55,7 @@ export default function NewJobPage() {
   const [customerPhone, setCustomerPhone] = useState("");
 
   const [title, setTitle] = useState("");
+  const [price, setPrice] = useState("");
   const [description, setDescription] = useState("");
   const [scheduleNow, setScheduleNow] = useState(true);
   const [startsAt, setStartsAt] = useState("");
@@ -108,6 +110,11 @@ export default function NewJobPage() {
       return;
     }
 
+    const normalizedPrice = price.trim().replace(",", ".");
+    if (normalizedPrice && (!/^\d{1,8}(\.\d{1,2})?$/.test(normalizedPrice) || Number(normalizedPrice) < 0)) {
+      setError("Informe um valor válido, com até duas casas decimais.");
+      return;
+    }
     setSaving(true);
     try {
       let resolvedCustomerId = customerId;
@@ -128,6 +135,7 @@ export default function NewJobPage() {
         title: title.trim(),
         description: description.trim() || undefined,
         status: "lead",
+        total: Math.round(Number(normalizedPrice || "0") * 100),
       });
 
       if (scheduleNow) {
@@ -231,6 +239,11 @@ export default function NewJobPage() {
               <div>
                 <label htmlFor="job-title" className="mb-1.5 block text-xs font-semibold text-fg-muted">Título do serviço</label>
                 <Input id="job-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Máquina de lavar com vazamento" />
+              </div>
+              <div>
+                <label htmlFor="job-price" className="mb-1.5 block text-xs font-semibold text-fg-muted">Valor do serviço (moeda do sistema)</label>
+                <Input id="job-price" inputMode="decimal" value={price} onChange={event => setPrice(event.target.value)} placeholder="150,00" />
+                <p className="mt-1 text-xs text-fg-muted">Deixe em branco se o valor ainda não foi definido.</p>
               </div>
               <div>
                 <label htmlFor="job-description" className="mb-1.5 block text-xs font-semibold text-fg-muted">Problema relatado e observações de acesso</label>
