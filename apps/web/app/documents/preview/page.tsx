@@ -9,19 +9,19 @@ export default function DocumentPreviewPage() {
     status: "draft",
     issuedAt: new Date().toLocaleDateString(),
     dueAt: new Date(Date.now() + 14 * 86400000).toLocaleDateString(),
-    customerName: "Demo Customer",
+    customerName: "Cliente exemplo",
     customerEmail: "customer@example.com",
     customerPhone: "(555) 010-1234",
-    jobTitle: "Seasonal HVAC tune-up",
+    jobTitle: "Manutenção de ar-condicionado",
     notes: "Thank you for choosing this service business. This is a preview template and not a final PDF renderer yet.",
     lineItems: [
-      { description: "Diagnostic and tune-up", quantity: 1, unitPriceCents: 12900 },
-      { description: "Filter replacement", quantity: 2, unitPriceCents: 2400 },
-      { description: "Service plan discount", quantity: 1, unitPriceCents: -1500 },
+      { description: "Diagnóstico e manutenção", quantity: 1, unitPriceCents: 12900 },
+      { description: "Troca de filtro", quantity: 2, unitPriceCents: 2400 },
+      { description: "Desconto do plano de serviço", quantity: 1, unitPriceCents: -1500 },
     ],
     paymentsCents: 0,
     branding: {
-      companyName: "OpenFieldPro Demo Co.",
+      companyName: "Servprox — Empresa exemplo",
       brandColor: "#22C55E",
       footerText: "Field service command center document preview",
       removeOpenFieldProAttribution: false,
@@ -31,12 +31,12 @@ export default function DocumentPreviewPage() {
   return (
     <div>
       <PageHeader
-        title="Document Preview"
-        description="Brandable invoice, estimate, receipt, work-order, and service-plan document rendering foundation."
+        title="Prévia do documento"
+        description="Modelos personalizáveis de documentos de serviço."
       />
       <Card className="mb-5 border-accent/30 bg-accent/5">
         <p className="text-sm text-fg-muted">
-          This is the HTML rendering foundation. The next step is wiring real invoice/estimate data into this renderer and exporting to PDF/email.
+          Exemplo de documento para conferência visual. Os dados abaixo são fictícios.
         </p>
       </Card>
       <iframe
