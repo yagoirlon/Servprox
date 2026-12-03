@@ -126,7 +126,7 @@ export default function ServicePlansPage() {
                 Criar plano
               </Button>
               <Button variant="secondary" onClick={() => setShowForm(false)}>
-                Cancel
+                Cancelar
               </Button>
             </div>
           </div>
@@ -154,8 +154,8 @@ export default function ServicePlansPage() {
             <Card key={plan.id} className="flex flex-col gap-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-semibold text-fg">{plan.name}</h3>
-                  {plan.description && <p className="text-sm text-fg-muted mt-1">{plan.description}</p>}
+                  <h3 className="text-lg font-semibold text-fg">{plan.name === "Comfort Club" ? "Clube de manutenção" : plan.name}</h3>
+                  {plan.description && <p className="text-sm text-fg-muted mt-1">{plan.description === "Recurring maintenance plan with included visits and priority scheduling." ? "Plano de manutenção recorrente com visitas incluídas e agendamento prioritário." : plan.description}</p>}
                 </div>
                 <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${plan.active ? "bg-green/10 text-green" : "bg-surface-500 text-fg-muted"}`}>
                   {plan.active ? "Ativo" : "Inativo"}
@@ -180,7 +180,7 @@ export default function ServicePlansPage() {
                   {plan.benefits.map((benefit) => (
                     <li key={benefit} className="flex gap-2">
                       <span className="text-green">✓</span>
-                      {benefit}
+                      {({ "Priority scheduling": "Agendamento prioritário", "Included seasonal tune-ups": "Manutenções periódicas incluídas", "Renewal reminders": "Lembretes de renovação" } as Record<string, string>)[benefit] ?? benefit}
                     </li>
                   ))}
                 </ul>
