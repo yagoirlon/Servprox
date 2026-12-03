@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { serverRequest, serverApi } from "@/lib/server-api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 import {
-  diagnosticsApi,
   type DiagnosticOverview,
   type DiagnosticSessionListItem,
 } from "@/lib/diagnostics-api";
@@ -37,7 +37,7 @@ export default async function DiagnosticsPage() {
   let apiError: string | null = null;
 
   try {
-    [overview, sessions] = await Promise.all([diagnosticsApi.overview(), diagnosticsApi.sessions()]);
+    [overview, sessions] = await Promise.all([serverRequest<DiagnosticOverview>("/api/diagnostics/overview"), serverApi.diagnosticSessions()]);
   } catch (error) {
     apiError = error instanceof Error ? error.message : String(error);
   }
@@ -57,7 +57,7 @@ export default async function DiagnosticsPage() {
               <Button variant="secondary" size="sm">Cobertura e qualidade</Button>
             </Link>
             <Link href="/diagnostics/new">
-              <Button size="sm">+ Start diagnostic</Button>
+              <Button size="sm">+ Iniciar diagnóstico</Button>
             </Link>
           </div>
         }
@@ -68,7 +68,7 @@ export default async function DiagnosticsPage() {
           <CardContent className="pt-5">
             <p className="text-sm font-semibold text-yellow">Servidor de diagnóstico indisponível</p>
             <p className="mt-1 text-xs text-fg-muted">
-              {apiError}. Run the database schema push before opening diagnostic sessions.
+              {apiError}. Verifique a API e as migrações do banco antes de abrir sessões.
             </p>
           </CardContent>
         </Card>
@@ -99,7 +99,7 @@ export default async function DiagnosticsPage() {
             <div>
               <CardTitle>Sessões de diagnóstico ativas</CardTitle>
               <p className="mt-1 text-xs text-fg-muted">
-                Appliance, complaint, workflow status, and next field action.
+                Equipamento, problema relatado, situação do procedimento e próxima ação.
               </p>
             </div>
             <Link href="/jobs" className="text-xs text-fg-link">Ver serviços →</Link>
@@ -109,7 +109,7 @@ export default async function DiagnosticsPage() {
               <div className="rounded-xl border border-dashed border-border p-8 text-center">
                 <p className="font-semibold text-fg">Nenhuma sessão ativa</p>
                 <p className="mt-1 text-sm text-fg-muted">
-                  Start from an assigned job and link the exact appliance before testing.
+                  Comece por um serviço atribuído e vincule o equipamento correto antes dos testes.
                 </p>
                 <Link href="/diagnostics/new" className="mt-4 inline-flex">
                   <Button size="sm">Iniciar diagnóstico</Button>
@@ -150,12 +150,12 @@ export default async function DiagnosticsPage() {
           <Card>
             <CardHeader><CardTitle>Regras de execução em campo</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-sm text-fg-muted">
-              <p>1. Confirm model and serial.</p>
-              <p>2. Confirm support status and workflow revision.</p>
-              <p>3. Record the complaint separately from technician observation.</p>
-              <p>4. Perform one exact check at a time.</p>
-              <p>5. Record the actual reading before branching.</p>
-              <p>6. Stop cleanly when the workflow is unsupported or unsafe.</p>
+              <p>1. Confirme modelo e número de série.</p>
+              <p>2. Confirme a situação de suporte e a revisão do procedimento.</p>
+              <p>3. Registre separadamente o relato do cliente e a observação do técnico.</p>
+              <p>4. Faça uma verificação específica por vez.</p>
+              <p>5. Registre a leitura real antes de seguir outra etapa.</p>
+              <p>6. Interrompa o procedimento se não houver suporte ou segurança.</p>
             </CardContent>
           </Card>
 
@@ -163,12 +163,12 @@ export default async function DiagnosticsPage() {
             <CardHeader><CardTitle>Critérios de validação</CardTitle></CardHeader>
             <CardContent>
               <p className="text-sm text-fg-muted">
-                Published checks require exact meter points, an operating condition, an expected result,
-                validated route continuity, and a passed visual audit.
+                Verificações publicadas exigem pontos de medição exatos, condição de operação, resultado esperado,
+                continuidade validada e auditoria visual aprovada.
               </p>
               {overview.safetyCriticalCorrections > 0 && (
                 <p className="mt-3 rounded-lg bg-red/10 p-3 text-sm font-semibold text-red">
-                  {overview.safetyCriticalCorrections} safety-critical correction hold(s) require review.
+                  {overview.safetyCriticalCorrections} bloqueios críticos de segurança exigem revisão.
                 </p>
               )}
             </CardContent>
