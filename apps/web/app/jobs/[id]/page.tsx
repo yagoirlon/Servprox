@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JobPhotoGallery } from "./job-photo-gallery";
 import { serverApi } from "@/lib/server-api";
 import type { DiagnosticSessionListItem } from "@/lib/diagnostics-api";
 import { formatMoney } from "@ofp/shared";
@@ -139,6 +140,7 @@ export default async function JobDetailPage({
       ) : (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.15fr_.85fr]">
           <div className="space-y-6">
+            <JobPhotoGallery key={jobId} jobId={jobId} />
             <Card>
               <CardHeader><CardTitle>Job details</CardTitle></CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
