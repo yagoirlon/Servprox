@@ -16,10 +16,13 @@ const invoiceStatusMap: Record<InvoiceStatus, "draft" | "sent" | "paid" | "void"
   void: "void",
 };
 
+const jobLabels: Record<JobStatus,string> = {lead:"Novo pedido",scheduled:"Agendado",in_progress:"Em andamento",completed:"Concluído",canceled:"Cancelado"};
+const invoiceLabels: Record<InvoiceStatus,string> = {draft:"Rascunho",sent:"Enviado",paid:"Pago",void:"Anulado"};
+
 export function JobStatusBadge({ status }: { status: JobStatus }) {
-  return <Badge variant={jobStatusMap[status]}>{status.replace("_", " ")}</Badge>;
+  return <Badge variant={jobStatusMap[status]}>{jobLabels[status] ?? status}</Badge>;
 }
 
 export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
-  return <Badge variant={invoiceStatusMap[status]}>{status}</Badge>;
+  return <Badge variant={invoiceStatusMap[status]}>{invoiceLabels[status] ?? status}</Badge>;
 }
