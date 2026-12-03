@@ -25,8 +25,8 @@ export default function DocumentsPage() {
   return (
     <div>
       <PageHeader
-        title="Documents"
-        description="Brandable invoice, estimate, receipt, work-order, and service-plan document foundations."
+        title="Documentos"
+        description="Modelos personalizáveis de faturas, orçamentos, recibos, ordens de serviço e planos."
       />
 
       <Card className="mb-6 border-accent/30 bg-accent/5">
@@ -43,14 +43,14 @@ export default function DocumentsPage() {
               <p className="mt-2 text-sm text-fg-muted">{item.description}</p>
             </div>
             <Link href={item.href}>
-              <Button size="sm" variant="secondary">Open</Button>
+              <Button size="sm" variant="secondary">Abrir</Button>
             </Link>
           </Card>
         ))}
       </div>
 
       <Card className="mt-6">
-        <h2 className="text-base font-semibold text-fg">Direct HTML export routes</h2>
+        <h2 className="text-base font-semibold text-fg">Rotas de exportação HTML</h2>
         <div className="mt-3 grid gap-2 text-sm text-fg-muted">
           <code>/invoices/[invoiceId]/document.html</code>
           <code>/estimates/[estimateId]/document.html</code>
