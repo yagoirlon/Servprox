@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { z } from "zod";
 import { and, eq, desc, sql } from "drizzle-orm";
-import { db, users, marketplaceProfiles as profiles, marketplaceLeads as leads, marketplaceCampaigns as campaigns } from "@ofp/db";
+import { db, users, jobs, marketplaceProfiles as profiles, marketplaceLeads as leads, marketplaceCampaigns as campaigns } from "@ofp/db";
 import { categories, marketplaceStates, marketplacePlans, normalizeMarketplace } from "@ofp/shared";
 import { createFixedWindowRateLimit, requestIpKey } from "../rate-limit.js";
 
@@ -54,6 +54,17 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     const sponsored=sql<boolean>`exists (select 1 from ${campaigns} where ${campaigns.profileId} = ${profiles.id} and ${campaigns.status} = 'test_active' and ${campaigns.startsAt} <= ${now.toISOString()}::timestamptz and ${campaigns.endsAt} > ${now.toISOString()}::timestamptz)`;
     const rows=await db.select({...publicProfile,sponsored}).from(profiles).where(and(eq(profiles.published,true),eq(profiles.blocked,false),category?eq(profiles.category,category):undefined,city?eq(profiles.cityKey,normalizeMarketplace(city)):undefined,uf?eq(profiles.state,uf):undefined)).orderBy(desc(sponsored),desc(profiles.updatedAt),profiles.id).limit(25).offset(offset);
     return {items:rows.slice(0,24),hasMore:rows.length>24};
+  });
+  app.get("/profiles/:id/statistics", {preHandler:browseLimit}, async (req,reply) => {
+    const p=idInput.safeParse(req.params);
+    if(!p.success)return reply.code(400).send({error:"Perfil inválido."});
+    const [profile]=await db.select({orgId:profiles.orgId}).from(profiles).where(and(eq(profiles.id,p.data.id),eq(profiles.published,true),eq(profiles.blocked,false))).limit(1);
+    if(!profile)return reply.code(404).send({error:"Perfil indisponível."});
+    const [stats]=await db.select({
+      completed:sql<number>`count(*) filter (where ${jobs.status} = 'completed')::int`,
+      inProgress:sql<number>`count(*) filter (where ${jobs.status} = 'in_progress')::int`,
+    }).from(jobs).where(eq(jobs.orgId,profile.orgId));
+    return {completed:stats?.completed??0,inProgress:stats?.inProgress??0};
   });
   app.get("/me", async (req,reply) => {
     const u=await owner(req,reply); if(!u)return;
