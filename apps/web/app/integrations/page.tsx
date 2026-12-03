@@ -52,66 +52,71 @@ export default function IntegrationsPage() {
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [events, setEvents] = useState<DeliveryEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   // Plaintext token shown once, right after install — keyed by plugin id.
   const [freshToken, setFreshToken] = useState<{ pluginId: string; token: string } | null>(null);
   const [webhookDraft, setWebhookDraft] = useState<Record<string, string>>({});
 
   async function reload() {
-    const [c, e] = await Promise.all([api.plugins(), api.pluginEvents().catch(() => [])]);
+    const [c, e] = await Promise.all([api.plugins(), api.pluginEvents()]);
     setCatalog(c);
     setEvents(e as DeliveryEvent[]);
   }
 
   useEffect(() => {
-    reload().finally(() => setLoading(false));
+    reload().catch(() => setError("Não foi possível carregar as integrações. Confira o servidor e o banco de dados.")).finally(() => setLoading(false));
   }, []);
 
   async function install(p: CatalogEntry) {
+    setError("");
     setBusyId(p.id);
     try {
       const res = await api.installPlugin({ pluginId: p.id, webhookUrl: webhookDraft[p.id] || undefined });
       setFreshToken({ pluginId: p.id, token: res.token });
       await reload();
-    } catch { /* surfaced via no state change; keep UI quiet */ }
+    } catch { setError("Não foi possível instalar a integração."); }
     setBusyId(null);
   }
 
   async function toggle(p: CatalogEntry) {
     if (!p.installId) return;
+    setError("");
     setBusyId(p.id);
     try {
       await api.patchPluginInstall(p.installId, { enabled: !p.enabled });
       await reload();
-    } catch { /* ignore */ }
+    } catch { setError("Não foi possível concluir a operação. Atualize a página e tente novamente."); }
     setBusyId(null);
   }
 
   async function uninstall(p: CatalogEntry) {
     if (!p.installId) return;
+    setError("");
     setBusyId(p.id);
     try {
       await api.uninstallPlugin(p.installId);
       if (freshToken?.pluginId === p.id) setFreshToken(null);
       await reload();
-    } catch { /* ignore */ }
+    } catch { setError("Não foi possível concluir a operação. Atualize a página e tente novamente."); }
     setBusyId(null);
   }
 
   async function saveWebhook(p: CatalogEntry) {
     if (!p.installId) return;
+    setError("");
     setBusyId(p.id);
     try {
       await api.patchPluginInstall(p.installId, { webhookUrl: webhookDraft[p.id] || null });
       await reload();
-    } catch { /* ignore */ }
+    } catch { setError("Não foi possível concluir a operação. Atualize a página e tente novamente."); }
     setBusyId(null);
   }
 
   if (loading) {
     return (
       <div>
-        <PageHeader title="Integrations" description="Connect OpenFieldPro to the tools you already use." />
+        <PageHeader title="Integrações" description="Conecte o Servprox às suas ferramentas." />
         <div className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
         </div>
@@ -121,8 +126,9 @@ export default function IntegrationsPage() {
 
   return (
     <div>
-      <PageHeader title="Integrations" description="Connect OpenFieldPro to the tools you already use — open plugin architecture, not a closed store." />
+      <PageHeader title="Integrações" description="Conecte o Servprox às ferramentas que você já utiliza." />
 
+      {error && <p role="alert" className="mb-4 rounded-lg border border-red/30 p-4 text-sm text-red">{error}</p>}
       <div className="grid gap-3 md:grid-cols-2">
         {catalog.map((p) => (
           <Card key={p.id} className="overflow-hidden">
@@ -131,9 +137,9 @@ export default function IntegrationsPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold text-fg">{p.name}</h3>
-                    {p.firstParty && <Badge variant="completed">first-party</Badge>}
+                    {p.firstParty && <Badge variant="completed">Oficial</Badge>}
                     {p.installed && (
-                      <Badge variant={p.enabled ? "completed" : "draft"}>{p.enabled ? "active" : "paused"}</Badge>
+                      <Badge variant={p.enabled ? "completed" : "draft"}>{p.enabled ? "Ativa" : "Pausada"}</Badge>
                     )}
                   </div>
                   <p className="text-xs text-fg-muted mt-1">{p.description}</p>
@@ -166,7 +172,7 @@ export default function IntegrationsPage() {
                     onChange={(e) => setWebhookDraft((d) => ({ ...d, [p.id]: e.target.value }))}
                     className="text-xs"
                   />
-                  <Button variant="secondary" disabled={busyId === p.id} onClick={() => saveWebhook(p)}>Save</Button>
+                  <Button variant="secondary" disabled={busyId === p.id} onClick={() => saveWebhook(p)}>Salvar</Button>
                 </div>
               )}
 
@@ -174,15 +180,15 @@ export default function IntegrationsPage() {
                 {p.installed ? (
                   <>
                     <Button variant="secondary" disabled={busyId === p.id} onClick={() => toggle(p)}>
-                      {p.enabled ? "Pause" : "Resume"}
+                      {p.enabled ? "Pausar" : "Retomar"}
                     </Button>
                     <Button variant="ghost" disabled={busyId === p.id} onClick={() => uninstall(p)} className="text-red">
-                      Uninstall
+                      Desinstalar
                     </Button>
                   </>
                 ) : (
                   <Button disabled={busyId === p.id} onClick={() => install(p)}>
-                    {busyId === p.id ? "Installing…" : "Install"}
+                    {busyId === p.id ? "Instalando…" : "Instalar"}
                   </Button>
                 )}
               </div>
@@ -192,11 +198,11 @@ export default function IntegrationsPage() {
       </div>
 
       {/* Recent outbound deliveries */}
-      <h2 className="text-sm font-semibold text-fg mt-8 mb-3">Recent deliveries</h2>
+      <h2 className="text-sm font-semibold text-fg mt-8 mb-3">Entregas recentes</h2>
       <Card>
         <CardContent className="p-0">
           {events.length === 0 ? (
-            <p className="text-sm text-fg-muted p-6 text-center">No events delivered yet. Create a job or take a payment to fire one.</p>
+            <p className="text-sm text-fg-muted p-6 text-center">Nenhum evento enviado até o momento.</p>
           ) : (
             <div className="divide-y divide-border">
               {events.map((e) => (
