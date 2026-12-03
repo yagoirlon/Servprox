@@ -252,7 +252,7 @@ export default function InvoicesPage() {
         title="Faturas"
         description={
           invoices.length > 0
-            ? `${filteredSorted.length} of ${invoices.length} total · ${formatMoney(outstanding)} outstanding`
+            ? `${filteredSorted.length} de ${invoices.length} faturas · ${formatMoney(outstanding)} em aberto`
             : undefined
         }
         actions={
