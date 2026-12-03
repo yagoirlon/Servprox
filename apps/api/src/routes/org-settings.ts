@@ -208,7 +208,7 @@ export async function orgSettingsRoutes(app: FastifyInstance) {
       const file = await req.file();
       if (!file) return reply.code(400).send({ error: "no logo uploaded" });
       await saveOrgLogo(orgId, { stream: file.file, filenameHint: file.filename ?? null });
-      const publicApiOrigin = (process.env.PUBLIC_API_URL ?? `${req.protocol}://${req.hostname}`).replace(/\/$/, "");
+      const publicApiOrigin = (process.env.PUBLIC_API_URL ?? `${req.protocol}://${req.headers.host ?? req.hostname}`).replace(/\/$/, "");
       const logoUrl = `${publicApiOrigin}/api/public/${orgId}/logo?v=${Date.now()}`;
       const [row] = await db.update(orgs).set({ logoUrl, updatedAt: new Date() }).where(eq(orgs.id, orgId)).returning();
       if (!row) {
