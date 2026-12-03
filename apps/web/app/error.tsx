@@ -14,12 +14,12 @@ export default function Error({
     <div className="flex items-center justify-center min-h-[60vh]">
       <Card className="text-center py-12 px-8 max-w-sm">
         <p className="text-3xl mb-2 opacity-30">!</p>
-        <p className="text-sm text-fg-muted mb-4">Something went wrong</p>
+        <p className="text-sm text-fg-muted mb-4">Algo deu errado</p>
         <p className="text-xs text-fg-dim mb-6 max-w-xs mx-auto line-clamp-2">
           {error.message}
         </p>
         <Button variant="secondary" onClick={reset}>
-          Try again
+          Tentar novamente
         </Button>
       </Card>
     </div>
