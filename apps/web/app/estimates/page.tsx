@@ -239,7 +239,7 @@ export default function EstimatesPage() {
     <div>
       <PageHeader
         title="Orçamentos"
-        description={`${estimates.length} estimate${estimates.length !== 1 ? "s" : ""} · ${estimates.filter((e) => e.accepted).length} accepted`}
+        description={`${estimates.length} orçamento(s) · ${estimates.filter((e) => e.accepted).length} aprovado(s)`}
         actions={
           <Button onClick={openCreate} size="sm">
             ⊕ Create Estimate
