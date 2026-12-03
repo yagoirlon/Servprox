@@ -578,7 +578,7 @@ function PaymentsSection({ settings, updateSettings }: SettingsProps) {
           allowManualCash: "Cash payments",
           allowManualCheck: "Check payments",
           allowManualCard: "Manual card payments",
-          allowPartialPagamentos: "Partial payments",
+          allowPartialPayments: "Pagamentos parciais",
           tipsEnabled: "Tips",
         }}
         onChange={set}
