@@ -76,9 +76,9 @@ export default async function JobDetailPage({
   return (
     <div>
       {jobLoadFailed ? (
-        <PageHeader title="Couldn’t load job" description="The work order is unavailable or this session is not authorized to view it." />
+        <PageHeader title="Não foi possível carregar o serviço" description="A ordem de serviço está indisponível ou você não possui autorização para visualizá-la." />
       ) : !job ? (
-        <PageHeader title="Job not found" description={`No job with id ${jobId} in this organization.`} />
+        <PageHeader title="Serviço não encontrado" description={`Esta ordem de serviço não foi encontrada na empresa.`} />
       ) : (
         <PageHeader
           title={job.title}
@@ -97,7 +97,7 @@ export default async function JobDetailPage({
                 <>
                   <span className="text-fg-dim">·</span>
                   <span>
-                    {new Date(job.scheduledAt).toLocaleString(undefined, {
+                    {new Date(job.scheduledAt).toLocaleString("pt-BR", {
                       weekday: "short",
                       month: "short",
                       day: "numeric",
@@ -113,20 +113,20 @@ export default async function JobDetailPage({
             <div className="flex flex-wrap gap-2">
               {diagnostic ? (
                 <Link href={`/diagnostics/${diagnostic.session.id}`}>
-                  <Button size="sm">Continue equipment record</Button>
+                  <Button size="sm">Continuar registro técnico</Button>
                 </Link>
               ) : (
                 <Link href="/diagnostics/new">
-                  <Button size="sm">Add equipment record</Button>
+                  <Button size="sm">Adicionar registro técnico</Button>
                 </Link>
               )}
               {customer && (
                 <Link href={`/customers/${customer.id}`}>
-                  <Button variant="secondary" size="sm">Customer</Button>
+                  <Button variant="secondary" size="sm">Cliente</Button>
                 </Link>
               )}
               <Link href="/closeout">
-                <Button variant="secondary" size="sm">Closeout</Button>
+                <Button variant="secondary" size="sm">Finalização</Button>
               </Link>
             </div>
           }
@@ -135,34 +135,34 @@ export default async function JobDetailPage({
 
       {!job ? (
         <Card>
-          <EmptyState title="No job data" description="Verify the work-order ID, authentication session, or API connection." />
+          <EmptyState title="Nenhum dado do serviço" description="Verifique a ordem de serviço, a sessão ou a conexão com o servidor." />
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.15fr_.85fr]">
           <div className="space-y-6">
             <JobPhotoGallery key={jobId} jobId={jobId} />
             <Card>
-              <CardHeader><CardTitle>Job details</CardTitle></CardHeader>
+              <CardHeader><CardTitle>Detalhes do serviço</CardTitle></CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-xl bg-surface-200 p-4">
                   <p className="text-xs text-fg-muted">Status</p>
                   <div className="mt-2"><JobStatusBadge status={job.status} /></div>
                 </div>
                 <div className="rounded-xl bg-surface-200 p-4">
-                  <p className="text-xs text-fg-muted">Current total</p>
+                  <p className="text-xs text-fg-muted">Valor total</p>
                   <p className="mt-2 text-xl font-bold text-fg">{formatMoney(job.total)}</p>
                 </div>
                 <div className="rounded-xl bg-surface-200 p-4">
-                  <p className="text-xs text-fg-muted">Created</p>
-                  <p className="mt-2 text-sm text-fg">{new Date(job.createdAt).toLocaleDateString()}</p>
+                  <p className="text-xs text-fg-muted">Criado em</p>
+                  <p className="mt-2 text-sm text-fg">{new Date(job.createdAt).toLocaleDateString("pt-BR")}</p>
                 </div>
                 <div className="rounded-xl bg-surface-200 p-4">
-                  <p className="text-xs text-fg-muted">Scheduled</p>
-                  <p className="mt-2 text-sm text-fg">{job.scheduledAt ? new Date(job.scheduledAt).toLocaleString() : "Not scheduled"}</p>
+                  <p className="text-xs text-fg-muted">Agendado para</p>
+                  <p className="mt-2 text-sm text-fg">{job.scheduledAt ? new Date(job.scheduledAt).toLocaleString("pt-BR") : "Não agendado"}</p>
                 </div>
                 {job.description && (
                   <div className="rounded-xl bg-surface-200 p-4 sm:col-span-2">
-                    <p className="text-xs text-fg-muted">Customer complaint and access notes</p>
+                    <p className="text-xs text-fg-muted">Solicitação do cliente e observações de acesso</p>
                     <p className="mt-2 whitespace-pre-wrap text-sm text-fg">{job.description}</p>
                   </div>
                 )}
@@ -172,8 +172,8 @@ export default async function JobDetailPage({
             <Card className={diagnostic ? "border-accent/25" : "border-border"}>
               <CardHeader className="flex-row items-start justify-between">
                 <div>
-                  <CardTitle>Optional equipment record</CardTitle>
-                  <CardDescription>Technical evidence stays attached to this commercial work order without replacing status or billing.</CardDescription>
+                  <CardTitle>Registro técnico complementar</CardTitle>
+                  <CardDescription>Mantenha as evidências técnicas vinculadas à ordem de serviço, sem alterar o faturamento ou o status.</CardDescription>
                 </div>
                 {diagnostic && (
                   <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold capitalize ${diagnosticTone(diagnostic.session.status)}`}>
@@ -189,29 +189,29 @@ export default async function JobDetailPage({
                         {[diagnostic.equipment.make, diagnostic.equipment.model].filter(Boolean).join(" ") || diagnostic.equipment.type}
                       </p>
                       <p className="mt-1 text-xs text-fg-muted">
-                        {diagnostic.equipment.serialNumber ? `Serial ${diagnostic.equipment.serialNumber}` : "Serial number not recorded"}
+                        {diagnostic.equipment.serialNumber ? `Número de série ${diagnostic.equipment.serialNumber}` : "Número de série não informado"}
                       </p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="rounded-xl border border-border bg-surface-200 p-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-fg-dim">Customer complaint</p>
-                        <p className="mt-2 text-sm text-fg">{diagnostic.session.customerComplaint || "Not recorded"}</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-fg-dim">Solicitação do cliente</p>
+                        <p className="mt-2 text-sm text-fg">{diagnostic.session.customerComplaint || "Não informado"}</p>
                       </div>
                       <div className="rounded-xl border border-border bg-surface-200 p-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-fg-dim">Applicable workflow</p>
-                        <p className="mt-2 text-sm text-fg">{diagnostic.workflow?.name || "Coverage required"}</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-fg-dim">Procedimento aplicável</p>
+                        <p className="mt-2 text-sm text-fg">{diagnostic.workflow?.name || "Procedimento necessário"}</p>
                       </div>
                     </div>
                     <Link href={`/diagnostics/${diagnostic.session.id}`}>
-                      <Button>{diagnostic.session.status === "completed" ? "Review equipment record" : "Open equipment workflow"}</Button>
+                      <Button>{diagnostic.session.status === "completed" ? "Revisar registro técnico" : "Abrir procedimento técnico"}</Button>
                     </Link>
                   </div>
                 ) : (
                   <div className="rounded-xl border border-dashed border-border p-8 text-center">
-                    <p className="font-semibold text-fg">No equipment record is attached</p>
-                    <p className="mt-1 text-sm text-fg-muted">Add one only when model, serial, measurements, or technical evidence are useful for this work order.</p>
+                    <p className="font-semibold text-fg">Nenhum registro técnico vinculado</p>
+                    <p className="mt-1 text-sm text-fg-muted">Adicione um registro quando modelo, número de série, medições ou evidências forem relevantes.</p>
                     <Link href="/diagnostics/new" className="mt-4 inline-flex">
-                      <Button size="sm">Add equipment record</Button>
+                      <Button size="sm">Adicionar registro técnico</Button>
                     </Link>
                   </div>
                 )}
@@ -220,19 +220,19 @@ export default async function JobDetailPage({
 
             <Card>
               <CardHeader className="flex-row items-center justify-between">
-                <CardTitle>Activity</CardTitle>
+                <CardTitle>Histórico</CardTitle>
                 <span className="text-xs text-fg-dim">{activities.length}</span>
               </CardHeader>
               <CardContent>
                 {activities.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-fg-muted">No activity yet for this job.</p>
+                  <p className="py-6 text-center text-sm text-fg-muted">Nenhuma atividade registrada para este serviço.</p>
                 ) : (
                   <div className="relative space-y-4 border-l-2 border-surface-400 pl-4">
                     {activities.map((activity) => (
                       <div key={activity.id} className="relative">
                         <div className="absolute -left-[25px] top-1 h-3 w-3 rounded-full border-2 border-surface-300 bg-surface-500" />
                         <p className="text-sm text-fg">{activity.summary}</p>
-                        <p className="mt-0.5 text-xs text-fg-dim">{new Date(activity.createdAt).toLocaleString()}</p>
+                        <p className="mt-0.5 text-xs text-fg-dim">{new Date(activity.createdAt).toLocaleString("pt-BR")}</p>
                       </div>
                     ))}
                   </div>
@@ -244,30 +244,30 @@ export default async function JobDetailPage({
           <div className="space-y-6">
             {customer && (
               <Card>
-                <CardHeader><CardTitle>Customer</CardTitle></CardHeader>
+                <CardHeader><CardTitle>Cliente</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                   <Link href={`/customers/${customer.id}`} className="font-semibold text-fg-link">{customer.name}</Link>
                   {customer.email && <p className="text-xs text-fg-muted">{customer.email}</p>}
                   {customer.phone && <p className="text-xs text-fg-muted">{customer.phone}</p>}
-                  <p className="border-t border-border pt-3 text-xs text-fg-dim">Customer since {new Date(customer.createdAt).toLocaleDateString()}</p>
+                  <p className="border-t border-border pt-3 text-xs text-fg-dim">Cliente desde {new Date(customer.createdAt).toLocaleDateString("pt-BR")}</p>
                 </CardContent>
               </Card>
             )}
 
             <Card>
               <CardHeader>
-                <CardTitle>Appointments</CardTitle>
-                <CardDescription>{jobAppointments.length ? `${jobAppointments.length} appointment${jobAppointments.length === 1 ? "" : "s"}` : "Not yet scheduled"}</CardDescription>
+                <CardTitle>Agendamentos</CardTitle>
+                <CardDescription>{jobAppointments.length ? `${jobAppointments.length} agendamento(s)` : "Ainda não agendado"}</CardDescription>
               </CardHeader>
               <CardContent>
                 {jobAppointments.length === 0 ? (
-                  <Link href="/schedule"><Button variant="secondary" size="sm" className="w-full">Schedule this job</Button></Link>
+                  <Link href="/schedule"><Button variant="secondary" size="sm" className="w-full">Agendar serviço</Button></Link>
                 ) : (
                   <div className="space-y-2">
                     {jobAppointments.map((appointment) => (
                       <div key={appointment.id} className="rounded-lg bg-surface-200 p-3">
-                        <p className="text-sm font-semibold text-fg">{new Date(appointment.startsAt).toLocaleString()}</p>
-                        <p className="mt-1 text-xs text-fg-dim">to {new Date(appointment.endsAt).toLocaleString()}</p>
+                        <p className="text-sm font-semibold text-fg">{new Date(appointment.startsAt).toLocaleString("pt-BR")}</p>
+                        <p className="mt-1 text-xs text-fg-dim">até {new Date(appointment.endsAt).toLocaleString("pt-BR")}</p>
                       </div>
                     ))}
                   </div>
@@ -277,12 +277,12 @@ export default async function JobDetailPage({
 
             <Card>
               <CardHeader>
-                <CardTitle>Invoices</CardTitle>
-                <CardDescription>{jobInvoices.length ? `${jobInvoices.length} invoice${jobInvoices.length === 1 ? "" : "s"}` : "No invoices yet"}</CardDescription>
+                <CardTitle>Faturas</CardTitle>
+                <CardDescription>{jobInvoices.length ? `${jobInvoices.length} fatura(s)` : "Nenhuma fatura"}</CardDescription>
               </CardHeader>
               <CardContent>
                 {jobInvoices.length === 0 ? (
-                  <p className="py-4 text-center text-sm text-fg-muted">Create the invoice from Job Closeout after pricing is complete.</p>
+                  <p className="py-4 text-center text-sm text-fg-muted">Crie a fatura na finalização após definir os valores.</p>
                 ) : (
                   <div className="space-y-2">
                     {jobInvoices.map((invoice) => (
@@ -301,8 +301,8 @@ export default async function JobDetailPage({
 
             <Card>
               <CardHeader>
-                <CardTitle>Line items</CardTitle>
-                <CardDescription>{lineItems.length ? `${lineItems.length} item${lineItems.length === 1 ? "" : "s"}` : "No items yet"}</CardDescription>
+                <CardTitle>Itens do serviço</CardTitle>
+                <CardDescription>{lineItems.length ? `${lineItems.length} ${lineItems.length === 1 ? "item" : "itens"}` : "Nenhum item cadastrado"}</CardDescription>
               </CardHeader>
               <CardContent>
                 {lineItems.length === 0 ? (
@@ -319,7 +319,7 @@ export default async function JobDetailPage({
                       </div>
                     ))}
                     <div className="flex items-center justify-between rounded-lg border border-accent/20 bg-accent/5 p-3">
-                      <span className="text-sm font-medium text-fg">Job total</span>
+                      <span className="text-sm font-medium text-fg">Total do serviço</span>
                       <span className="text-sm font-bold text-fg">{formatMoney(job.total)}</span>
                     </div>
                   </div>
