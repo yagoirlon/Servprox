@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { z } from "zod";
+import { randomBytes, createHash } from "node:crypto";
 import { and, eq, desc, sql } from "drizzle-orm";
-import { db, users, jobs, marketplaceProfiles as profiles, marketplaceLeads as leads, marketplaceCampaigns as campaigns } from "@ofp/db";
+import { db, users, jobs, customers, marketplaceProfiles as profiles, marketplaceLeads as leads, marketplaceCampaigns as campaigns } from "@ofp/db";
 import { categories, marketplaceStates, marketplacePlans, normalizeMarketplace } from "@ofp/shared";
 import { createFixedWindowRateLimit, requestIpKey } from "../rate-limit.js";
 
@@ -21,6 +22,9 @@ const quoteLimit = rate(8, 60 * 60 * 1000);
 const writeLimit = rate(40, 60 * 60 * 1000);
 const browseLimit = rate(180, 60 * 1000);
 const idInput = z.object({ id: z.string().uuid() });
+const tokenHash = (token:string) => createHash("sha256").update(token).digest("hex");
+const trackingInput = z.object({token:z.string().regex(/^[a-f0-9]{64}$/)});
+const proposalInput = z.object({title:z.string().trim().min(3).max(150),description:z.string().trim().min(3).max(1500),priceCents:z.number().int().positive().max(100000000),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).strict();
 const publicProfile = { id: profiles.id, displayName: profiles.displayName, category: profiles.category, city: profiles.city, state: profiles.state, description: profiles.description, whatsapp: profiles.whatsapp };
 
 async function owner(req: FastifyRequest, reply: FastifyReply) {
@@ -71,7 +75,7 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     const [profile]=await db.select().from(profiles).where(eq(profiles.orgId,u.orgId)).limit(1);
     const inbox=await db.select().from(leads).where(eq(leads.orgId,u.orgId)).orderBy(desc(leads.createdAt)).limit(100);
     const ads=await db.select().from(campaigns).where(eq(campaigns.orgId,u.orgId)).orderBy(desc(campaigns.createdAt)).limit(100);
-    return {profile:profile??null,leads:inbox,campaigns:ads,isTestAdmin:!!process.env.SERVPROX_TEST_ADMIN_EMAIL && u.email.toLowerCase()===process.env.SERVPROX_TEST_ADMIN_EMAIL.trim().toLowerCase()};
+    return {profile:profile??null,leads:inbox.map(({trackingHash, ...lead})=>lead),campaigns:ads,isTestAdmin:!!process.env.SERVPROX_TEST_ADMIN_EMAIL && u.email.toLowerCase()===process.env.SERVPROX_TEST_ADMIN_EMAIL.trim().toLowerCase()};
   });
   app.put("/me/profile",{preHandler:writeLimit},async(req,reply)=>{
     const u=await owner(req,reply); if(!u)return;
@@ -85,16 +89,54 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     const [profile]=await db.select({id:profiles.id,orgId:profiles.orgId}).from(profiles).where(and(eq(profiles.id,p.data.profileId),eq(profiles.published,true),eq(profiles.blocked,false))).limit(1);
     if(!profile)return reply.code(404).send({error:"Profissional indisponível."});
     const {customerName,contact,message}=p.data;
-    await db.insert(leads).values({profileId:profile.id,orgId:profile.orgId,customerName,contact,message});
-    return reply.code(201).send({ok:true});
+    const token=randomBytes(32).toString("hex");
+    await db.insert(leads).values({profileId:profile.id,orgId:profile.orgId,customerName,contact,message,trackingHash:tokenHash(token),trackingExpiresAt:new Date(Date.now()+30*86400000)});
+    return reply.code(201).send({ok:true,token});
   });
   app.patch("/me/leads/:id",{preHandler:writeLimit},async(req,reply)=>{
     const u=await owner(req,reply);if(!u)return;
     const i=idInput.safeParse(req.params);const p=z.object({status:z.enum(["new","contacted","closed"])}).strict().safeParse(req.body);
     if(!i.success||!p.success)return reply.code(400).send({error:"Solicitação inválida."});
-    const [row]=await db.update(leads).set({status:p.data.status}).where(and(eq(leads.id,i.data.id),eq(leads.orgId,u.orgId))).returning();
+    const [row]=await db.update(leads).set({status:p.data.status}).where(and(eq(leads.id,i.data.id),eq(leads.orgId,u.orgId),sql`${leads.status} in ('new','contacted','closed')`)).returning({id:leads.id,status:leads.status});
     if(!row)return reply.code(404).send({error:"Solicitação não encontrada."});
     return row;
+  });
+  app.post("/me/leads/:id/proposal",{preHandler:writeLimit},async(req,reply)=>{
+    const u=await owner(req,reply);if(!u)return;
+    const i=idInput.safeParse(req.params),p=proposalInput.safeParse(req.body);
+    if(!i.success||!p.success)return reply.code(400).send({error:"Confira os dados da proposta."});
+    if(p.data.date && (!Number.isFinite(Date.parse(p.data.date)) || new Date(p.data.date).toISOString().slice(0,10)!==p.data.date))return reply.code(400).send({error:"Data inválida."});
+    const token=randomBytes(32).toString("hex");
+    const [row]=await db.update(leads).set({status:"quoted",proposalTitle:p.data.title,proposalDescription:p.data.description,proposalCents:p.data.priceCents,proposalDate:p.data.date??null,trackingHash:tokenHash(token),trackingExpiresAt:new Date(Date.now()+30*86400000)}).where(and(eq(leads.id,i.data.id),eq(leads.orgId,u.orgId),sql`${leads.status} in ('contacted','quoted')`)).returning({id:leads.id});
+    if(!row)return reply.code(409).send({error:"Aceite a solicitação antes de enviar uma proposta. Pedidos finalizados não podem ser alterados."});
+    return {token};
+  });
+  app.post("/tracking",{preHandler:browseLimit},async(req,reply)=>{
+    const p=trackingInput.strict().safeParse(req.body);if(!p.success)return reply.code(400).send({error:"Link inválido."});
+    const [row]=await db.select({status:leads.status,title:leads.proposalTitle,description:leads.proposalDescription,priceCents:leads.proposalCents,date:leads.proposalDate,provider:profiles.displayName,jobStatus:jobs.status}).from(leads).innerJoin(profiles,and(eq(profiles.id,leads.profileId),eq(profiles.orgId,leads.orgId))).leftJoin(jobs,and(eq(jobs.id,leads.jobId),eq(jobs.orgId,leads.orgId))).where(and(eq(leads.trackingHash,tokenHash(p.data.token)),sql`${leads.trackingExpiresAt} > now()`,eq(profiles.blocked,false))).limit(1);
+    if(!row)return reply.code(404).send({error:"Link inválido ou expirado. Solicite um novo link ao profissional."});
+    return row;
+  });
+  app.post("/tracking/decision",{preHandler:writeLimit},async(req,reply)=>{
+    const p=trackingInput.extend({decision:z.enum(["approve","decline"])}).strict().safeParse(req.body);
+    if(!p.success)return reply.code(400).send({error:"Decisão inválida."});
+    const result=await db.transaction(async tx=>{
+      const [lead]=await tx.select().from(leads).where(and(eq(leads.trackingHash,tokenHash(p.data.token)),sql`${leads.trackingExpiresAt} > now()`)).limit(1).for("update");
+      if(!lead)return {kind:"missing" as const};
+      const [profile]=await tx.select({blocked:profiles.blocked}).from(profiles).where(and(eq(profiles.id,lead.profileId),eq(profiles.orgId,lead.orgId))).limit(1);
+      if(!profile||profile.blocked)return {kind:"missing" as const};
+      if(lead.status==="approved"&&p.data.decision==="approve")return {kind:"ok" as const,status:"approved"};
+      if(lead.status==="declined"&&p.data.decision==="decline")return {kind:"ok" as const,status:"declined"};
+      if(lead.status!=="quoted"||!lead.proposalTitle||!lead.proposalDescription||!lead.proposalCents)return {kind:"conflict" as const};
+      if(p.data.decision==="decline"){await tx.update(leads).set({status:"declined"}).where(eq(leads.id,lead.id));return {kind:"ok" as const,status:"declined"};}
+      const [customer]=await tx.insert(customers).values({orgId:lead.orgId,name:lead.customerName,...(z.string().email().safeParse(lead.contact).success?{email:lead.contact}:{phone:lead.contact})}).returning({id:customers.id});
+      const [job]=await tx.insert(jobs).values({orgId:lead.orgId,customerId:customer.id,title:lead.proposalTitle,description:lead.proposalDescription+(lead.proposalDate?"\nData prevista: "+lead.proposalDate:""),total:lead.proposalCents,status:"lead"}).returning({id:jobs.id});
+      await tx.update(leads).set({status:"approved",jobId:job.id}).where(eq(leads.id,lead.id));
+      return {kind:"ok" as const,status:"approved"};
+    });
+    if(result.kind==="missing")return reply.code(404).send({error:"Link inválido ou expirado."});
+    if(result.kind==="conflict")return reply.code(409).send({error:"Esta proposta não está disponível para aprovação."});
+    return {status:result.status};
   });
   app.post("/me/campaigns",{preHandler:writeLimit},async(req,reply)=>{
     const u=await owner(req,reply);if(!u)return;
