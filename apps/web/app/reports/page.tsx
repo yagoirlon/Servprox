@@ -305,8 +305,8 @@ export default function ReportsPage() {
                       ))}
                     </div>
                     <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
-                      <span className="text-xs text-fg-muted">Total outstanding ({arAging?.invoiceCount ?? 0} invoices)</span>
-                      <span className="text-sm font-bold text-fg tabular-nums">{formatMoney(arAging?.totalEm abertoCents ?? 0)}</span>
+                      <span className="text-xs text-fg-muted">Total em aberto ({arAging?.invoiceCount ?? 0} faturas)</span>
+                      <span className="text-sm font-bold text-fg tabular-nums">{formatMoney(arAging?.totalOutstandingCents ?? 0)}</span>
                     </div>
                   </>
                 )}
