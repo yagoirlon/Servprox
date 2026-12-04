@@ -97,14 +97,14 @@ test("desktop closeout moves completed work into invoicing", async ({ page }) =>
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/closeout");
 
-  await expect(page).toHaveTitle(/OpenFieldPro/i);
-  await expect(page.getByRole("heading", { name: "Job closeout" })).toBeVisible();
+  await expect(page).toHaveTitle(/ServProx/i);
+  await expect(page.getByRole("heading", { name: "Encerramento de serviços" })).toBeVisible();
   await expect(page.getByTestId("closeout-board")).toBeVisible();
-  await expect(page.getByText("Awaiting start").first()).toBeVisible();
-  await expect(page.getByText("Needs pricing").first()).toBeVisible();
+  await expect(page.getByText("Aguardando início").first()).toBeVisible();
+  await expect(page.getByText("Precisa de preço").first()).toBeVisible();
   await expect(page.getByText("Dishwasher leaking")).toBeVisible();
   await expect(page.getByText("$0.00")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Job Closeout/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: /Encerramento de serviços/ })).toHaveAttribute("aria-current", "page");
 
   await page.screenshot({ path: path.join(artifactDir, "closeout-board-desktop.png"), fullPage: true });
 
@@ -128,7 +128,7 @@ test("mobile closeout preserves every queue without document overflow", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/closeout");
 
-  await expect(page.getByRole("heading", { name: "Job closeout" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Encerramento de serviços" })).toBeVisible();
   await expect(page.getByText("Washer not draining")).toBeVisible();
   await expect(page.getByText("Dryer no heat")).toBeVisible();
   await expect(page.getByText("Refrigerator warm")).toBeVisible();

@@ -178,14 +178,14 @@ test("dispatch board surfaces existing conflicts and blocks a new overlap", asyn
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/dispatch");
 
-  await expect(page).toHaveTitle(/OpenFieldPro/i);
-  await expect(page.getByRole("heading", { name: "Dispatch board" })).toBeVisible();
+  await expect(page).toHaveTitle(/ServProx/i);
+  await expect(page.getByRole("heading", { name: "Painel de equipes" })).toBeVisible();
   await expect(page.getByTestId("dispatch-board")).toBeVisible();
-  await expect(page.getByText("Schedule conflicts")).toBeVisible();
-  await expect(page.getByText("Time conflict")).toHaveCount(2);
+  await expect(page.getByText("Conflitos de agenda")).toBeVisible();
+  await expect(page.getByText("Conflito de horário")).toHaveCount(2);
   await expect(page.getByText("2 conflicting visits")).toBeVisible();
 
-  const conflictCard = page.getByText("Schedule conflicts").locator("..");
+  const conflictCard = page.getByText("Conflitos de agenda").locator("..");
   await expect(conflictCard).toContainText("1");
 
   await page.screenshot({ path: path.join(artifactDir, "dispatch-conflicts-desktop.png"), fullPage: true });
@@ -239,8 +239,8 @@ test("mobile dispatch board stacks lanes without document overflow", async ({ pa
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dispatch");
 
-  await expect(page.getByRole("heading", { name: "Dispatch board" })).toBeVisible();
-  await expect(page.getByText("Time conflict").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Painel de equipes" })).toBeVisible();
+  await expect(page.getByText("Conflito de horário").first()).toBeVisible();
   await expect(page.getByTestId("dispatch-lane-unassigned")).toBeVisible();
   await expect(page.getByTestId("dispatch-lane-tech-alex")).toBeVisible();
 

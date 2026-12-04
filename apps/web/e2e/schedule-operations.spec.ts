@@ -61,7 +61,7 @@ test("schedule keeps view, date, and search in the URL with accessible controls"
   await page.goto(`/schedule?view=day&date=${today}&q=Washer`);
 
   await expect(page.getByRole("tab", { name: "Day" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("searchbox", { name: "Search schedule" })).toHaveValue("Washer");
+  await expect(page.getByRole("searchbox", { name: "Buscar na agenda" })).toHaveValue("Washer");
   await expect(page.getByText("Washer not draining")).toBeVisible();
 
   await page.getByRole("tab", { name: "Week" }).click();
@@ -73,14 +73,14 @@ test("schedule distinguishes an appointment outage from missing job details and 
   await mockScheduleApi(page, { appointmentFailures: 1 });
   await page.goto("/schedule");
 
-  await expect(page.getByText("Schedule could not be loaded.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Não foi possível carregar a agenda. Verifique a conexão e tente novamente.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Retry schedule" }).click();
   await expect(page.getByText("Washer not draining")).toBeVisible();
 
   const partialPage = await page.context().newPage();
   await mockScheduleApi(partialPage, { jobsFail: true });
   await partialPage.goto("/schedule");
-  await expect(partialPage.getByRole("status")).toContainText("Job details are temporarily unavailable");
+  await expect(partialPage.getByRole("status")).toContainText("Os detalhes dos serviços estão temporariamente indisponíveis.");
   await expect(partialPage.getByText("job-wash")).toBeVisible();
 });
 
@@ -89,9 +89,9 @@ test("empty and mobile schedule states stay field-ready without horizontal overf
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/schedule");
 
-  await expect(page.getByText("No visits scheduled")).toBeVisible();
-  await expect(page.getByRole("link", { name: "New job" }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open dispatch" }).first()).toBeVisible();
+  await expect(page.getByText("Nenhuma visita agendada")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Novo serviço" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Abrir painel de equipes" }).first()).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });

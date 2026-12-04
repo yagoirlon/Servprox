@@ -99,19 +99,19 @@ test("desktop login uses an HTTP-only session and exposes sign out", async ({ pa
   expect(response?.headers()["x-content-type-options"]).toBe("nosniff");
   expect(response?.headers()["x-frame-options"]).toBe("DENY");
 
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByText("New organization registration is controlled by the deployment owner")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entrar na ServProx" })).toBeVisible();
+  await expect(page.getByText("O cadastro de novas empresas é controlado pelo administrador e está desativado por padrão em produção.")).toBeVisible();
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await page.screenshot({ path: path.join(artifactDir, "login-desktop.png"), fullPage: true });
 
-  await page.getByLabel("Email").fill("owner@example.test");
-  await page.getByLabel("Password").fill("correct-horse-battery-staple");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("E-mail").fill("owner@example.test");
+  await page.getByLabel("Senha").fill("correct-horse-battery-staple");
+  await page.getByRole("button", { name: "Entrar" }).click();
 
   await expect(page).toHaveURL("/");
   const accountPanel = page.getByRole("complementary");
   await expect(accountPanel.getByText("Morgan Owner")).toBeVisible();
-  await expect(accountPanel.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(accountPanel.getByRole("button", { name: "Sair" })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("ofp_token"))).toBeNull();
 
   const cookies = await page.context().cookies("http://127.0.0.1:3001");
@@ -125,9 +125,9 @@ test("desktop login uses an HTTP-only session and exposes sign out", async ({ pa
     fullPage: true,
   });
 
-  await accountPanel.getByRole("button", { name: "Sign out" }).click();
+  await accountPanel.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL("/login");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entrar na ServProx" })).toBeVisible();
   expect(runtimeErrors).toEqual([]);
 });
 
@@ -146,12 +146,12 @@ test("mobile drawer shows the authenticated user and secure sign out", async ({ 
   ]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/jobs/new");
-  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
 
   const accountPanel = page.getByRole("complementary");
   await expect(accountPanel.getByText("Morgan Owner")).toBeVisible();
   await expect(accountPanel.getByText("owner", { exact: true })).toBeVisible();
-  await expect(accountPanel.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(accountPanel.getByRole("button", { name: "Sair" })).toBeVisible();
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -163,7 +163,7 @@ test("mobile drawer shows the authenticated user and secure sign out", async ({ 
     fullPage: true,
   });
 
-  await accountPanel.getByRole("button", { name: "Sign out" }).click();
+  await accountPanel.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL("/login");
   expect(await page.evaluate(() => localStorage.getItem("ofp_token"))).toBeNull();
   expect(runtimeErrors).toEqual([]);
