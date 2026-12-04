@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import {marketplaceRequest,money} from "@/lib/marketplace-api";
-type Tracking={status:string;title:string|null;description:string|null;priceCents:number|null;date:string|null;provider:string;jobStatus:string|null};
+type Tracking={status:string;title:string|null;description:string|null;priceCents:number|null;date:string|null;provider:string;jobStatus:string|null;reviewed:boolean;invoices:{number:string;total:number;status:string;remaining:number}[]};
 const labels:Record<string,string>={new:"Solicitação recebida",contacted:"Em negociação",closed:"Encerrada pelo profissional",quoted:"Aguardando sua aprovação",approved:"Proposta aprovada",declined:"Proposta recusada",lead:"Aguardando agendamento",scheduled:"Agendado",in_progress:"Em andamento",completed:"Concluído",canceled:"Cancelado"};
 const button="rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white disabled:opacity-50";
 export default function TrackingPage(){
@@ -12,6 +12,8 @@ export default function TrackingPage(){
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
  const [revision,setRevision]=useState(0);
+ const [rating,setRating]=useState(5);
+ const [comment,setComment]=useState("");
  const [confirm,setConfirm]=useState<"approve"|"decline"|null>(null);
  useEffect(()=>{const value=window.location.hash.slice(1);setToken(value);if(!/^[a-f0-9]{64}$/.test(value)){setError("Abra o link privado recebido do profissional.");setLoading(false);}},[]);
  useEffect(()=>{if(!/^[a-f0-9]{64}$/.test(token))return;let active=true;setLoading(true);setError("");marketplaceRequest<Tracking>("/marketplace/tracking","POST",{token}).then(value=>{if(active)setData(value)}).catch(e=>{if(active){setData(null);setError(e instanceof Error?e.message:"Não foi possível consultar.")}}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[token,revision]);
@@ -26,6 +28,8 @@ export default function TrackingPage(){
  {data.date&&<p>Previsão de atendimento: {data.date.split("-").reverse().join("/")}</p>}
  {data.status==="approved"&&<p className="rounded-lg bg-slate-100 p-3">Ordem de serviço: {data.jobStatus?labels[data.jobStatus]??data.jobStatus:"indisponível"}. Nenhum pagamento foi cobrado por esta aprovação.</p>}
  {data.status==="quoted"&&<div className="space-y-3 border-t pt-4">{confirm?<><p>Confirma {confirm==="approve"?"a aprovação do valor e do serviço descrito":"a recusa desta proposta"}?</p><div className="flex flex-wrap gap-2"><button disabled={busy} className={button} onClick={()=>void decide()}>Confirmar</button><button disabled={busy} className="rounded-lg border px-4 py-3" onClick={()=>setConfirm(null)}>Voltar</button></div></>:<div className="flex flex-wrap gap-2"><button disabled={busy} className={button} onClick={()=>setConfirm("approve")}>Aprovar orçamento</button><button disabled={busy} className="rounded-lg border px-4 py-3" onClick={()=>setConfirm("decline")}>Recusar proposta</button></div>}</div>}
+ {data.status==="approved"&&<section className="space-y-3 border-t pt-4"><h3 className="font-bold">Minhas faturas</h3>{!data.invoices?.length?<p className="text-sm text-slate-600">Nenhuma cobrança enviada.</p>:data.invoices.map((invoice,i)=><div key={i} className="rounded-lg border p-3"><p className="font-semibold">{invoice.number} · {invoice.status==="paid"?"Paga":"Enviada"}</p><p>Total: {money(invoice.total)} · Saldo: {money(invoice.remaining)}</p></div>)}<p className="text-xs text-slate-500">Combine o pagamento diretamente com o profissional. PIX integrado ainda não disponível.</p></section>}
+ {data.jobStatus==="completed"&&<section className="space-y-3 border-t pt-4"><h3 className="font-bold">Avaliar atendimento</h3>{data.reviewed?<p>Este serviço já foi avaliado.</p>:<form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);setError("");try{await marketplaceRequest("/marketplace/tracking/review","POST",{token,rating,comment});setRevision(v=>v+1);}catch(err){setError(err instanceof Error?err.message:"Não foi possível avaliar.");}finally{setBusy(false);}}}><label className="block text-sm">Nota<select className="ml-3 rounded border p-2" value={rating} onChange={e=>setRating(Number(e.target.value))}>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} estrela(s)</option>)}</select></label><label className="block text-sm">Comentário (opcional)<textarea className="mt-1 block w-full rounded border p-2" maxLength={1000} value={comment} onChange={e=>setComment(e.target.value)}/></label><button className={button} disabled={busy}>Enviar avaliação</button></form>}</section>}
  </section>}
  <button disabled={busy||loading||!token} className="rounded-lg border bg-white px-4 py-2 text-sm" onClick={()=>setRevision(v=>v+1)}>Atualizar situação</button><p className="text-xs text-slate-500">Versão de testes. Não há cobrança automática, garantia de contratação ou verificação de identidade.</p></div></main>
 }
