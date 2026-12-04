@@ -11,7 +11,7 @@ import {
   maintenanceReaderFromEnvironment,
 } from "../../api/src/maintenance.ts";
 import { retryDueDeliveries } from "../../api/src/plugins/retry.ts";
-import { notify } from "./notify.ts";
+import { sendJobWhatsAppEvent } from "../../api/src/whatsapp.ts";
 
 const INTERVAL = Number(process.env.WORKER_INTERVAL_MS ?? 60_000);
 const STATUS_PORT = Number(process.env.WORKER_STATUS_PORT ?? 3020);
@@ -38,15 +38,28 @@ async function materializeRecurring(now: Date) {
 }
 
 async function sendReminders(now: Date) {
-  // Appointments starting in the next 24h. (A reminded_at column would dedupe
-  // in production; omitted here to keep the migration small.)
+  // Appointments starting in the next 24h. WhatsApp (Fase 3) is the
+  // reminder channel: the send dedupes on (org, customer, job, event) in
+  // whatsapp_deliveries, so a tick every minute still sends each reminder
+  // once. When WhatsApp is not configured, the console provider logs the
+  // message instead of sending it — the reminder stays visible in the
+  // worker log, as the old notify() path did.
   const soon = new Date(now.getTime() + 24 * 3_600_000);
   const upcoming = await db
     .select()
     .from(appointments)
     .where(and(gte(appointments.startsAt, now), lte(appointments.startsAt, soon)));
   for (const a of upcoming) {
-    await notify("Upcoming appointment", `Job ${a.jobId.slice(0, 8)} at ${a.startsAt.toISOString()}`);
+    try {
+      await sendJobWhatsAppEvent({
+        orgId: a.orgId,
+        jobId: a.jobId,
+        event: "appointment_reminder",
+        dateTime: a.startsAt,
+      });
+    } catch (error) {
+      console.error(`[worker] reminder failed for job ${a.jobId}: ${(error as Error).message}`);
+    }
   }
 }
 

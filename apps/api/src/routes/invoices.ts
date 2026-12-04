@@ -20,6 +20,7 @@ import { resolveOrgId } from "./org.js";
 import { safeEmitActivity } from "../activities.js";
 import { formatMoney } from "../totals.js";
 import { safeEmitEvent } from "../plugins/bus.js";
+import { resolveCustomerPortalLink, sendJobWhatsAppEvent } from "../whatsapp.js";
 
 const createBody = z.object({ jobId: z.string().uuid(), dueAt: z.string().datetime().optional(), discountId: z.string().trim().min(1).max(80).optional() });
 const statusBody = z.object({ status: z.enum(["sent", "void"]) });
@@ -210,6 +211,31 @@ export async function invoiceRoutes(app: FastifyInstance) {
       jobId: existing.jobId,
       status,
     });
+    // WhatsApp (Fase 3): a sent invoice is announced with the existing
+    // customer portal link — never a payment-provider link (Fase 2 skipped).
+    // Without an active portal link the send is recorded as skipped.
+    if (status === "sent") {
+      void (async () => {
+        try {
+          const [job] = await db
+            .select({ customerId: jobs.customerId })
+            .from(jobs)
+            .where(and(eq(jobs.orgId, orgId), eq(jobs.id, existing.jobId)));
+          if (!job) return;
+          const portalLink = await resolveCustomerPortalLink(orgId, job.customerId);
+          await sendJobWhatsAppEvent({
+            orgId,
+            jobId: existing.jobId,
+            event: "invoice_available",
+            invoiceNumber: existing.number,
+            invoiceTotalCents: existing.total,
+            portalLink,
+          });
+        } catch (error: unknown) {
+          console.error(`[whatsapp] invoice_available failed for invoice ${id}: ${(error as Error).message}`);
+        }
+      })();
+    }
     return { ok: true, status };
   });
 

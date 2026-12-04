@@ -6,6 +6,7 @@ import { JOB_STATUS } from "@ofp/shared";
 import { resolveOrgId } from "./org.js";
 import { safeEmitActivity } from "../activities.js";
 import { safeEmitEvent } from "../plugins/bus.js";
+import { sendJobWhatsAppEvent } from "../whatsapp.js";
 import { technicianJobPatchAllowed, verifiedClaims } from "../operational-authorization.js";
 
 const createBody = z.object({
@@ -79,6 +80,15 @@ export async function jobRoutes(app: FastifyInstance) {
       jobId: row.id,
     });
     void safeEmitEvent(orgId, "job.created", { id: row.id, title: row.title, customerId: row.customerId, status: row.status });
+    // WhatsApp (Fase 3): a job created already scheduled confirms the
+    // appointment. Fire-and-forget — a messaging failure never blocks the
+    // work order, and the 24h dedupe keeps this from doubling the
+    // confirmation sent by the appointment route.
+    if (scheduledAt) {
+      void sendJobWhatsAppEvent({ orgId, jobId: row.id, event: "appointment_confirmed" }).catch((error: unknown) =>
+        console.error(`[whatsapp] confirmation failed for job ${row.id}: ${(error as Error).message}`),
+      );
+    }
     return reply.code(201).send(row);
   });
 
@@ -116,6 +126,11 @@ export async function jobRoutes(app: FastifyInstance) {
     }
 
     const { scheduledAt, ...rest } = parsed.data;
+    const [previous] = await db
+      .select({ status: jobs.status })
+      .from(jobs)
+      .where(and(eq(jobs.orgId, orgId), eq(jobs.id, id)))
+      .limit(1);
     const [row] = await db
       .update(jobs)
       .set({
@@ -139,6 +154,20 @@ export async function jobRoutes(app: FastifyInstance) {
         customerId: row.customerId,
         status: row.status,
       });
+      // WhatsApp (Fase 3): starting a scheduled job tells the customer the
+      // technician is on the way; completing it sends the completion note.
+      const previousStatus = previous?.status;
+      const event =
+        previousStatus === "scheduled" && row.status === "in_progress"
+          ? "technician_on_way"
+          : row.status === "completed" && previousStatus !== "completed"
+            ? "job_completed"
+            : null;
+      if (event) {
+        void sendJobWhatsAppEvent({ orgId, jobId: row.id, event }).catch((error: unknown) =>
+          console.error(`[whatsapp] ${event} failed for job ${row.id}: ${(error as Error).message}`),
+        );
+      }
     }
 
     return row;

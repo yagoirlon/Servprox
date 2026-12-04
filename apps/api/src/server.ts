@@ -19,6 +19,7 @@ import { recurringRoutes } from "./routes/recurring.js";
 import { publicRoutes } from "./routes/public.js";
 import { portalRoutes } from "./routes/portal.js";
 import { messageRoutes } from "./routes/messages.js";
+import { whatsappRoutes } from "./routes/whatsapp.js";
 import { documentRoutes } from "./routes/documents.js";
 import { activityRoutes } from "./routes/activities.js";
 import { syncRoutes } from "./routes/sync.js";
@@ -130,6 +131,7 @@ export function buildServer(
   app.register(publicRoutes, { prefix: "/api/public" });
   app.register(portalRoutes, { prefix: "/api/portal" });
   app.register(messageRoutes, { prefix: "/api" });
+  app.register(whatsappRoutes, { prefix: "/api" });
   app.register(documentRoutes, { prefix: "/api" });
   app.register(activityRoutes, { prefix: "/api/activities" });
   app.register(syncRoutes);

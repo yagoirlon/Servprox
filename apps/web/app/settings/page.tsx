@@ -17,6 +17,7 @@ import { estimateDocumentHtml, invoiceDocumentHtml } from "@/lib/document-data";
 import { DocumentPreviewWorkbench, type DocumentPreviewItem } from "@/components/document-preview-workbench";
 import { BrazilianAddressForm } from "@/components/brazilian-address-form";
 import { MessageTemplatesEditor } from "@/components/settings/message-templates-editor";
+import { WhatsAppSettingsCard } from "@/components/settings/whatsapp-settings";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -304,7 +305,12 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
           {tab === "estimate" && <EstimateSection settings={settings} updateSettings={updateSettings} />}
           {tab === "payments" && <PaymentsSection settings={settings} updateSettings={updateSettings} />}
           {tab === "taxes" && <TaxesSection settings={settings} updateSettings={updateSettings} />}
-          {tab === "messages" && <MessageTemplatesEditor settings={settings} updateSettings={updateSettings} companyName={org.name} />}
+          {tab === "messages" && (
+            <div className="grid gap-6">
+              <WhatsAppSettingsCard settings={settings} updateSettings={updateSettings} />
+              <MessageTemplatesEditor settings={settings} updateSettings={updateSettings} companyName={org.name} />
+            </div>
+          )}
           {tab === "numbering" && <NumberingSection settings={settings} updateSettings={updateSettings} />}
           {tab === "portal" && <PortalSection settings={settings} updateSettings={updateSettings} />}
 

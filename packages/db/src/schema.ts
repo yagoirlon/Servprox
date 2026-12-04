@@ -117,6 +117,9 @@ export const customers = pgTable(
     // document is stored as digits only and is validated in the API.
     documentType: text("document_type"),
     document: text("document"),
+    // WhatsApp opt-out (Fase 3). True means never send WhatsApp to this
+    // customer, even when the org has WhatsApp enabled.
+    whatsappOptOut: boolean("whatsapp_opt_out").default(false).notNull(),
     version: version(),
     updatedAt: updatedAt(),
     createdAt: ts(),
@@ -592,6 +595,40 @@ export const messageLogs = pgTable(
   },
   (t) => ({
     orgDocument: index("message_logs_org_document_idx").on(t.orgId, t.kind, t.documentId),
+  }),
+);
+
+// WhatsApp delivery history (Fase 3). One row per attempted WhatsApp
+// message: template event, recipient in E.164, rendered body snapshot,
+// provider message id and outcome. "skipped" covers customer-level
+// reasons (opt-out, no phone, no portal link) so the history shows why
+// nothing was sent. Email keeps using message_logs; this table is only
+// for WhatsApp.
+export const whatsappDeliveries = pgTable(
+  "whatsapp_deliveries",
+  {
+    id: id(),
+    orgId: orgId(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
+    event: text("event").notNull(),
+    templateName: text("template_name").notNull(),
+    recipient: text("recipient").notNull(),
+    body: text("body").notNull(),
+    status: text("status").default("pending").notNull(),
+    attempts: integer("attempts").default(0).notNull(),
+    messageId: text("message_id"),
+    error: text("error"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    version: version(),
+    updatedAt: updatedAt(),
+    createdAt: ts(),
+  },
+  (t) => ({
+    orgCustomer: index("whatsapp_deliveries_org_customer_idx").on(t.orgId, t.customerId, t.createdAt),
+    orgJobEvent: index("whatsapp_deliveries_org_job_event_idx").on(t.orgId, t.jobId, t.event, t.createdAt),
   }),
 );
 

@@ -104,7 +104,30 @@ type RevenueTrendReport = import("@ofp/shared").RevenueTrendReport;
 type TechnicianScorecardsReport = import("@ofp/shared").TechnicianScorecardsReport;
 type UserDTO = import("@ofp/shared").UserDTO;
 type RecurringJobDTO = import("@ofp/shared").RecurringJobDTO;
+type WhatsAppEvent = import("@ofp/shared").WhatsAppEvent;
 export type BusinessSettingsDTO = import("@ofp/shared").BusinessSettings;
+
+export interface WhatsAppStatusDTO {
+  configured: boolean;
+  provider: "cloud-api" | "console";
+}
+
+export interface WhatsAppDeliveryDTO {
+  id: string;
+  orgId: string;
+  customerId: string;
+  jobId: string | null;
+  event: WhatsAppEvent;
+  templateName: string;
+  recipient: string;
+  body: string;
+  status: string;
+  attempts: number;
+  messageId: string | null;
+  error: string | null;
+  sentAt: string | null;
+  createdAt: string;
+}
 
 export interface OrgSettingsDTO {
   id: string;
@@ -460,7 +483,7 @@ export const api = {
   customer: (id: string) => request<CustomerDTO>(`/api/customers/${id}`),
   createCustomer: (body: { name: string; email?: string; phone?: string; notes?: string; documentType?: DocumentType; document?: string }) =>
     request<CustomerDTO>("/api/customers", { method: "POST", body: JSON.stringify(body) }),
-  patchCustomer: (id: string, body: { name?: string; email?: string | null; phone?: string | null; notes?: string | null; documentType?: DocumentType | null; document?: string | null }) =>
+  patchCustomer: (id: string, body: { name?: string; email?: string | null; phone?: string | null; notes?: string | null; documentType?: DocumentType | null; document?: string | null; whatsappOptOut?: boolean }) =>
     request<CustomerDTO>(`/api/customers/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
 
   properties: (customerId: string) =>
@@ -527,6 +550,21 @@ export const api = {
   },
   retryMessage: (id: string) =>
     request<MessageLogDTO>(`/api/messages/${id}/retry`, { method: "POST" }),
+
+  // ── WhatsApp (Fase 3) ──
+  whatsappStatus: () => request<WhatsAppStatusDTO>("/api/whatsapp/status"),
+  whatsappTest: (body: { phone: string; event?: WhatsAppEvent }) =>
+    request<{ ok: boolean; to: string; templateName: string; messageId: string | null }>("/api/whatsapp/test", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  whatsappDeliveries: (query: { customerId?: string; jobId?: string }) => {
+    const params = new URLSearchParams();
+    if (query.customerId) params.set("customerId", query.customerId);
+    if (query.jobId) params.set("jobId", query.jobId);
+    const qs = params.toString();
+    return request<WhatsAppDeliveryDTO[]>(`/api/whatsapp/deliveries${qs ? `?${qs}` : ""}`);
+  },
 
   reports: () => request<ReportSummaryDTO>("/api/reports/summary"),
   arAging: () => request<ArAgingReport>("/api/reports/ar-aging"),

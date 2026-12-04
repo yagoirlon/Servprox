@@ -5,6 +5,7 @@ export * from "./business-settings.js";
 export * from "./operations.js";
 export * from "./message-templates.js";
 export * from "./brazil.js";
+export * from "./whatsapp.js";
 
 // Shared domain enums + DTO types used by api, web, and mobile.
 
@@ -47,6 +48,8 @@ export interface CustomerDTO {
   documentType?: DocumentType | null;
   /** Document stored as digits only; display with formatDocument(). */
   document?: string | null;
+  /** True when the customer opted out of WhatsApp messages (Fase 3). */
+  whatsappOptOut?: boolean | null;
   createdAt: string;
 }
 

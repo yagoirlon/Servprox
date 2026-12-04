@@ -9,6 +9,7 @@ import { CustomerEquipment } from "./customer-equipment";
 import { CustomerServicePlans } from "./customer-service-plans";
 import { CustomerPortalLinks } from "./customer-portal-links";
 import { CustomerProperties } from "./customer-properties";
+import { CustomerWhatsApp } from "./customer-whatsapp";
 
 export default async function CustomerDetailPage({
   params,
@@ -124,6 +125,10 @@ export default async function CustomerDetailPage({
 
       <div className="mt-6">
         <CustomerPortalLinks customerId={customerId} />
+      </div>
+
+      <div className="mt-6">
+        <CustomerWhatsApp customerId={customerId} initialOptOut={customer?.whatsappOptOut ?? false} />
       </div>
     </div>
   );

@@ -44,6 +44,8 @@ const patchBody = z
     notes: z.string().nullable().optional(),
     documentType: z.enum(["PF", "PJ"]).nullable().optional(),
     document: z.string().nullable().optional(),
+    /** WhatsApp opt-out (Fase 3): true means never send WhatsApp to this customer. */
+    whatsappOptOut: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     const message = documentIssue(data.documentType ?? undefined, data.document ?? undefined);

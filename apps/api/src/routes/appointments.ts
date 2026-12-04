@@ -5,6 +5,7 @@ import { db, appointments, jobs, users } from "@ofp/db";
 import { resolveOrgId } from "./org.js";
 import { safeEmitActivity } from "../activities.js";
 import { resolveAppointmentWindow } from "./appointment-validation.js";
+import { sendJobWhatsAppEvent } from "../whatsapp.js";
 
 const createBody = z.object({
   jobId: z.string().uuid(),
@@ -160,6 +161,16 @@ export async function appointmentRoutes(app: FastifyInstance) {
       "appointment.scheduled",
       `Scheduled appointment for ${window.startsAt.toLocaleString("pt-BR")}`,
       { jobId: rest.jobId },
+    );
+    // WhatsApp (Fase 3): scheduling is the confirmation moment. The 24h
+    // dedupe keeps this from doubling a confirmation sent by job creation.
+    void sendJobWhatsAppEvent({
+      orgId,
+      jobId: rest.jobId,
+      event: "appointment_confirmed",
+      dateTime: window.startsAt,
+    }).catch((error: unknown) =>
+      console.error(`[whatsapp] confirmation failed for job ${rest.jobId}: ${(error as Error).message}`),
     );
     return reply.code(201).send(row);
   });

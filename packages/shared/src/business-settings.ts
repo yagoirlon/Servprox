@@ -1,3 +1,5 @@
+import { DEFAULT_WHATSAPP_SETTINGS, normalizeWhatsAppSettings, type WhatsAppSettings } from "./whatsapp.js";
+
 export type DocumentFormat = "email" | "envelope";
 export type InvoiceDueTerm = "on_receipt" | "work_start" | "work_completion" | "net_days";
 export type EstimateApprovalMode = "single_option" | "multiple_options";
@@ -146,6 +148,8 @@ export interface BusinessSettings {
   messages: MessageSettings;
   numbering: NumberingSettings;
   portal: PortalSettings;
+  /** WhatsApp customer messaging (Fase 3). Disabled by default. */
+  whatsapp: WhatsAppSettings;
 }
 
 export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
@@ -230,6 +234,7 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
     allowInvoicePayment: true,
     allowServiceHistory: true,
   },
+  whatsapp: DEFAULT_WHATSAPP_SETTINGS,
 };
 
 export function mergeBusinessSettings(input: unknown): BusinessSettings {
@@ -284,6 +289,7 @@ export function mergeBusinessSettings(input: unknown): BusinessSettings {
       ...DEFAULT_BUSINESS_SETTINGS.portal,
       ...(isRecord(value.portal) ? value.portal : {}),
     },
+    whatsapp: normalizeWhatsAppSettings(value.whatsapp),
   };
 }
 
