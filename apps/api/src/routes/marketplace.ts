@@ -125,12 +125,22 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     }));
     return {...row,reviewed:!!review,invoices:summary};
   });
+  app.post("/me/leads/:id/tracking-link",{preHandler:writeLimit},async(req,reply)=>{
+    const u=await owner(req,reply);if(!u)return;
+    const i=idInput.safeParse(req.params);if(!i.success)return reply.code(400).send({error:"Pedido inválido."});
+    const token=randomBytes(32).toString("hex");
+    const [row]=await db.update(leads).set({trackingHash:tokenHash(token),trackingExpiresAt:new Date(Date.now()+30*86400000)}).where(and(eq(leads.id,i.data.id),eq(leads.orgId,u.orgId),sql`${leads.status} in ('quoted','approved')`)).returning({id:leads.id});
+    if(!row)return reply.code(404).send({error:"Pedido indisponível."});
+    return {token};
+  });
   app.post("/tracking/review",{preHandler:writeLimit},async(req,reply)=>{
     const p=trackingInput.extend({rating:z.number().int().min(1).max(5),comment:z.string().trim().max(1000)}).strict().safeParse(req.body);
     if(!p.success)return reply.code(400).send({error:"Informe uma nota de 1 a 5."});
     const result=await db.transaction(async tx=>{
       const [lead]=await tx.select().from(leads).where(and(eq(leads.trackingHash,tokenHash(p.data.token)),sql`${leads.trackingExpiresAt} > now()`)).limit(1).for("update");
       if(!lead||lead.status!=="approved"||!lead.jobId)return "missing";
+      const [profile]=await tx.select({blocked:profiles.blocked}).from(profiles).where(and(eq(profiles.id,lead.profileId),eq(profiles.orgId,lead.orgId))).limit(1);
+      if(!profile||profile.blocked)return "missing";
       const [job]=await tx.select({status:jobs.status}).from(jobs).where(and(eq(jobs.id,lead.jobId),eq(jobs.orgId,lead.orgId))).limit(1).for("update");
       if(job?.status!=="completed")return "incomplete";
       const [previous]=await tx.select({id:reviews.id}).from(reviews).where(and(eq(reviews.jobId,lead.jobId),eq(reviews.orgId,lead.orgId))).limit(1);
