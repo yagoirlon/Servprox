@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { z } from "zod";
 import { randomBytes, createHash } from "node:crypto";
 import { and, eq, desc, sql } from "drizzle-orm";
-import { db, users, jobs, customers, marketplaceProfiles as profiles, marketplaceLeads as leads, marketplaceCampaigns as campaigns } from "@ofp/db";
+import { db, users, jobs, customers, reviews, invoices, payments, marketplaceProfiles as profiles, marketplaceLeads as leads, marketplaceCampaigns as campaigns } from "@ofp/db";
 import { categories, marketplaceStates, marketplacePlans, normalizeMarketplace } from "@ofp/shared";
 import { createFixedWindowRateLimit, requestIpKey } from "../rate-limit.js";
 
@@ -115,7 +115,32 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     const p=trackingInput.strict().safeParse(req.body);if(!p.success)return reply.code(400).send({error:"Link inválido."});
     const [row]=await db.select({status:leads.status,title:leads.proposalTitle,description:leads.proposalDescription,priceCents:leads.proposalCents,date:leads.proposalDate,provider:profiles.displayName,jobStatus:jobs.status}).from(leads).innerJoin(profiles,and(eq(profiles.id,leads.profileId),eq(profiles.orgId,leads.orgId))).leftJoin(jobs,and(eq(jobs.id,leads.jobId),eq(jobs.orgId,leads.orgId))).where(and(eq(leads.trackingHash,tokenHash(p.data.token)),sql`${leads.trackingExpiresAt} > now()`,eq(profiles.blocked,false))).limit(1);
     if(!row)return reply.code(404).send({error:"Link inválido ou expirado. Solicite um novo link ao profissional."});
-    return row;
+    const [linked]=await db.select({jobId:leads.jobId,orgId:leads.orgId}).from(leads).where(and(eq(leads.trackingHash,tokenHash(p.data.token)),sql`${leads.trackingExpiresAt} > now()`,eq(leads.status,"approved"))).limit(1);
+    if(!linked?.jobId)return {...row,reviewed:false,invoices:[]};
+    const [review]=await db.select({id:reviews.id}).from(reviews).where(and(eq(reviews.orgId,linked.orgId),eq(reviews.jobId,linked.jobId))).limit(1);
+    const bills=await db.select({id:invoices.id,number:invoices.number,total:invoices.total,status:invoices.status}).from(invoices).where(and(eq(invoices.orgId,linked.orgId),eq(invoices.jobId,linked.jobId),sql`${invoices.status} in ('sent','paid')`));
+    const summary=await Promise.all(bills.map(async bill=>{
+      const [paid]=await db.select({amount:sql<number>`coalesce(sum(${payments.amount}),0)::int`}).from(payments).where(and(eq(payments.orgId,linked.orgId),eq(payments.invoiceId,bill.id)));
+      return {number:bill.number,total:bill.total,status:bill.status,remaining:Math.max(0,bill.total-(paid?.amount??0))};
+    }));
+    return {...row,reviewed:!!review,invoices:summary};
+  });
+  app.post("/tracking/review",{preHandler:writeLimit},async(req,reply)=>{
+    const p=trackingInput.extend({rating:z.number().int().min(1).max(5),comment:z.string().trim().max(1000)}).strict().safeParse(req.body);
+    if(!p.success)return reply.code(400).send({error:"Informe uma nota de 1 a 5."});
+    const result=await db.transaction(async tx=>{
+      const [lead]=await tx.select().from(leads).where(and(eq(leads.trackingHash,tokenHash(p.data.token)),sql`${leads.trackingExpiresAt} > now()`)).limit(1).for("update");
+      if(!lead||lead.status!=="approved"||!lead.jobId)return "missing";
+      const [job]=await tx.select({status:jobs.status}).from(jobs).where(and(eq(jobs.id,lead.jobId),eq(jobs.orgId,lead.orgId))).limit(1).for("update");
+      if(job?.status!=="completed")return "incomplete";
+      const [previous]=await tx.select({id:reviews.id}).from(reviews).where(and(eq(reviews.jobId,lead.jobId),eq(reviews.orgId,lead.orgId))).limit(1);
+      if(previous)return "duplicate";
+      await tx.insert(reviews).values({orgId:lead.orgId,jobId:lead.jobId,rating:p.data.rating,comment:p.data.comment||null});
+      return "ok";
+    });
+    if(result==="missing")return reply.code(404).send({error:"Serviço indisponível."});
+    if(result!=="ok")return reply.code(409).send({error:result==="duplicate"?"Este serviço já foi avaliado.":"Aguarde a conclusão do serviço."});
+    return {ok:true};
   });
   app.post("/tracking/decision",{preHandler:writeLimit},async(req,reply)=>{
     const p=trackingInput.extend({decision:z.enum(["approve","decline"])}).strict().safeParse(req.body);
