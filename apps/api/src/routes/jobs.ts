@@ -1,11 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { eq, and, desc } from "drizzle-orm";
-import { db, jobs } from "@ofp/db";
+import { eq, and, desc, inArray } from "drizzle-orm";
+import { db, appointmentReassignments, jobs, users } from "@ofp/db";
 import { JOB_STATUS } from "@ofp/shared";
 import { resolveOrgId } from "./org.js";
 import { safeEmitActivity } from "../activities.js";
 import { safeEmitEvent } from "../plugins/bus.js";
+import { recordReassignment } from "../reassignments.js";
 import { sendJobWhatsAppEvent } from "../whatsapp.js";
 import { technicianJobPatchAllowed, verifiedClaims } from "../operational-authorization.js";
 
@@ -25,6 +26,9 @@ export const jobPatchBody = z.object({
   assignedTo: z.string().uuid().nullable().optional(),
   total: z.number().int().nonnegative().optional(),
   laborCostCents: z.number().int().nonnegative().optional(),
+  // Fase 4A: motivo da troca de técnico, só para o registro de
+  // reatribuição — não é persistido no job.
+  reason: z.string().trim().max(280).nullable().optional(),
 });
 
 function validTechnicianTransition(current: string, next: unknown) {
@@ -60,6 +64,48 @@ export async function jobRoutes(app: FastifyInstance) {
     const [row] = await db.select().from(jobs).where(scope).limit(1);
     if (!row) return reply.code(404).send({ error: "not found" });
     return row;
+  });
+
+  // Fase 4A: histórico de reatribuições do serviço, mais recente primeiro.
+  // Mesmo escopo por role do GET /:id (técnico só vê os próprios serviços).
+  app.get("/:id/reassignments", async (req, reply) => {
+    const orgId = await resolveOrgId(req);
+    const claims = await verifiedClaims(req, reply);
+    if (!claims || reply.sent) return;
+    const { id } = req.params as { id: string };
+    const scope = claims.role === "technician"
+      ? and(eq(jobs.orgId, orgId), eq(jobs.id, id), eq(jobs.assignedTo, claims.userId))
+      : and(eq(jobs.orgId, orgId), eq(jobs.id, id));
+    const [job] = await db.select({ id: jobs.id }).from(jobs).where(scope).limit(1);
+    if (!job) return reply.code(404).send({ error: "not found" });
+
+    const rows = await db
+      .select()
+      .from(appointmentReassignments)
+      .where(and(eq(appointmentReassignments.orgId, orgId), eq(appointmentReassignments.jobId, id)))
+      .orderBy(desc(appointmentReassignments.createdAt));
+
+    const userIds = [...new Set(
+      rows.flatMap((row) => [row.previousTechnicianId, row.newTechnicianId, row.reassignedById])
+        .filter((value): value is string => typeof value === "string"),
+    )];
+    const people = userIds.length
+      ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, userIds))
+      : [];
+    const byId = new Map(people.map((person) => [person.id, person]));
+    const person = (userId: string | null) =>
+      userId ? (byId.get(userId) ?? null) : null;
+
+    return rows.map((row) => ({
+      id: row.id,
+      jobId: row.jobId,
+      appointmentId: row.appointmentId,
+      previousTechnician: person(row.previousTechnicianId),
+      newTechnician: person(row.newTechnicianId),
+      reassignedBy: person(row.reassignedById),
+      reason: row.reason,
+      createdAt: row.createdAt.toISOString(),
+    }));
   });
 
   app.post("/", async (req, reply) => {
@@ -125,9 +171,9 @@ export async function jobRoutes(app: FastifyInstance) {
       }
     }
 
-    const { scheduledAt, ...rest } = parsed.data;
+    const { scheduledAt, reason, ...rest } = parsed.data;
     const [previous] = await db
-      .select({ status: jobs.status })
+      .select({ status: jobs.status, assignedTo: jobs.assignedTo })
       .from(jobs)
       .where(and(eq(jobs.orgId, orgId), eq(jobs.id, id)))
       .limit(1);
@@ -142,6 +188,19 @@ export async function jobRoutes(app: FastifyInstance) {
       .where(and(eq(jobs.orgId, orgId), eq(jobs.id, id)))
       .returning();
     if (!row) return reply.code(404).send({ error: "not found" });
+
+    // Fase 4A: registrar a troca de técnico (best-effort, nunca bloqueia).
+    if (parsed.data.assignedTo !== undefined && parsed.data.assignedTo !== previous?.assignedTo) {
+      void recordReassignment({
+        orgId,
+        jobId: id,
+        appointmentId: null,
+        previousTechnicianId: previous?.assignedTo ?? null,
+        newTechnicianId: parsed.data.assignedTo,
+        reassignedById: claims.userId,
+        reason: reason ?? null,
+      });
+    }
 
     if (parsed.data.status) {
       const label = parsed.data.status.replaceAll("_", " ");

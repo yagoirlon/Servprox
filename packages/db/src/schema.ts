@@ -322,6 +322,10 @@ export const appointments = pgTable(
     technicianId: uuid("technician_id").references(() => users.id, { onDelete: "set null" }),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    // Arrival window (Fase 4A). Customer-facing promise of when the
+    // technician is expected to arrive; nullable and optional everywhere.
+    arrivalWindowStart: timestamp("arrival_window_start", { withTimezone: true }),
+    arrivalWindowEnd: timestamp("arrival_window_end", { withTimezone: true }),
     version: version(),
     updatedAt: updatedAt(),
     createdAt: ts(),
@@ -329,6 +333,29 @@ export const appointments = pgTable(
   (t) => ({
     orgStart: index("appointments_org_starts_idx").on(t.orgId, t.startsAt),
     job: index("appointments_job_idx").on(t.jobId),
+  }),
+);
+
+// Reassignment history (Fase 4A). One row per technician change on an
+// appointment or a job, including unassign (newTechnicianId null) and
+// first assignment (previousTechnicianId null). reassignedById is null
+// when the actor could not be resolved from the session.
+export const appointmentReassignments = pgTable(
+  "appointment_reassignments",
+  {
+    id: id(),
+    orgId: orgId(),
+    jobId: uuid("job_id").notNull().references(() => jobs.id, { onDelete: "cascade" }),
+    appointmentId: uuid("appointment_id").references(() => appointments.id, { onDelete: "set null" }),
+    previousTechnicianId: uuid("previous_technician_id").references(() => users.id, { onDelete: "set null" }),
+    newTechnicianId: uuid("new_technician_id").references(() => users.id, { onDelete: "set null" }),
+    reassignedById: uuid("reassigned_by_id").references(() => users.id, { onDelete: "set null" }),
+    reason: text("reason"),
+    createdAt: ts(),
+  },
+  (t) => ({
+    orgJob: index("appointment_reassignments_org_job_idx").on(t.orgId, t.jobId, t.createdAt),
+    orgAppointment: index("appointment_reassignments_org_appointment_idx").on(t.orgId, t.appointmentId, t.createdAt),
   }),
 );
 

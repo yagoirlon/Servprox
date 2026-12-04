@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { serverApi } from "@/lib/server-api";
+import type { ReassignmentDTO } from "@/lib/api";
 import type { DiagnosticSessionListItem } from "@/lib/diagnostics-api";
 import { formatMoney } from "@ofp/shared";
 import type { ActivityDTO, CustomerDTO, JobDTO } from "@ofp/shared";
@@ -15,6 +16,9 @@ interface Appointment {
   technicianId: string | null;
   startsAt: string;
   endsAt: string;
+  /** Janela de chegada prometida ao cliente (Fase 4A); null quando não definida. */
+  arrivalWindowStart: string | null;
+  arrivalWindowEnd: string | null;
 }
 
 interface Invoice {
@@ -57,7 +61,7 @@ export default async function JobDetailPage({
     jobLoadFailed = true;
   }
 
-  const [activities, appointments, invoices, customers, lineItems, diagnosticRows] =
+  const [activities, appointments, invoices, customers, lineItems, diagnosticRows, reassignments] =
     await Promise.all([
       serverApi.activities({ jobId }).catch(() => [] as ActivityDTO[]),
       serverApi.appointments().catch(() => [] as Appointment[]),
@@ -65,6 +69,7 @@ export default async function JobDetailPage({
       serverApi.customers().catch(() => [] as CustomerDTO[]),
       serverApi.lineItems(jobId).catch(() => [] as LineItem[]),
       serverApi.diagnosticSessions({ jobId }).catch(() => [] as DiagnosticSessionListItem[]),
+      serverApi.jobReassignments(jobId).catch(() => [] as ReassignmentDTO[]),
     ]);
 
   const customer = job ? customers.find((item) => item.id === job.customerId) : null;
@@ -266,6 +271,39 @@ export default async function JobDetailPage({
                       <div key={appointment.id} className="rounded-lg bg-surface-200 p-3">
                         <p className="text-sm font-semibold text-fg">{new Date(appointment.startsAt).toLocaleString()}</p>
                         <p className="mt-1 text-xs text-fg-dim">to {new Date(appointment.endsAt).toLocaleString()}</p>
+                        {appointment.arrivalWindowStart && appointment.arrivalWindowEnd ? (
+                          <p className="mt-1 text-xs text-fg-dim">
+                            Janela de chegada: {new Date(appointment.arrivalWindowStart).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}–{new Date(appointment.arrivalWindowEnd).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                          </p>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Histórico de atribuição</CardTitle>
+                <CardDescription>{reassignments.length ? `${reassignments.length} troca${reassignments.length === 1 ? "" : "s"} de técnico` : "Nenhuma troca de técnico registrada."}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {reassignments.length === 0 ? (
+                  <p className="py-4 text-center text-sm text-fg-muted">Nenhuma troca de técnico registrada.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {reassignments.map((reassignment) => (
+                      <div key={reassignment.id} className="rounded-lg bg-surface-200 p-3">
+                        <p className="text-sm font-semibold text-fg">
+                          De {reassignment.previousTechnician?.name ?? "Sem responsável"} → {reassignment.newTechnician?.name ?? "Sem responsável"}
+                        </p>
+                        <p className="mt-1 text-xs text-fg-dim">
+                          Por {reassignment.reassignedBy?.name ?? "—"} · {new Date(reassignment.createdAt).toLocaleString("pt-BR")}
+                        </p>
+                        {reassignment.reason ? (
+                          <p className="mt-1 text-xs text-fg-muted">Motivo: {reassignment.reason}</p>
+                        ) : null}
                       </div>
                     ))}
                   </div>

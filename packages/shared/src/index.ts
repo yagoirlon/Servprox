@@ -2,6 +2,7 @@ export * from "./marketplace.js";
 export * from "./sponsors.js";
 export * from "./documents.js";
 export * from "./business-settings.js";
+export * from "./business-hours.js";
 export * from "./operations.js";
 export * from "./message-templates.js";
 export * from "./brazil.js";

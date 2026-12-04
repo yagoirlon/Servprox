@@ -1,10 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { eq, and, gte, lte, asc, lt, gt, ne, inArray } from "drizzle-orm";
-import { db, appointments, jobs, users } from "@ofp/db";
+import { db, appointments, jobs, orgs, users } from "@ofp/db";
+import { mergeBusinessSettings, isWithinBusinessHours, validateArrivalWindow } from "@ofp/shared";
 import { resolveOrgId } from "./org.js";
 import { safeEmitActivity } from "../activities.js";
 import { resolveAppointmentWindow } from "./appointment-validation.js";
+import { recordReassignment, resolveActorId } from "../reassignments.js";
 import { sendJobWhatsAppEvent } from "../whatsapp.js";
 
 const createBody = z.object({
@@ -12,6 +14,8 @@ const createBody = z.object({
   technicianId: z.string().uuid().optional(),
   startsAt: z.string().datetime(),
   endsAt: z.string().datetime(),
+  arrivalWindowStart: z.string().datetime().nullable().optional(),
+  arrivalWindowEnd: z.string().datetime().nullable().optional(),
 });
 
 // Reschedule / reassign — the backend for calendar drag-and-drop.
@@ -19,7 +23,17 @@ const patchBody = z.object({
   technicianId: z.string().uuid().nullable().optional(),
   startsAt: z.string().datetime().optional(),
   endsAt: z.string().datetime().optional(),
+  arrivalWindowStart: z.string().datetime().nullable().optional(),
+  arrivalWindowEnd: z.string().datetime().nullable().optional(),
+  reason: z.string().trim().max(280).nullable().optional(),
 });
+
+// Business hours come from the org's settings (same pattern as whatsapp.ts);
+// the merged default is America/Sao_Paulo, seg–sex, 08:00–17:00 (Fase 0).
+async function loadBusinessHours(orgId: string) {
+  const [org] = await db.select().from(orgs).where(eq(orgs.id, orgId));
+  return mergeBusinessSettings(org?.businessSettings).businessHours;
+}
 
 async function technicianIsAssignable(orgId: string, technicianId: string) {
   const [technician] = await db
@@ -113,6 +127,21 @@ export async function appointmentRoutes(app: FastifyInstance) {
     );
     if (!window.ok) return reply.code(400).send({ error: window.error });
 
+    // Fase 4A: a visita deve caber no horário de funcionamento da empresa,
+    // e a janela de chegada (opcional) deve conter o início da visita.
+    const hours = await loadBusinessHours(orgId);
+    const within = isWithinBusinessHours(window.startsAt, window.endsAt, hours);
+    if (!within.ok) return reply.code(400).send({ error: within.error });
+    const arrival = validateArrivalWindow(
+      {
+        arrivalWindowStart: parsed.data.arrivalWindowStart ?? null,
+        arrivalWindowEnd: parsed.data.arrivalWindowEnd ?? null,
+      },
+      window.startsAt,
+      hours,
+    );
+    if (!arrival.ok) return reply.code(400).send({ error: arrival.error });
+
     // Job must belong to this org (no cross-tenant scheduling).
     const [job] = await db
       .select({ id: jobs.id })
@@ -140,9 +169,12 @@ export async function appointmentRoutes(app: FastifyInstance) {
       .insert(appointments)
       .values({
         orgId,
-        ...rest,
+        jobId: rest.jobId,
+        technicianId: rest.technicianId ?? null,
         startsAt: window.startsAt,
         endsAt: window.endsAt,
+        arrivalWindowStart: arrival.window?.start ?? null,
+        arrivalWindowEnd: arrival.window?.end ?? null,
       })
       .returning();
 
@@ -187,7 +219,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
       .where(and(eq(appointments.orgId, orgId), eq(appointments.id, id)));
     if (!current) return reply.code(404).send({ error: "not found" });
 
-    const { technicianId, startsAt, endsAt } = parsed.data;
+    const { technicianId, startsAt, endsAt, arrivalWindowStart, arrivalWindowEnd, reason } = parsed.data;
     if (technicianId && !(await technicianIsAssignable(orgId, technicianId))) {
       return reply
         .code(400)
@@ -196,6 +228,26 @@ export async function appointmentRoutes(app: FastifyInstance) {
 
     const window = resolveAppointmentWindow(current, { startsAt, endsAt });
     if (!window.ok) return reply.code(400).send({ error: window.error });
+
+    // Fase 4A: remarcação também respeita o horário comercial. A janela
+    // fundida com o valor atual: ausente mantém, null explícito limpa.
+    const hours = await loadBusinessHours(orgId);
+    const within = isWithinBusinessHours(window.startsAt, window.endsAt, hours);
+    if (!within.ok) return reply.code(400).send({ error: within.error });
+    const mergedWindowStart =
+      arrivalWindowStart !== undefined
+        ? arrivalWindowStart
+        : current.arrivalWindowStart?.toISOString() ?? null;
+    const mergedWindowEnd =
+      arrivalWindowEnd !== undefined
+        ? arrivalWindowEnd
+        : current.arrivalWindowEnd?.toISOString() ?? null;
+    const arrival = validateArrivalWindow(
+      { arrivalWindowStart: mergedWindowStart, arrivalWindowEnd: mergedWindowEnd },
+      window.startsAt,
+      hours,
+    );
+    if (!arrival.ok) return reply.code(400).send({ error: arrival.error });
 
     const targetTechnicianId = technicianId !== undefined ? technicianId : current.technicianId;
     if (targetTechnicianId) {
@@ -215,6 +267,8 @@ export async function appointmentRoutes(app: FastifyInstance) {
         ...(technicianId !== undefined ? { technicianId } : {}),
         startsAt: window.startsAt,
         endsAt: window.endsAt,
+        arrivalWindowStart: arrival.window?.start ?? null,
+        arrivalWindowEnd: arrival.window?.end ?? null,
       })
       .where(and(eq(appointments.orgId, orgId), eq(appointments.id, id)))
       .returning();
@@ -246,6 +300,19 @@ export async function appointmentRoutes(app: FastifyInstance) {
           : `Appointment rescheduled for ${window.startsAt.toLocaleString("pt-BR")}`,
         { jobId: current.jobId },
       );
+    }
+
+    // Fase 4A: registrar a troca de técnico (best-effort, nunca bloqueia).
+    if (assignmentChanged) {
+      void recordReassignment({
+        orgId,
+        jobId: current.jobId,
+        appointmentId: id,
+        previousTechnicianId: current.technicianId,
+        newTechnicianId: technicianId ?? null,
+        reassignedById: await resolveActorId(req),
+        reason: reason ?? null,
+      });
     }
 
     return row;

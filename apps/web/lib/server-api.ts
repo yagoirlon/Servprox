@@ -2,6 +2,7 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import type { ActivityDTO, CustomerDTO, JobDTO } from "@ofp/shared";
+import type { ReassignmentDTO } from "@/lib/api";
 import type {
   DiagnosticSessionDetail,
   DiagnosticSessionListItem,
@@ -15,6 +16,9 @@ interface Appointment {
   technicianId: string | null;
   startsAt: string;
   endsAt: string;
+  /** Janela de chegada prometida ao cliente (Fase 4A); null quando não definida. */
+  arrivalWindowStart: string | null;
+  arrivalWindowEnd: string | null;
 }
 
 interface Invoice {
@@ -70,6 +74,7 @@ export const serverApi = {
   job: (id: string) => serverRequest<JobDTO>(`/api/jobs/${id}`),
   customers: () => serverRequest<CustomerDTO[]>("/api/customers"),
   appointments: () => serverRequest<Appointment[]>("/api/appointments"),
+  jobReassignments: (jobId: string) => serverRequest<ReassignmentDTO[]>(`/api/jobs/${jobId}/reassignments`),
   invoices: () => serverRequest<Invoice[]>("/api/invoices"),
   activities: (query?: { jobId?: string; customerId?: string }) => {
     const params = new URLSearchParams();

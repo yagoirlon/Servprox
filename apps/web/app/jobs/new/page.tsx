@@ -67,6 +67,18 @@ export default function NewJobPage() {
   const [startsAt, setStartsAt] = useState("");
   const [durationMinutes, setDurationMinutes] = useState("90");
   const [technicianId, setTechnicianId] = useState("");
+  const [arrivalWindowStart, setArrivalWindowStart] = useState("");
+  const [arrivalWindowEnd, setArrivalWindowEnd] = useState("");
+
+  // Atalhos de janela de chegada (Fase 4A): preenchem início/fim no dia do
+  // agendamento. Sem data de início, não há dia para preencher.
+  function applyWindowPreset(startHour: number, endHour: number) {
+    if (!startsAt) return;
+    const day = startsAt.slice(0, 10);
+    const pad = (hour: number) => String(hour).padStart(2, "0");
+    setArrivalWindowStart(`${day}T${pad(startHour)}:00`);
+    setArrivalWindowEnd(`${day}T${pad(endHour)}:00`);
+  }
 
   useEffect(() => {
     const date = new Date();
@@ -122,6 +134,33 @@ export default function NewJobPage() {
       setError("Escolha a data e o horário de início.");
       return;
     }
+    // Janela de chegada (Fase 4A): validação estrutural no cliente
+    // (ambos-ou-nenhum, ordem, mesmo dia, contém o início). O horário
+    // comercial fica com o servidor, que conhece as configurações da empresa.
+    if (scheduleNow && (arrivalWindowStart || arrivalWindowEnd)) {
+      if (!arrivalWindowStart || !arrivalWindowEnd) {
+        setError("Informe o início e o fim da janela de chegada.");
+        return;
+      }
+      const windowStart = new Date(arrivalWindowStart);
+      const windowEnd = new Date(arrivalWindowEnd);
+      const visitStart = new Date(startsAt);
+      if (windowEnd <= windowStart) {
+        setError("O fim da janela de chegada deve ser depois do início.");
+        return;
+      }
+      if (
+        windowStart.toDateString() !== visitStart.toDateString() ||
+        windowEnd.toDateString() !== visitStart.toDateString()
+      ) {
+        setError("A janela de chegada deve ser no mesmo dia do agendamento.");
+        return;
+      }
+      if (!(windowStart <= visitStart && visitStart < windowEnd)) {
+        setError("A janela de chegada deve incluir o horário de início da visita.");
+        return;
+      }
+    }
 
     setSaving(true);
     try {
@@ -155,6 +194,12 @@ export default function NewJobPage() {
           technicianId: technicianId || undefined,
           startsAt: scheduledAt,
           endsAt: end.toISOString(),
+          ...(arrivalWindowStart && arrivalWindowEnd
+            ? {
+                arrivalWindowStart: new Date(arrivalWindowStart).toISOString(),
+                arrivalWindowEnd: new Date(arrivalWindowEnd).toISOString(),
+              }
+            : {}),
         });
       }
 
@@ -321,6 +366,27 @@ export default function NewJobPage() {
                           <option key={technician.id} value={technician.id}>{technician.name}</option>
                         ))}
                       </select>
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-border bg-surface-100 p-3">
+                    <p className="text-xs font-semibold text-fg-muted">Janela de chegada (opcional)</p>
+                    <p className="mt-0.5 text-[11px] text-fg-dim">Avise ao cliente em qual período o técnico pode chegar.</p>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="arrival-window-start" className="mb-1.5 block text-xs font-semibold text-fg-muted">Início da janela</label>
+                        <Input id="arrival-window-start" type="datetime-local" value={arrivalWindowStart} onChange={(event) => setArrivalWindowStart(event.target.value)} />
+                      </div>
+                      <div>
+                        <label htmlFor="arrival-window-end" className="mb-1.5 block text-xs font-semibold text-fg-muted">Fim da janela</label>
+                        <Input id="arrival-window-end" type="datetime-local" value={arrivalWindowEnd} onChange={(event) => setArrivalWindowEnd(event.target.value)} />
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {([[8, 10], [10, 12], [13, 15], [15, 17]] as const).map(([from, to]) => (
+                        <Button key={`${from}-${to}`} type="button" variant="secondary" size="sm" onClick={() => applyWindowPreset(from, to)}>
+                          {from}h–{to}h
+                        </Button>
+                      ))}
                     </div>
                   </div>
                 </>

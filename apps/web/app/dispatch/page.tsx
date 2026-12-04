@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type DragEvent } from "react";
-import type { JobDTO, UserDTO } from "@ofp/shared";
+import type { JobDTO, UserDTO, BusinessHoursSettings } from "@ofp/shared";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { api } from "@/lib/api";
 import { dispatchApi, type DispatchAppointment } from "@/lib/dispatch-api";
 import {
   buildConflictMap,
   conflictsForAppointment,
   countConflictPairs,
+  isOutsideBusinessHours,
 } from "@/lib/dispatch-conflicts";
 
 interface DispatchColumn {
@@ -70,6 +72,8 @@ function DispatchCard({
   technicians,
   saving,
   conflictTitles,
+  arrivalWindow,
+  outsideBusinessHours,
   onAssign,
   onDragStart,
 }: {
@@ -78,12 +82,15 @@ function DispatchCard({
   technicians: UserDTO[];
   saving: boolean;
   conflictTitles: string[];
-  onAssign: (appointment: DispatchAppointment, technicianId: string | null) => void;
+  arrivalWindow: { start: string; end: string } | null;
+  outsideBusinessHours: boolean;
+  onAssign: (appointment: DispatchAppointment, technicianId: string | null, reason?: string | null) => void | Promise<void>;
   onDragStart: (event: DragEvent<HTMLElement>, appointmentId: string) => void;
 }) {
   const title = job?.title ?? `Serviço ${appointment.jobId.slice(0, 8)}`;
   const status = job?.status ?? "scheduled";
   const hasConflict = conflictTitles.length > 0;
+  const [reason, setReason] = useState("");
 
   return (
     <article
@@ -102,6 +109,11 @@ function DispatchCard({
           <p className={`text-xs font-bold ${hasConflict ? "text-red" : "text-accent"}`}>
             {formatTime(appointment.startsAt)}–{formatTime(appointment.endsAt)}
           </p>
+          {arrivalWindow ? (
+            <p className="mt-0.5 text-[11px] text-fg-muted">
+              Janela de chegada: {formatTime(arrivalWindow.start)}–{formatTime(arrivalWindow.end)}
+            </p>
+          ) : null}
           <Link
             href={`/jobs/${appointment.jobId}`}
             className="mt-1 block truncate text-sm font-semibold text-fg no-underline hover:text-accent hover:no-underline"
@@ -113,6 +125,12 @@ function DispatchCard({
           {statusLabel(status)}
         </span>
       </div>
+
+      {outsideBusinessHours ? (
+        <div className="mt-3 rounded-lg border border-yellow/30 bg-yellow/10 px-2.5 py-2">
+          <p className="text-[10px] font-black uppercase tracking-wide text-yellow">Fora do horário de funcionamento</p>
+        </div>
+      ) : null}
 
       {hasConflict ? (
         <div className="mt-3 rounded-lg border border-red/30 bg-red/10 px-2.5 py-2" role="alert">
@@ -132,7 +150,10 @@ function DispatchCard({
           aria-label={`Atribuir ${title}`}
           value={appointment.technicianId ?? ""}
           disabled={saving}
-          onChange={(event) => onAssign(appointment, event.target.value || null)}
+          onChange={async (event) => {
+            await onAssign(appointment, event.target.value || null, reason.trim() || null);
+            setReason("");
+          }}
           className="mt-1.5 w-full rounded-lg border border-border bg-surface-100 px-2.5 py-2 text-xs text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
         >
           <option value="">Sem responsável</option>
@@ -142,6 +163,19 @@ function DispatchCard({
             </option>
           ))}
         </select>
+        <label className="mt-2 block text-[10px] font-bold uppercase tracking-wide text-fg-dim" htmlFor={`reason-${appointment.id}`}>
+          Motivo da troca (opcional)
+        </label>
+        <Input
+          id={`reason-${appointment.id}`}
+          type="text"
+          value={reason}
+          maxLength={280}
+          disabled={saving}
+          onChange={(event) => setReason(event.target.value)}
+          placeholder="Ex.: técnico doente, rota mais curta…"
+          className="mt-1.5"
+        />
       </div>
     </article>
   );
@@ -154,6 +188,7 @@ function DispatchLane({
   savingIds,
   conflictMap,
   dragOver,
+  businessHours,
   onAssign,
   onDragStart,
   onDragEnter,
@@ -166,7 +201,8 @@ function DispatchLane({
   savingIds: Set<string>;
   conflictMap: Map<string, Set<string>>;
   dragOver: boolean;
-  onAssign: (appointment: DispatchAppointment, technicianId: string | null) => void;
+  businessHours: BusinessHoursSettings | null;
+  onAssign: (appointment: DispatchAppointment, technicianId: string | null, reason?: string | null) => void | Promise<void>;
   onDragStart: (event: DragEvent<HTMLElement>, appointmentId: string) => void;
   onDragEnter: () => void;
   onDragLeave: () => void;
@@ -227,6 +263,12 @@ function DispatchLane({
                 technicians={technicians}
                 saving={savingIds.has(appointment.id)}
                 conflictTitles={conflictTitles}
+                arrivalWindow={
+                  appointment.arrivalWindowStart && appointment.arrivalWindowEnd
+                    ? { start: appointment.arrivalWindowStart, end: appointment.arrivalWindowEnd }
+                    : null
+                }
+                outsideBusinessHours={businessHours ? isOutsideBusinessHours(appointment, businessHours) : false}
                 onAssign={onAssign}
                 onDragStart={onDragStart}
               />
@@ -249,19 +291,24 @@ export default function DispatchPage() {
   const [announcement, setAnnouncement] = useState("");
   const [savingIds, setSavingIds] = useState<Set<string>>(() => new Set());
   const [dragLaneId, setDragLaneId] = useState<string | null>(null);
+  const [businessHours, setBusinessHours] = useState<BusinessHoursSettings | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [appointmentRows, jobRows, userRows] = await Promise.all([
+      const [appointmentRows, jobRows, userRows, orgSettings] = await Promise.all([
         dispatchApi.appointments(),
         dispatchApi.jobs(),
         dispatchApi.users(),
+        // O horário comercial só alimenta o selo de fora-de-horário; se a
+        // chamada falhar (ex.: mocks de e2e sem /api/org/me), o painel segue.
+        api.org().catch(() => null),
       ]);
       setAppointments(appointmentRows);
       setJobs(jobRows);
       setUsers(userRows);
+      setBusinessHours(orgSettings?.businessSettings.businessHours ?? null);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -333,7 +380,7 @@ export default function DispatchPage() {
     [columns],
   );
 
-  const assignAppointment = useCallback(async (appointment: DispatchAppointment, technicianId: string | null) => {
+  const assignAppointment = useCallback(async (appointment: DispatchAppointment, technicianId: string | null, reason?: string | null) => {
     if (appointment.technicianId === technicianId) return;
 
     const technician = technicians.find((item) => item.id === technicianId);
@@ -359,7 +406,7 @@ export default function DispatchPage() {
     );
 
     try {
-      const saved = await dispatchApi.assignAppointment(appointment.id, technicianId);
+      const saved = await dispatchApi.assignAppointment(appointment.id, technicianId, reason ?? null);
       setAppointments((current) => current.map((item) => (item.id === saved.id ? saved : item)));
       setAnnouncement(`${title} atribuído a ${technician?.name ?? "Sem responsável"}.`);
     } catch (caught) {
@@ -512,6 +559,7 @@ export default function DispatchPage() {
               savingIds={savingIds}
               conflictMap={conflictMap}
               dragOver={dragLaneId === column.id}
+              businessHours={businessHours}
               onAssign={assignAppointment}
               onDragStart={handleDragStart}
               onDragEnter={() => setDragLaneId(column.id)}

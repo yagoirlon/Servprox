@@ -8,6 +8,9 @@ export interface DispatchAppointment {
   technicianId: string | null;
   startsAt: string;
   endsAt: string;
+  /** Janela de chegada prometida ao cliente (Fase 4A); null quando não definida. */
+  arrivalWindowStart: string | null;
+  arrivalWindowEnd: string | null;
 }
 
 interface ApiErrorBody {
@@ -69,9 +72,9 @@ export const dispatchApi = {
   appointments: () => request<DispatchAppointment[]>("/api/appointments"),
   jobs: () => request<JobDTO[]>("/api/jobs"),
   users: () => request<UserDTO[]>("/api/users"),
-  assignAppointment: (id: string, technicianId: string | null) =>
+  assignAppointment: (id: string, technicianId: string | null, reason?: string | null) =>
     request<DispatchAppointment>(`/api/appointments/${id}`, {
       method: "PATCH",
-      body: JSON.stringify({ technicianId }),
+      body: JSON.stringify({ technicianId, ...(reason ? { reason } : {}) }),
     }),
 };

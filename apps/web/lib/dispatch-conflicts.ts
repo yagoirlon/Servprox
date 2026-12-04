@@ -1,4 +1,13 @@
 import type { DispatchAppointment } from "./dispatch-api";
+import { isWithinBusinessHours, type BusinessHoursSettings } from "@ofp/shared";
+
+/** True quando a visita cai fora do horário de funcionamento vigente. */
+export function isOutsideBusinessHours(
+  appointment: Pick<DispatchAppointment, "startsAt" | "endsAt">,
+  hours: BusinessHoursSettings,
+) {
+  return !isWithinBusinessHours(new Date(appointment.startsAt), new Date(appointment.endsAt), hours).ok;
+}
 
 export function appointmentsOverlap(
   left: Pick<DispatchAppointment, "startsAt" | "endsAt">,

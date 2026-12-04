@@ -155,6 +155,13 @@
       "when": 1796480000000,
       "tag": "0021_whatsapp_messaging",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796405917039,
+      "tag": "0022_dispatch_arrival_windows",
+      "breakpoints": true
     }
   ]
 }

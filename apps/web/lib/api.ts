@@ -174,6 +174,21 @@ interface Appointment {
   technicianId: string | null;
   startsAt: string;
   endsAt: string;
+  /** Janela de chegada prometida ao cliente (Fase 4A); null quando não definida. */
+  arrivalWindowStart: string | null;
+  arrivalWindowEnd: string | null;
+}
+
+/** Uma troca de técnico registrada (Fase 4A), mais recente primeiro. */
+export interface ReassignmentDTO {
+  id: string;
+  jobId: string;
+  appointmentId: string | null;
+  previousTechnician: { id: string; name: string } | null;
+  newTechnician: { id: string; name: string } | null;
+  reassignedBy: { id: string; name: string } | null;
+  reason: string | null;
+  createdAt: string;
 }
 
 interface Invoice {
@@ -500,8 +515,9 @@ export const api = {
   },
 
   appointments: () => request<Appointment[]>("/api/appointments"),
-  createAppointment: (body: { jobId: string; technicianId?: string; startsAt: string; endsAt: string }) =>
+  createAppointment: (body: { jobId: string; technicianId?: string; startsAt: string; endsAt: string; arrivalWindowStart?: string; arrivalWindowEnd?: string }) =>
     request<Appointment>("/api/appointments", { method: "POST", body: JSON.stringify(body) }),
+  jobReassignments: (jobId: string) => request<ReassignmentDTO[]>(`/api/jobs/${jobId}/reassignments`),
 
   invoices: () => request<Invoice[]>("/api/invoices"),
   invoice: (id: string) => request<InvoiceDetail>(`/api/invoices/${id}`),
