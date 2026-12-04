@@ -23,9 +23,9 @@ export default async function InvoicePreviewPage({
   if (!invoice) {
     return (
       <div>
-        <PageHeader title="Invoice preview unavailable" description={`Invoice ID: ${id}`} />
+        <PageHeader title="Pré-visualização da fatura indisponível" description={`ID da fatura: ${id}`} />
         <Card>
-          <EmptyState title="No invoice data" description="Verify the invoice ID or check your API connection." />
+          <EmptyState title="Sem dados da fatura" description="Verifique o ID da fatura ou a conexão com a API." />
         </Card>
       </div>
     );
@@ -38,21 +38,21 @@ export default async function InvoicePreviewPage({
   return (
     <div>
       <PageHeader
-        title={`Preview ${invoice.number}`}
-        description="Customer-facing invoice/receipt document preview."
+        title={`Pré-visualização ${invoice.number}`}
+        description="Pré-visualização do documento da fatura/recibo voltado ao cliente."
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href={`/invoices/${invoice.id}/document.html`} target="_blank">
-              <Button size="sm" variant="secondary">Open customer view</Button>
+              <Button size="sm" variant="secondary">Abrir visualização do cliente</Button>
             </Link>
             <Link href={`/invoices/${invoice.id}`}>
-              <Button size="sm" variant="secondary">Back to invoice</Button>
+              <Button size="sm" variant="secondary">Voltar à fatura</Button>
             </Link>
           </div>
         }
       />
       <DocumentPreviewWorkbench
-        documents={[{ id: "invoice", label: "Invoice", html }]}
+        documents={[{ id: "invoice", label: "Fatura", html }]}
         fileName={`${invoice.number}.html`}
       />
     </div>

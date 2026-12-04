@@ -183,17 +183,17 @@ test("dispatch board surfaces existing conflicts and blocks a new overlap", asyn
   await expect(page.getByTestId("dispatch-board")).toBeVisible();
   await expect(page.getByText("Conflitos de agenda")).toBeVisible();
   await expect(page.getByText("Conflito de horário")).toHaveCount(2);
-  await expect(page.getByText("2 conflicting visits")).toBeVisible();
+  await expect(page.getByText("2 visitas conflitantes")).toBeVisible();
 
   const conflictCard = page.getByText("Conflitos de agenda").locator("..");
   await expect(conflictCard).toContainText("1");
 
   await page.screenshot({ path: path.join(artifactDir, "dispatch-conflicts-desktop.png"), fullPage: true });
 
-  await page.getByLabel("Assign Dryer no heat").selectOption("tech-alex");
+  await page.getByLabel("Atribuir Dryer no heat").selectOption("tech-alex");
 
-  await expect(page.getByRole("alert").first()).toContainText("Cannot assign Dryer no heat to Alex Rivera");
-  await expect(page.getByLabel("Assign Dryer no heat")).toHaveValue("");
+  await expect(page.getByRole("alert").first()).toContainText("Não é possível atribuir Dryer no heat a Alex Rivera");
+  await expect(page.getByLabel("Atribuir Dryer no heat")).toHaveValue("");
   expect(patchBody).toBeUndefined();
 
   await page.screenshot({ path: path.join(artifactDir, "dispatch-blocked-assignment-desktop.png"), fullPage: true });
@@ -211,7 +211,7 @@ test("a non-conflicting assignment succeeds and updates the lane", async ({ page
   const jamieLane = page.getByTestId("dispatch-lane-tech-jamie");
 
   await expect(unassignedLane.getByText("Dryer no heat")).toBeVisible();
-  await page.getByLabel("Assign Dryer no heat").selectOption("tech-jamie");
+  await page.getByLabel("Atribuir Dryer no heat").selectOption("tech-jamie");
   await expect(unassignedLane.getByText("Dryer no heat")).toHaveCount(0);
   await expect(jamieLane.getByText("Dryer no heat")).toBeVisible();
   expect(patchBody).toEqual({ technicianId: "tech-jamie" });
@@ -223,13 +223,13 @@ test("native assignment control supports keyboard use and announces the saved la
   await mockOperationsApi(page);
   await page.goto("/dispatch");
 
-  const assignment = page.getByLabel("Assign Dryer no heat");
+  const assignment = page.getByLabel("Atribuir Dryer no heat");
   await assignment.focus();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
 
   await expect(assignment).toHaveValue("tech-jamie");
-  await expect(page.getByTestId("dispatch-live-status")).toHaveText("Dryer no heat assigned to Jamie Chen.");
+  await expect(page.getByTestId("dispatch-live-status")).toHaveText("Dryer no heat atribuído a Jamie Chen.");
   expect(runtimeErrors).toEqual([]);
 });
 

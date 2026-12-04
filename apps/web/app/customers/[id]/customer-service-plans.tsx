@@ -43,7 +43,7 @@ export function CustomerServicePlans({ customerId }: { customerId: string }) {
       setVisits(visitRows);
       if (!selectedPlanId && planRows[0]) setSelectedPlanId(planRows[0].id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load service plans");
+      setError(err instanceof Error ? err.message : "Não foi possível carregar os planos de serviço");
     } finally {
       setLoading(false);
     }
@@ -95,22 +95,22 @@ export function CustomerServicePlans({ customerId }: { customerId: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Service Plans</CardTitle>
+        <CardTitle>Planos de serviço</CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
-          <p className="text-sm text-fg-muted py-6 text-center">Loading service plans...</p>
+          <p className="text-sm text-fg-muted py-6 text-center">Carregando planos de serviço…</p>
         ) : error ? (
           <div className="rounded-lg border border-red/30 bg-red/5 p-3">
-            <p className="text-sm text-red font-medium">Service plans unavailable</p>
+            <p className="text-sm text-red font-medium">Planos de serviço indisponíveis</p>
             <p className="mt-1 text-xs text-fg-muted">{error}</p>
           </div>
         ) : (
           <div className="grid gap-4">
             {enrollments.length === 0 ? (
               <div className="rounded-xl border border-border bg-surface-200 p-4">
-                <p className="text-sm font-medium text-fg">No active membership on this customer.</p>
-                <p className="mt-1 text-xs text-fg-muted">Enroll them in a service plan to track included visits, renewal timing, and priority benefits.</p>
+                <p className="text-sm font-medium text-fg">Nenhuma assinatura ativa para este cliente.</p>
+                <p className="mt-1 text-xs text-fg-muted">Inscreva-o em um plano de serviço para acompanhar visitas incluídas, prazos de renovação e benefícios prioritários.</p>
               </div>
             ) : (
               <div className="grid gap-3">
@@ -122,16 +122,16 @@ export function CustomerServicePlans({ customerId }: { customerId: string }) {
                     <div key={enrollment.id} className="rounded-xl border border-border bg-surface-200 p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="text-sm font-semibold text-fg">{plan?.name ?? "Service plan"}</p>
+                          <p className="text-sm font-semibold text-fg">{plan?.name ?? "Plano de serviço"}</p>
                           <p className="mt-1 text-xs text-fg-muted">
-                            {plan ? `${formatMoney(plan.priceCents)} · ${plan.termMonths} month term` : "Plan details unavailable"}
+                            {plan ? `${formatMoney(plan.priceCents)} · ${plan.termMonths} ${plan.termMonths === 1 ? "mês" : "meses"}` : "Detalhes do plano indisponíveis"}
                           </p>
                         </div>
                         <span className="rounded-full bg-green/10 px-2.5 py-1 text-xs font-semibold text-green capitalize">{enrollment.status}</span>
                       </div>
                       <div className="mt-4">
                         <div className="mb-1 flex justify-between text-xs text-fg-muted">
-                          <span>Included visits</span>
+                          <span>Visitas incluídas</span>
                           <span>{enrollment.visitsCompleted} / {enrollment.visitsIncluded}</span>
                         </div>
                         <div className="h-2 overflow-hidden rounded-full bg-surface-400">
@@ -139,9 +139,9 @@ export function CustomerServicePlans({ customerId }: { customerId: string }) {
                         </div>
                       </div>
                       <div className="mt-3 grid gap-2 text-xs text-fg-muted sm:grid-cols-2">
-                        <div>Renews: {enrollment.renewsAt ? new Date(enrollment.renewsAt).toLocaleDateString() : "—"}</div>
-                        <div>Reminder: {enrollment.renewalReminderAt ? new Date(enrollment.renewalReminderAt).toLocaleDateString() : "—"}</div>
-                        <div className="sm:col-span-2">Visits tracked: {rows.length}</div>
+                        <div>Renova em: {enrollment.renewsAt ? new Date(enrollment.renewsAt).toLocaleDateString() : "—"}</div>
+                        <div>Lembrete: {enrollment.renewalReminderAt ? new Date(enrollment.renewalReminderAt).toLocaleDateString() : "—"}</div>
+                        <div className="sm:col-span-2">Visitas registradas: {rows.length}</div>
                       </div>
                     </div>
                   );
@@ -156,13 +156,13 @@ export function CustomerServicePlans({ customerId }: { customerId: string }) {
                 className="h-10 flex-1 rounded-lg border border-border bg-surface-200 px-3 text-sm text-fg"
               >
                 {plans.length === 0 ? (
-                  <option value="">Create a plan first</option>
+                  <option value="">Crie um plano primeiro</option>
                 ) : (
                   plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)
                 )}
               </select>
               <Button size="sm" disabled={!selectedPlanId || enrolling} onClick={enroll}>
-                {enrolling ? "Enrolling..." : "Enroll customer"}
+                {enrolling ? "Inscrevendo…" : "Inscrever cliente"}
               </Button>
             </div>
           </div>

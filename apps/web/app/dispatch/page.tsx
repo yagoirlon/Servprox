@@ -44,8 +44,16 @@ function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
+const STATUS_LABELS: Record<JobDTO["status"], string> = {
+  lead: "Novo pedido",
+  scheduled: "Agendado",
+  in_progress: "Em andamento",
+  completed: "Concluído",
+  canceled: "Cancelado",
+};
+
 function statusLabel(status: JobDTO["status"]) {
-  return status.replaceAll("_", " ");
+  return STATUS_LABELS[status] ?? status.replaceAll("_", " ");
 }
 
 function statusClasses(status: JobDTO["status"]) {
@@ -73,7 +81,7 @@ function DispatchCard({
   onAssign: (appointment: DispatchAppointment, technicianId: string | null) => void;
   onDragStart: (event: DragEvent<HTMLElement>, appointmentId: string) => void;
 }) {
-  const title = job?.title ?? `Job ${appointment.jobId.slice(0, 8)}`;
+  const title = job?.title ?? `Serviço ${appointment.jobId.slice(0, 8)}`;
   const status = job?.status ?? "scheduled";
   const hasConflict = conflictTitles.length > 0;
 
@@ -110,18 +118,18 @@ function DispatchCard({
         <div className="mt-3 rounded-lg border border-red/30 bg-red/10 px-2.5 py-2" role="alert">
           <p className="text-[10px] font-black uppercase tracking-wide text-red">Conflito de horário</p>
           <p className="mt-1 text-[11px] text-fg-muted">
-            Overlaps {conflictTitles.join(", ")}
+            Sobrepõe {conflictTitles.join(", ")}
           </p>
         </div>
       ) : null}
 
       <div className="mt-3 border-t border-border pt-3">
         <label className="block text-[10px] font-bold uppercase tracking-wide text-fg-dim" htmlFor={`assign-${appointment.id}`}>
-          Assigned technician
+          Técnico responsável
         </label>
         <select
           id={`assign-${appointment.id}`}
-          aria-label={`Assign ${title}`}
+          aria-label={`Atribuir ${title}`}
           value={appointment.technicianId ?? ""}
           disabled={saving}
           onChange={(event) => onAssign(appointment, event.target.value || null)}
@@ -187,7 +195,7 @@ function DispatchLane({
           <p className="mt-0.5 text-[11px] text-fg-dim">{column.subtitle}</p>
           {conflictCount > 0 ? (
             <p className="mt-1 text-[11px] font-semibold text-red">
-              {conflictCount} conflicting {conflictCount === 1 ? "visit" : "visits"}
+              {conflictCount} {conflictCount === 1 ? "visita conflitante" : "visitas conflitantes"}
             </p>
           ) : null}
         </div>
@@ -207,8 +215,8 @@ function DispatchLane({
             const conflictingIds = [...(conflictMap.get(appointment.id) ?? [])];
             const conflictTitles = conflictingIds.map((appointmentId) => {
               const conflictingAppointment = column.appointments.find((item) => item.id === appointmentId);
-              if (!conflictingAppointment) return `another visit`;
-              return jobsById.get(conflictingAppointment.jobId)?.title ?? `job ${conflictingAppointment.jobId.slice(0, 8)}`;
+              if (!conflictingAppointment) return `outra visita`;
+              return jobsById.get(conflictingAppointment.jobId)?.title ?? `serviço ${conflictingAppointment.jobId.slice(0, 8)}`;
             });
 
             return (
@@ -335,7 +343,7 @@ export default function DispatchPage() {
         const job = jobsById.get(item.jobId);
         return `${job?.title ?? "outra visita"} (${formatTime(item.startsAt)}–${formatTime(item.endsAt)})`;
       });
-      const message = `Cannot assign ${jobsById.get(appointment.jobId)?.title ?? "esta visita"} to ${technician?.name ?? "esse técnico"} because it overlaps ${conflictLabels.join(", ")}.`;
+      const message = `Não é possível atribuir ${jobsById.get(appointment.jobId)?.title ?? "esta visita"} a ${technician?.name ?? "esse técnico"} porque há sobreposição com ${conflictLabels.join(", ")}.`;
       setError(message);
       setAnnouncement(message);
       return;
@@ -344,7 +352,7 @@ export default function DispatchPage() {
     const previous = appointment.technicianId;
     const title = jobsById.get(appointment.jobId)?.title ?? "Visita";
     setError(null);
-    setAnnouncement(`Assigning ${title}.`);
+    setAnnouncement(`Atribuindo ${title}.`);
     setSavingIds((current) => new Set(current).add(appointment.id));
     setAppointments((current) =>
       current.map((item) => (item.id === appointment.id ? { ...item, technicianId } : item)),
@@ -353,14 +361,14 @@ export default function DispatchPage() {
     try {
       const saved = await dispatchApi.assignAppointment(appointment.id, technicianId);
       setAppointments((current) => current.map((item) => (item.id === saved.id ? saved : item)));
-      setAnnouncement(`${title} assigned to ${technician?.name ?? "Sem responsável"}.`);
+      setAnnouncement(`${title} atribuído a ${technician?.name ?? "Sem responsável"}.`);
     } catch (caught) {
       setAppointments((current) =>
         current.map((item) => (item.id === appointment.id ? { ...item, technicianId: previous } : item)),
       );
       const message = caught instanceof Error ? caught.message : String(caught);
       setError(message);
-      setAnnouncement(`${title} was not reassigned. ${message}`);
+      setAnnouncement(`${title} não foi reatribuído. ${message}`);
     } finally {
       setSavingIds((current) => {
         const next = new Set(current);

@@ -15,6 +15,7 @@ import {
 } from "@ofp/db";
 import { mergeBusinessSettings, type PricingSnapshot } from "@ofp/shared";
 import { defaultEstimateExpiresAt, depositAmountFor, depositSummary, estimateNumber } from "../estimates.js";
+import { formatMoney } from "../totals.js";
 import { defaultInvoiceDueAt, invoiceNumber } from "../invoicing.js";
 import { buildPricingSnapshot } from "../pricing.js";
 import { resolveOrgId } from "./org.js";
@@ -406,7 +407,7 @@ export async function estimateRoutes(app: FastifyInstance) {
       safeEmitActivity(
         orgId,
         "estimate.deposit_created",
-        `Created ${(result.deposit.deposit / 100).toFixed(2)} deposit invoice for ${result.estimate.number}`,
+        `Created ${formatMoney(result.deposit.deposit)} deposit invoice for ${result.estimate.number}`,
         { jobId: result.estimate.jobId },
       );
     }
@@ -507,7 +508,7 @@ export async function estimateRoutes(app: FastifyInstance) {
       safeEmitActivity(
         orgId,
         "estimate.deposit_created",
-        `Created ${(result.deposit.deposit / 100).toFixed(2)} deposit invoice for ${result.estimate.number}`,
+        `Created ${formatMoney(result.deposit.deposit)} deposit invoice for ${result.estimate.number}`,
         { jobId: result.estimate.jobId },
       );
     }

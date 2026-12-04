@@ -126,7 +126,7 @@ export default function PublicServicesPage() {
           {feedback && <p role="alert" className="text-sm text-red-700">{feedback}</p>}
           <button disabled={sending||!consent} className="w-full rounded-lg bg-teal-700 p-3 font-bold text-white disabled:opacity-50">{sending?"Enviando...":"Enviar solicitação"}</button>
         </form></section></div>}
-      <footer className="border-t border-slate-200 px-5 py-6 text-center text-xs text-slate-600">ServProx · Versão de testes · Base OpenFieldPro · <a className="underline" href="https://github.com/yagoirlon/Servprox">Código-fonte (AGPL-3.0)</a></footer>
+      <footer className="border-t border-slate-200 px-5 py-6 text-center text-xs text-slate-600">ServProx · Versão de testes · Base Servprox · <a className="underline" href="https://github.com/yagoirlon/Servprox">Código-fonte (AGPL-3.0)</a></footer>
     </main>
   );
 }

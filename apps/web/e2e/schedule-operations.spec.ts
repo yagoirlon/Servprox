@@ -60,13 +60,13 @@ test("schedule keeps view, date, and search in the URL with accessible controls"
   const today = dateKey();
   await page.goto(`/schedule?view=day&date=${today}&q=Washer`);
 
-  await expect(page.getByRole("tab", { name: "Day" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Dia" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("searchbox", { name: "Buscar na agenda" })).toHaveValue("Washer");
   await expect(page.getByText("Washer not draining")).toBeVisible();
 
-  await page.getByRole("tab", { name: "Week" }).click();
+  await page.getByRole("tab", { name: "Semana" }).click();
   await expect(page).toHaveURL(new RegExp(`view=week.*date=${today}.*q=Washer`));
-  await expect(page.getByRole("tab", { name: "Week" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Semana" })).toHaveAttribute("aria-selected", "true");
 });
 
 test("schedule distinguishes an appointment outage from missing job details and retries", async ({ page }) => {
@@ -74,7 +74,7 @@ test("schedule distinguishes an appointment outage from missing job details and 
   await page.goto("/schedule");
 
   await expect(page.getByText("Não foi possível carregar a agenda. Verifique a conexão e tente novamente.", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Retry schedule" }).click();
+  await page.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(page.getByText("Washer not draining")).toBeVisible();
 
   const partialPage = await page.context().newPage();

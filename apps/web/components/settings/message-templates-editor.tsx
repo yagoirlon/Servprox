@@ -28,29 +28,29 @@ const KINDS: Array<{
 }> = [
   {
     kind: "invoice",
-    title: "Invoice email",
-    description: "Sent when you email an invoice to a customer.",
+    title: "E-mail de fatura",
+    description: "Enviado quando você envia uma fatura por e-mail a um cliente.",
     subjectField: "invoiceEmailSubject",
     bodyField: "invoiceEmailBody",
   },
   {
     kind: "estimate",
-    title: "Estimate email",
-    description: "Sent when you email an estimate to a customer.",
+    title: "E-mail de orçamento",
+    description: "Enviado quando você envia um orçamento por e-mail a um cliente.",
     subjectField: "estimateEmailSubject",
     bodyField: "estimateEmailBody",
   },
   {
     kind: "portal_link",
-    title: "Portal link email",
-    description: "Sent when you email a customer their secure portal link.",
+    title: "E-mail com link do portal",
+    description: "Enviado quando você envia a um cliente o link seguro do portal.",
     subjectField: "portalLinkSubject",
     bodyField: "portalLinkBody",
   },
   {
     kind: "review_request",
-    title: "Review request message",
-    description: "Sent when you ask a customer to leave a review.",
+    title: "Mensagem de solicitação de avaliação",
+    description: "Enviada quando você pede a um cliente que deixe uma avaliação.",
     bodyField: "reviewRequestBody",
   },
 ];
@@ -102,16 +102,16 @@ function TemplateCard({
       <CardContent className="grid gap-4">
         {subjectField ? (
           <label className="grid gap-1.5 text-sm text-fg-muted">
-            Subject
+            Assunto
             <Input
               value={subject}
               onChange={(event) => onMessagesChange({ ...messages, [subjectField!]: event.target.value })}
-              placeholder={`e.g. ${available[0]} placeholder`}
+              placeholder={`ex.: ${available[0]}`}
             />
           </label>
         ) : null}
         <label className="grid gap-1.5 text-sm text-fg-muted">
-          Message
+          Mensagem
           <textarea
             value={body}
             onChange={(event) => onMessagesChange({ ...messages, [bodyField]: event.target.value })}
@@ -122,24 +122,24 @@ function TemplateCard({
 
         {unknown.length > 0 ? (
           <div className="rounded-lg border border-red/30 bg-red/5 p-3 text-sm text-red">
-            Unknown variable{unknown.length > 1 ? "s" : ""}: {unknown.join(", ")}. Check the list below.
+            {unknown.length > 1 ? "Variáveis desconhecidas" : "Variável desconhecida"}: {unknown.join(", ")}. Confira a lista abaixo.
           </div>
         ) : null}
         {unknown.length === 0 && missingRequired.length > 0 ? (
           <div className="rounded-lg border border-yellow/40 bg-yellow/10 p-3 text-sm text-fg">
-            Warning: this template never references {missingRequired.join(", ")} — the customer email may not include it.
+            Aviso: este modelo nunca menciona {missingRequired.join(", ")} — o e-mail ao cliente pode não incluí-lo.
           </div>
         ) : null}
 
         <div>
-          <p className="mb-1.5 text-xs font-medium text-fg-muted">Available variables</p>
+          <p className="mb-1.5 text-xs font-medium text-fg-muted">Variáveis disponíveis</p>
           <div className="flex flex-wrap gap-1.5">
             {available.map((name) => (
               <button
                 key={name}
                 type="button"
                 onClick={() => appendVariable(name)}
-                title={`Insert {{${name}}} at the end of the message`}
+                title={`Inserir {{${name}}} no fim da mensagem`}
                 className="rounded-full border border-border bg-surface-100 px-2 py-0.5 font-mono text-xs text-accent hover:border-accent/60 hover:bg-accent/10"
               >
                 {`{{${name}}}`}
@@ -149,7 +149,7 @@ function TemplateCard({
         </div>
 
         <div>
-          <p className="mb-1.5 text-xs font-medium text-fg-muted">Live preview</p>
+          <p className="mb-1.5 text-xs font-medium text-fg-muted">Pré-visualização</p>
           <div className="rounded-lg border border-border bg-surface-100 p-3">
             <p className="text-sm font-semibold text-fg">{renderMessageTemplate(subject, sample)}</p>
             <pre className="mt-2 whitespace-pre-wrap text-sm text-fg">{renderMessageTemplate(body, sample)}</pre>
@@ -169,8 +169,8 @@ export function MessageTemplatesEditor({ settings, updateSettings, companyName }
   return (
     <div className="grid gap-4">
       <p className="text-sm text-fg-muted">
-        Emails are plain text. Wrap a variable name in double braces — <code>{"{{variable}}"}</code> — to insert live
-        values. Unknown variables block saving; variables a template should use are highlighted when missing.
+        Os e-mails são texto simples. Coloque o nome de uma variável entre chaves duplas — <code>{"{{variable}}"}</code> — para inserir valores
+        dinâmicos. Variáveis desconhecidas impedem o salvamento; as variáveis que o modelo deve usar são destacadas quando estão faltando.
       </p>
       {KINDS.map((card) => (
         <TemplateCard

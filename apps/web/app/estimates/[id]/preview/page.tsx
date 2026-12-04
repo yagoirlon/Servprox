@@ -23,9 +23,9 @@ export default async function EstimatePreviewPage({
   if (!estimate) {
     return (
       <div>
-        <PageHeader title="Estimate preview unavailable" description={`Estimate ID: ${id}`} />
+        <PageHeader title="Pré-visualização do orçamento indisponível" description={`ID do orçamento: ${id}`} />
         <Card>
-          <EmptyState title="No estimate data" description="Verify the estimate ID or check your API connection." />
+          <EmptyState title="Sem dados do orçamento" description="Verifique o ID do orçamento ou a conexão com a API." />
         </Card>
       </div>
     );
@@ -50,23 +50,23 @@ export default async function EstimatePreviewPage({
   return (
     <div>
       <PageHeader
-        title={`Preview ${estimateNumber}`}
-        description="Customer-facing estimate document preview."
+        title={`Pré-visualização ${estimateNumber}`}
+        description="Pré-visualização do documento do orçamento voltado ao cliente."
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href={`/estimates/${estimate.id}/document.html`} target="_blank">
-              <Button size="sm" variant="secondary">Open customer view</Button>
+              <Button size="sm" variant="secondary">Abrir visualização do cliente</Button>
             </Link>
             {job && (
               <Link href={`/jobs/${job.id}`}>
-                <Button size="sm" variant="secondary">Back to job</Button>
+                <Button size="sm" variant="secondary">Voltar ao serviço</Button>
               </Link>
             )}
           </div>
         }
       />
       <DocumentPreviewWorkbench
-        documents={[{ id: "estimate", label: "Estimate", html, variants }]}
+        documents={[{ id: "estimate", label: "Orçamento", html, variants }]}
         fileName={`${estimateNumber}.html`}
       />
     </div>

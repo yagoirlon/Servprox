@@ -1,5 +1,6 @@
 // Pure invoice/payment state logic — testable without a DB or Stripe.
 import type { InvoiceStatus } from "@ofp/shared";
+import { formatMoney } from "./totals.js";
 
 export interface PaymentApplication {
   paidSoFar: number; // cents, after applying this payment
@@ -76,7 +77,7 @@ export function applyPaymentWithRules(
   }
   const remaining = Math.max(0, total - priorPaid);
   if (amount > remaining) {
-    throw new Error(`payment of $${(amount / 100).toFixed(2)} exceeds the remaining balance of $${(remaining / 100).toFixed(2)}`);
+    throw new Error(`payment of ${formatMoney(amount)} exceeds the remaining balance of ${formatMoney(remaining)}`);
   }
   if (!rules.allowPartial && amount < remaining) {
     throw new Error("partial payments are not allowed for this organization");

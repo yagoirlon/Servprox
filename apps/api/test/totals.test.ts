@@ -26,9 +26,9 @@ test("sumLines adds every line", () => {
   );
 });
 
-test("formatMoney renders cents as dollars", () => {
-  assert.equal(formatMoney(18900), "$189.00");
-  assert.equal(formatMoney(0), "$0.00");
+test("formatMoney renders cents as reais", () => {
+  assert.equal(formatMoney(18900), "R$\u00A0189,00");
+  assert.equal(formatMoney(0), "R$\u00A00,00");
 });
 
 test("sumCosts computes per-line costs and tolerates missing unitCost", () => {

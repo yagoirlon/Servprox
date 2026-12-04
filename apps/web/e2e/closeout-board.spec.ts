@@ -103,19 +103,19 @@ test("desktop closeout moves completed work into invoicing", async ({ page }) =>
   await expect(page.getByText("Aguardando início").first()).toBeVisible();
   await expect(page.getByText("Precisa de preço").first()).toBeVisible();
   await expect(page.getByText("Dishwasher leaking")).toBeVisible();
-  await expect(page.getByText("$0.00")).toBeVisible();
+  await expect(page.getByText(/R\$\s0,00/)).toBeVisible();
   await expect(page.getByRole("link", { name: /Encerramento de serviços/ })).toHaveAttribute("aria-current", "page");
 
   await page.screenshot({ path: path.join(artifactDir, "closeout-board-desktop.png"), fullPage: true });
 
-  await page.getByRole("button", { name: "Complete Dryer no heat" }).click();
+  await page.getByRole("button", { name: "Concluir Dryer no heat" }).click();
   await expect.poll(() => capture.patches).toContainEqual({ id: "job-progress", body: { status: "completed" } });
-  await expect(page.getByRole("button", { name: "Create invoice for Dryer no heat" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Criar fatura para Dryer no heat" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Create invoice for Dryer no heat" }).click();
+  await page.getByRole("button", { name: "Criar fatura para Dryer no heat" }).click();
   await expect.poll(() => capture.invoices).toContainEqual({ jobId: "job-progress" });
   await expect(page.getByText("INV-1002")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create invoice for Dryer no heat" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Criar fatura para Dryer no heat" })).toHaveCount(0);
 
   await page.screenshot({ path: path.join(artifactDir, "closeout-invoiced-desktop.png"), fullPage: true });
   expect(runtimeErrors).toEqual([]);

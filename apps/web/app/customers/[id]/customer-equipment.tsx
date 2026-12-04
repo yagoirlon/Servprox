@@ -27,12 +27,12 @@ interface EquipmentForm {
 const EQUIPMENT_TYPES = ["furnace", "ac_unit", "water_heater", "heat_pump", "boiler", "other"];
 
 const TYPE_LABELS: Record<string, string> = {
-  furnace: "Furnace",
-  ac_unit: "AC Unit",
-  water_heater: "Water Heater",
-  heat_pump: "Heat Pump",
-  boiler: "Boiler",
-  other: "Other",
+  furnace: "Fornalha",
+  ac_unit: "Ar-condicionado",
+  water_heater: "Aquecedor de água",
+  heat_pump: "Bomba de calor",
+  boiler: "Caldeira",
+  other: "Outro",
 };
 
 const initForm: EquipmentForm = {
@@ -61,7 +61,7 @@ export function CustomerEquipment({ customerId }: { customerId: string }) {
       const list = await api.equipment({ customerId });
       setEquipment(list);
     } catch {
-      setError("Failed to load equipment");
+      setError("Falha ao carregar equipamentos");
     }
     setLoading(false);
   }, [customerId]);
@@ -86,7 +86,7 @@ export function CustomerEquipment({ customerId }: { customerId: string }) {
       setForm(initForm);
       await load();
     } catch {
-      setError("Failed to add equipment");
+      setError("Falha ao adicionar equipamento");
     }
     setSubmitting(false);
   };
@@ -102,8 +102,8 @@ export function CustomerEquipment({ customerId }: { customerId: string }) {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between">
-        <CardTitle>Equipment</CardTitle>
-        <Button size="sm" onClick={() => setAddOpen(true)}>Add Equipment</Button>
+        <CardTitle>Equipamentos</CardTitle>
+        <Button size="sm" onClick={() => setAddOpen(true)}>Adicionar equipamento</Button>
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -116,7 +116,7 @@ export function CustomerEquipment({ customerId }: { customerId: string }) {
           <p className="text-sm text-red py-4">{error}</p>
         ) : equipment.length === 0 ? (
           <p className="text-sm text-fg-muted py-6 text-center">
-            No equipment tracked for this customer.
+            Nenhum equipamento registrado para este cliente.
           </p>
         ) : (
           <div className="flex flex-col gap-2">
@@ -139,12 +139,12 @@ export function CustomerEquipment({ customerId }: { customerId: string }) {
                     )}
                     {e.installDate && (
                       <span className="text-xs text-fg-dim">
-                        Installed: {new Date(e.installDate).toLocaleDateString()}
+                        Instalado em: {new Date(e.installDate).toLocaleDateString()}
                       </span>
                     )}
                     {e.warrantyExpiry && (
                       <span className="text-xs text-fg-dim">
-                        Warranty: {new Date(e.warrantyExpiry).toLocaleDateString()}
+                        Garantia até: {new Date(e.warrantyExpiry).toLocaleDateString()}
                       </span>
                     )}
                   </div>
@@ -155,13 +155,13 @@ export function CustomerEquipment({ customerId }: { customerId: string }) {
                       onClick={() => handleDelete(e.id)}
                       className="text-xs text-red hover:text-red/80 transition-colors cursor-pointer bg-transparent border-none"
                     >
-                      Confirm
+                      Confirmar
                     </button>
                     <button
                       onClick={() => setDeleting(null)}
                       className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer bg-transparent border-none"
                     >
-                      Cancel
+                      Cancelar
                     </button>
                   </div>
                 ) : (
@@ -169,7 +169,7 @@ export function CustomerEquipment({ customerId }: { customerId: string }) {
                     onClick={() => setDeleting(e.id)}
                     className="text-xs text-fg-muted hover:text-red transition-colors cursor-pointer bg-transparent border-none shrink-0"
                   >
-                    Delete
+                    Excluir
                   </button>
                 )}
               </div>
@@ -182,10 +182,10 @@ export function CustomerEquipment({ customerId }: { customerId: string }) {
       {addOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => { if (!submitting) { setAddOpen(false); setForm(initForm); } }}>
           <div className="bg-surface-200 rounded-xl border border-border w-full max-w-lg mx-4 p-6" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-fg mb-4">Add Equipment</h3>
+            <h3 className="text-lg font-semibold text-fg mb-4">Adicionar equipamento</h3>
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-fg-muted mb-1.5">Type *</label>
+                <label className="block text-xs font-semibold text-fg-muted mb-1.5">Tipo *</label>
                 <select
                   value={form.type}
                   onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
@@ -198,32 +198,32 @@ export function CustomerEquipment({ customerId }: { customerId: string }) {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-fg-muted mb-1.5">Make</label>
+                  <label className="block text-xs font-semibold text-fg-muted mb-1.5">Marca</label>
                   <Input placeholder="Carrier" value={form.make} onChange={(e) => setForm((f) => ({ ...f, make: e.target.value }))} />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-fg-muted mb-1.5">Model</label>
+                  <label className="block text-xs font-semibold text-fg-muted mb-1.5">Modelo</label>
                   <Input placeholder="GSX14" value={form.model} onChange={(e) => setForm((f) => ({ ...f, model: e.target.value }))} />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-fg-muted mb-1.5">Serial Number</label>
+                <label className="block text-xs font-semibold text-fg-muted mb-1.5">Número de série</label>
                 <Input placeholder="SN-12345" value={form.serialNumber} onChange={(e) => setForm((f) => ({ ...f, serialNumber: e.target.value }))} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-fg-muted mb-1.5">Install Date</label>
+                  <label className="block text-xs font-semibold text-fg-muted mb-1.5">Data de instalação</label>
                   <Input type="date" value={form.installDate} onChange={(e) => setForm((f) => ({ ...f, installDate: e.target.value }))} />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-fg-muted mb-1.5">Warranty Expiry</label>
+                  <label className="block text-xs font-semibold text-fg-muted mb-1.5">Validade da garantia</label>
                   <Input type="date" value={form.warrantyExpiry} onChange={(e) => setForm((f) => ({ ...f, warrantyExpiry: e.target.value }))} />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-fg-muted mb-1.5">Notes</label>
+                <label className="block text-xs font-semibold text-fg-muted mb-1.5">Observações</label>
                 <textarea
-                  placeholder="Warranty info, maintenance notes..."
+                  placeholder="Informações de garantia, notas de manutenção…"
                   value={form.notes}
                   onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                   rows={2}
@@ -232,9 +232,9 @@ export function CustomerEquipment({ customerId }: { customerId: string }) {
               </div>
               {error && <p className="text-xs text-red">{error}</p>}
               <div className="flex justify-end gap-2 pt-2">
-                <Button variant="ghost" onClick={() => { setAddOpen(false); setForm(initForm); }} disabled={submitting}>Cancel</Button>
+                <Button variant="ghost" onClick={() => { setAddOpen(false); setForm(initForm); }} disabled={submitting}>Cancelar</Button>
                 <Button onClick={handleAdd} disabled={submitting}>
-                  {submitting ? "Saving..." : "Save"}
+                  {submitting ? "Salvando…" : "Salvar"}
                 </Button>
               </div>
             </div>

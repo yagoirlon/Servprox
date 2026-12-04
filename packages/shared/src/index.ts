@@ -30,9 +30,11 @@ export type PortalLinkScope = (typeof PORTAL_LINK_SCOPES)[number];
 
 export type Money = number; // cents, integer
 
-/** Render integer cents as a dollar string. Canonical formatter for web/mobile. */
+const brlFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Render integer cents as a Brazilian real string. Canonical formatter for web/mobile. */
 export function formatMoney(cents: Money): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return brlFormatter.format(cents / 100);
 }
 
 export interface CustomerDTO {

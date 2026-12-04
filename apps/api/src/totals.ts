@@ -35,8 +35,10 @@ export function jobMargin(total: number, cost: number): number {
   return total - cost;
 }
 
+const brlFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
 export function formatMoney(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return brlFormatter.format(cents / 100);
 }
 
 // ── Discounts and taxes ────────────────────────────────────────────────────

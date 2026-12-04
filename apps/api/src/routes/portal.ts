@@ -204,7 +204,7 @@ export async function portalRoutes(app: FastifyInstance) {
       customerName: customer.name,
       portalLink: portalUrl,
       portalExpiresAt: link.expiresAt
-        ? new Date(link.expiresAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+        ? new Date(link.expiresAt).toLocaleDateString("pt-BR", { year: "numeric", month: "short", day: "numeric" })
         : null,
     };
     const subject = renderMessageTemplate(settings.messages.portalLinkSubject, variables);

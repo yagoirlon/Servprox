@@ -66,15 +66,15 @@ export interface FieldDocumentData {
 export function fieldDocumentTitle(kind: FieldDocumentKind): string {
   switch (kind) {
     case "estimate":
-      return "Estimate";
+      return "Orçamento";
     case "invoice":
-      return "Invoice";
+      return "Fatura";
     case "receipt":
-      return "Receipt";
+      return "Recibo";
     case "work_order":
-      return "Work Order";
+      return "Ordem de serviço";
     case "service_plan":
-      return "Service Plan";
+      return "Plano de serviço";
   }
 }
 
@@ -98,8 +98,8 @@ export function fieldDocumentTotals(data: FieldDocumentData) {
 export function documentPricingRows(pricing: DocumentPricing | undefined): Array<{ label: string; value: number; strong?: boolean }> {
   if (!pricing) return [];
   const rows: Array<{ label: string; value: number; strong?: boolean }> = [];
-  if (pricing.discountCents > 0) rows.push({ label: pricing.discountLabel || "Discount", value: -pricing.discountCents });
-  if (pricing.taxCents > 0 || pricing.taxLabel) rows.push({ label: pricing.taxLabel || "Tax", value: pricing.taxCents });
+  if (pricing.discountCents > 0) rows.push({ label: pricing.discountLabel || "Desconto", value: -pricing.discountCents });
+  if (pricing.taxCents > 0 || pricing.taxLabel) rows.push({ label: pricing.taxLabel || "Imposto", value: pricing.taxCents });
   rows.push({ label: "Total", value: pricing.totalCents, strong: true });
   return rows;
 }
@@ -109,11 +109,11 @@ export function renderFieldDocumentHtml(data: FieldDocumentData): string {
   const totals = fieldDocumentTotals(data);
   const color = data.branding.brandColor ?? "#22C55E";
   const logo = data.branding.logoUrl
-    ? `<img class="logo" src="${escapeHtml(data.branding.logoUrl)}" alt="${escapeHtml(data.branding.companyName)} logo" />`
+    ? `<img class="logo" src="${escapeHtml(data.branding.logoUrl)}" alt="${escapeHtml(data.branding.companyName)} — logotipo" />`
     : `<div class="logo-mark">${escapeHtml(data.branding.companyName.slice(0, 2).toUpperCase())}</div>`;
   const attribution = data.branding.removeOpenFieldProAttribution
     ? ""
-    : `<p class="attribution">Powered by OpenFieldPro</p>`;
+    : `<p class="attribution">Desenvolvido com Servprox</p>`;
   const presentation = data.presentation ?? {};
   const showBusinessInfo = presentation.showBusinessInfo ?? true;
   const showLineItemPrices = presentation.showLineItemPrices ?? true;
@@ -125,8 +125,8 @@ export function renderFieldDocumentHtml(data: FieldDocumentData): string {
         <tr>
           <td>${escapeHtml(item.description)}</td>
           <td class="num">${item.quantity}</td>
-          <td class="num">${showLineItemPrices ? formatCents(item.unitPriceCents) : "Hidden"}</td>
-          <td class="num">${showLineItemPrices ? formatCents(item.quantity * item.unitPriceCents) : "Hidden"}</td>
+          <td class="num">${showLineItemPrices ? formatCents(item.unitPriceCents) : "Oculto"}</td>
+          <td class="num">${showLineItemPrices ? formatCents(item.quantity * item.unitPriceCents) : "Oculto"}</td>
         </tr>`,
     )
     .join("");
@@ -134,9 +134,9 @@ export function renderFieldDocumentHtml(data: FieldDocumentData): string {
     ? data.options.map((option) => {
       const optionTotal = option.pricing?.totalCents ?? option.lineItems.reduce((sum, item) => sum + item.quantity * item.unitPriceCents, 0);
       const optionRows = option.lineItems.map((item) => `
-        <tr><td>${escapeHtml(item.description)}</td><td class="num">${item.quantity}</td><td class="num">${showLineItemPrices ? formatCents(item.unitPriceCents) : "Hidden"}</td><td class="num">${showLineItemPrices ? formatCents(item.quantity * item.unitPriceCents) : "Hidden"}</td></tr>`).join("");
-      const selectedLabel = data.status === "approved" ? "Approved" : "Selected";
-      return `<section class="option${option.selected ? " selected" : ""}"><div class="option-heading"><h2>${escapeHtml(option.label)}</h2>${option.selected ? `<span>${selectedLabel}</span>` : ""}</div><table><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Total</th></tr></thead><tbody>${optionRows}</tbody></table><p class="option-total">Option total <strong>${formatCents(optionTotal)}</strong></p></section>`;
+        <tr><td>${escapeHtml(item.description)}</td><td class="num">${item.quantity}</td><td class="num">${showLineItemPrices ? formatCents(item.unitPriceCents) : "Oculto"}</td><td class="num">${showLineItemPrices ? formatCents(item.quantity * item.unitPriceCents) : "Oculto"}</td></tr>`).join("");
+      const selectedLabel = data.status === "approved" ? "Aprovado" : "Selecionado";
+      return `<section class="option${option.selected ? " selected" : ""}"><div class="option-heading"><h2>${escapeHtml(option.label)}</h2>${option.selected ? `<span>${selectedLabel}</span>` : ""}</div><table><thead><tr><th>Descrição</th><th class="num">Qtd.</th><th class="num">Unitário</th><th class="num">Total</th></tr></thead><tbody>${optionRows}</tbody></table><p class="option-total">Total da opção <strong>${formatCents(optionTotal)}</strong></p></section>`;
     }).join("")
     : null;
   const businessContact = [data.branding.publicPhone, data.branding.publicEmail, data.branding.publicAddress]
@@ -169,28 +169,30 @@ export function renderFieldDocumentHtml(data: FieldDocumentData): string {
       <div class="kind"><span class="pill">${escapeHtml(data.status ?? "draft")}</span><h1>${escapeHtml(title)}</h1><p class="muted number">#${escapeHtml(data.number)}</p></div>
     </section>
     <section class="grid">
-      <div class="box"><h2>Customer</h2><strong>${escapeHtml(data.customerName)}</strong><p class="muted">${escapeHtml([data.customerEmail, data.customerPhone].filter(Boolean).join(" · ") || "No contact details")}</p></div>
-      <div class="box"><h2>Job</h2><strong>${escapeHtml(data.jobTitle ?? title)}</strong><p class="muted">Issued ${escapeHtml(data.issuedAt ?? new Date().toLocaleDateString())}${data.dueAt ? ` · Due ${escapeHtml(data.dueAt)}` : ""}</p></div>
+      <div class="box"><h2>Cliente</h2><strong>${escapeHtml(data.customerName)}</strong><p class="muted">${escapeHtml([data.customerEmail, data.customerPhone].filter(Boolean).join(" · ") || "Sem dados de contato")}</p></div>
+      <div class="box"><h2>Serviço</h2><strong>${escapeHtml(data.jobTitle ?? title)}</strong><p class="muted">Emitido ${escapeHtml(data.issuedAt ?? new Date().toLocaleDateString("pt-BR"))}${data.dueAt ? ` · Vencimento ${escapeHtml(data.dueAt)}` : ""}</p></div>
     </section>
     ${optionSections ?? `<table>
-      <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Total</th></tr></thead>
+      <thead><tr><th>Descrição</th><th class="num">Qtd.</th><th class="num">Unitário</th><th class="num">Total</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`}
     ${optionSections ? "" : `<section class="totals">
       <div class="total-row"><span>Subtotal</span><strong>${formatCents(totals.subtotalCents)}</strong></div>
       ${documentPricingRows(data.pricing).map((row) => `<div class="total-row${row.strong ? " strong" : ""}"><span>${escapeHtml(row.label)}</span><strong>${formatCents(row.value)}</strong></div>`).join("\n      ")}
-      ${showPayments && !data.pricing ? `<div class="total-row"><span>Paid</span><strong>${formatCents(totals.paidCents)}</strong></div>` : ""}
-      ${showBalance ? `<div class="total-row strong"><span>Balance</span><strong>${formatCents(totals.balanceCents)}</strong></div>` : ""}
+      ${showPayments && !data.pricing ? `<div class="total-row"><span>Pago</span><strong>${formatCents(totals.paidCents)}</strong></div>` : ""}
+      ${showBalance ? `<div class="total-row strong"><span>Saldo</span><strong>${formatCents(totals.balanceCents)}</strong></div>` : ""}
     </section>`}
     ${data.notes ? `<section class="notes">${escapeHtml(data.notes)}</section>` : ""}
-    <footer class="footer"><span>${escapeHtml(data.branding.footerText ?? "Field service document")}</span>${attribution}</footer>
+    <footer class="footer"><span>${escapeHtml(data.branding.footerText ?? "Documento de serviço de campo")}</span>${attribution}</footer>
   </main>
 </body>
 </html>`;
 }
 
+const brlFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
 export function formatDocumentCents(cents: DocumentMoney): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return brlFormatter.format(cents / 100);
 }
 
 function formatCents(cents: DocumentMoney): string {
@@ -264,12 +266,12 @@ export interface DocumentOrgLike {
 }
 
 function documentIssuedDate(value?: string | Date | null) {
-  return value ? new Date(value).toLocaleDateString() : new Date().toLocaleDateString();
+  return value ? new Date(value).toLocaleDateString("pt-BR") : new Date().toLocaleDateString("pt-BR");
 }
 
-function documentBranding(org?: DocumentOrgLike | null, fallbackFooter = "Field service command center document"): FieldDocumentData["branding"] {
+function documentBranding(org?: DocumentOrgLike | null, fallbackFooter = "Documento de serviços de campo"): FieldDocumentData["branding"] {
   return {
-    companyName: org?.name ?? "OpenFieldPro Demo Co.",
+    companyName: org?.name ?? "Servprox Demo",
     logoUrl: org?.logoUrl ?? undefined,
     brandColor: org?.brandColor ?? "#22C55E",
     footerText: org?.documentFooter ?? fallbackFooter,
@@ -288,7 +290,7 @@ function documentLineItems(lineItems: DocumentLineItemLike[], fallbackTotalCents
       unitPriceCents: item.unitPrice,
     }));
   }
-  return [{ description: "Service work", quantity: 1, unitPriceCents: fallbackTotalCents }];
+  return [{ description: "Serviço", quantity: 1, unitPriceCents: fallbackTotalCents }];
 }
 
 function visibleDocumentLineItems(
@@ -296,7 +298,7 @@ function visibleDocumentLineItems(
   fallbackTotalCents: number,
   options: { showLineItems: boolean },
 ) {
-  if (!options.showLineItems) return [{ description: "Service work", quantity: 1, unitPriceCents: fallbackTotalCents }];
+  if (!options.showLineItems) return [{ description: "Serviço", quantity: 1, unitPriceCents: fallbackTotalCents }];
   return documentLineItems(lineItems, fallbackTotalCents);
 }
 
@@ -326,11 +328,11 @@ export function invoiceDocumentData({
     number: invoice.number,
     status: invoice.status,
     issuedAt: documentIssuedDate(invoice.createdAt),
-    dueAt: invoice.dueAt ? new Date(invoice.dueAt).toLocaleDateString() : null,
-    customerName: visibility?.showCustomerInfo === false ? "Customer" : customer?.name ?? "Customer",
+    dueAt: invoice.dueAt ? new Date(invoice.dueAt).toLocaleDateString("pt-BR") : null,
+    customerName: visibility?.showCustomerInfo === false ? "Cliente" : customer?.name ?? "Cliente",
     customerEmail: visibility?.showCustomerInfo === false ? null : customer?.email,
     customerPhone: visibility?.showCustomerInfo === false ? null : customer?.phone,
-    jobTitle: visibility?.showJobInfo === false ? "Service work" : job?.title ?? "Service work",
+    jobTitle: visibility?.showJobInfo === false ? "Serviço" : job?.title ?? "Serviço",
     notes: joinDocumentNotes([job?.description, settings?.invoice.defaultMessage, settings?.invoice.paymentInstructions]),
     lineItems: visibleDocumentLineItems(lineItems, invoice.total, {
       showLineItems: visibility?.showLineItems ?? true,
@@ -394,17 +396,17 @@ export function estimateDocumentData({
     number: estimate.number ?? `${settings?.numbering.estimatePrefix ?? "EST"}-${estimate.id.slice(0, 8).toUpperCase()}`,
     status: estimate.status ?? (estimate.accepted ? "approved" : "pending"),
     issuedAt: documentIssuedDate(estimate.createdAt),
-    dueAt: estimate.expiresAt ? new Date(estimate.expiresAt).toLocaleDateString() : null,
-    customerName: visibility?.showCustomerInfo === false ? "Customer" : customer?.name ?? "Customer",
+    dueAt: estimate.expiresAt ? new Date(estimate.expiresAt).toLocaleDateString("pt-BR") : null,
+    customerName: visibility?.showCustomerInfo === false ? "Cliente" : customer?.name ?? "Cliente",
     customerEmail: visibility?.showCustomerInfo === false ? null : customer?.email,
     customerPhone: visibility?.showCustomerInfo === false ? null : customer?.phone,
-    jobTitle: visibility?.showJobInfo === false ? "Service work" : job?.title ?? "Service work",
+    jobTitle: visibility?.showJobInfo === false ? "Serviço" : job?.title ?? "Serviço",
     notes: joinDocumentNotes([
       job?.description,
-      settings?.estimate.defaultMessage ?? "Estimate is valid pending final service conditions and customer approval.",
-      estimate.acceptedAt ? `Accepted ${new Date(estimate.acceptedAt).toLocaleDateString()}${estimate.acceptedByName ? ` by ${estimate.acceptedByName}` : ""}.` : null,
-      settings?.estimate.signatureRequired ? "Customer signature required for approval." : null,
-      settings?.estimate.depositMode !== "none" ? `Deposit required: ${settings?.estimate.depositValue}${settings?.estimate.depositMode === "percent" ? "%" : " cents"}` : null,
+      settings?.estimate.defaultMessage ?? "Orçamento válido sujeito às condições finais do serviço e à aprovação do cliente.",
+      estimate.acceptedAt ? `Aceito em ${new Date(estimate.acceptedAt).toLocaleDateString("pt-BR")}${estimate.acceptedByName ? ` por ${estimate.acceptedByName}` : ""}.` : null,
+      settings?.estimate.signatureRequired ? "Assinatura do cliente obrigatória para aprovação." : null,
+      settings?.estimate.depositMode !== "none" ? `Sinal necessário: ${settings?.estimate.depositValue}${settings?.estimate.depositMode === "percent" ? "%" : " centavos"}` : null,
     ]),
     lineItems: visibleDocumentLineItems(lineItems, estimate.total, {
       showLineItems: visibility?.showLineItems ?? true,
@@ -418,7 +420,7 @@ export function estimateDocumentData({
     })),
     pricing: documentPricing(estimate.pricing),
     paymentsCents: 0,
-    branding: documentBranding(org, "Estimate generated from OpenFieldPro"),
+    branding: documentBranding(org, "Orçamento gerado pelo Servprox"),
     presentation: {
       format: settings?.estimate.format,
       showBusinessInfo: visibility?.showBusinessInfo ?? true,

@@ -222,7 +222,7 @@ export default function NewDiagnosticPage() {
             <CardHeader><CardTitle>Limites de segurança</CardTitle></CardHeader>
             <CardContent>
               <p className="text-sm text-fg-muted">
-                A ServProx, com base no OpenFieldPro, destina-se a técnicos qualificados. A verificação deve definir o estado de alimentação,
+                O Servprox destina-se a técnicos qualificados. A verificação deve definir o estado de alimentação,
                 a condição de operação, o modo do instrumento de medição, os pontos exatos e as condições de interrupção.
               </p>
             </CardContent>

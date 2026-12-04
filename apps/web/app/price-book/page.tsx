@@ -18,6 +18,15 @@ interface Service {
 
 const CATEGORIES = ["HVAC", "Plumbing", "Electrical", "General", "Other"];
 
+// Rótulos de exibição em pt-BR; os valores acima são salvos no banco e não mudam.
+const CATEGORY_LABELS: Record<string, string> = {
+  HVAC: "Climatização",
+  Plumbing: "Hidráulica",
+  Electrical: "Elétrica",
+  General: "Geral",
+  Other: "Outro",
+};
+
 function uid() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
@@ -124,10 +133,12 @@ export default function PriceBookPage() {
     persist(services.filter((s) => s.id !== id));
   };
 
+  const usedCategories = CATEGORIES.filter((c) => services.some((s) => s.category === c)).length;
+
   if (!mounted) {
     return (
       <div>
-        <PageHeader title="Price Book" description="Loading..." />
+        <PageHeader title="Catálogo de preços" description="Carregando…" />
       </div>
     );
   }
@@ -135,11 +146,11 @@ export default function PriceBookPage() {
   return (
     <div>
       <PageHeader
-        title="Price Book"
-        description={`${services.length} service${services.length !== 1 ? "s" : ""} across ${CATEGORIES.filter((c) => services.some((s) => s.category === c)).length} categories`}
+        title="Catálogo de preços"
+        description={`${services.length} serviço${services.length !== 1 ? "s" : ""} em ${usedCategories} categoria${usedCategories !== 1 ? "s" : ""}`}
         actions={
           <Button onClick={openNew} size="sm">
-            ⊕ Add Service
+            ⊕ Adicionar serviço
           </Button>
         }
       />
@@ -148,7 +159,7 @@ export default function PriceBookPage() {
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <Input
           type="search"
-          placeholder="Search services..."
+          placeholder="Buscar serviços..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="max-w-xs flex-1"
@@ -158,10 +169,10 @@ export default function PriceBookPage() {
           onChange={(e) => setCategoryFilter(e.target.value)}
           className="h-10 rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 cursor-pointer"
         >
-          <option value="all">All categories</option>
+          <option value="all">Todas as categorias</option>
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>
-              {c}
+              {CATEGORY_LABELS[c] ?? c}
             </option>
           ))}
         </select>
@@ -172,17 +183,17 @@ export default function PriceBookPage() {
         <Card className="mb-4 border-accent/30">
           <CardContent className="p-4">
             <h4 className="text-sm font-semibold text-fg mb-3">
-              {editing ? "Edit Service" : "New Service"}
+              {editing ? "Editar serviço" : "Novo serviço"}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
               <Input
-                placeholder="Service name"
+                placeholder="Nome do serviço"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                 autoFocus
               />
               <Input
-                placeholder="Price ($)"
+                placeholder="Preço (R$)"
                 type="number"
                 step="0.01"
                 min="0"
@@ -192,7 +203,7 @@ export default function PriceBookPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
               <Input
-                placeholder="Description (optional)"
+                placeholder="Descrição (opcional)"
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               />
@@ -203,14 +214,14 @@ export default function PriceBookPage() {
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {CATEGORY_LABELS[c] ?? c}
                   </option>
                 ))}
               </select>
             </div>
             <div className="flex gap-2">
               <Button onClick={handleSave} disabled={!form.name.trim() || !form.price}>
-                {editing ? "Save Changes" : "Add Service"}
+                {editing ? "Salvar alterações" : "Adicionar serviço"}
               </Button>
               <Button
                 variant="secondary"
@@ -219,7 +230,7 @@ export default function PriceBookPage() {
                   setEditing(null);
                 }}
               >
-                Cancel
+                Cancelar
               </Button>
             </div>
           </CardContent>
@@ -230,19 +241,19 @@ export default function PriceBookPage() {
       {services.length === 0 ? (
         <Card>
           <EmptyState
-            title="No services yet"
-            description="Add your first service to build your price book."
+            title="Nenhum serviço ainda"
+            description="Adicione seu primeiro serviço para montar seu catálogo de preços."
           />
         </Card>
       ) : filtered.length === 0 ? (
         <Card>
           <div className="text-center py-10">
-            <p className="text-sm text-fg-muted">No services match your filters</p>
+            <p className="text-sm text-fg-muted">Nenhum serviço corresponde aos filtros</p>
             <button
               onClick={() => { setSearch(""); setCategoryFilter("all"); }}
               className="text-xs text-fg-link hover:text-fg mt-1 cursor-pointer bg-transparent border-none"
             >
-              Clear filters
+              Limpar filtros
             </button>
           </div>
         </Card>
@@ -264,20 +275,20 @@ export default function PriceBookPage() {
                 </div>
                 <div className="flex items-center justify-between mt-3 pt-2 border-t border-border">
                   <span className="text-[11px] px-2 py-0.5 rounded-full bg-surface-300 text-fg-muted">
-                    {s.category}
+                    {CATEGORY_LABELS[s.category] ?? s.category}
                   </span>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
                       onClick={() => openEdit(s)}
                       className="text-xs px-2 py-1 rounded bg-surface-300 text-fg-muted hover:text-fg hover:bg-surface-400 transition-colors cursor-pointer border-none"
                     >
-                      Edit
+                      Editar
                     </button>
                     <button
                       onClick={() => handleDelete(s.id)}
                       className="text-xs px-2 py-1 rounded bg-surface-300 text-red hover:bg-red/10 transition-colors cursor-pointer border-none"
                     >
-                      Delete
+                      Excluir
                     </button>
                   </div>
                 </div>

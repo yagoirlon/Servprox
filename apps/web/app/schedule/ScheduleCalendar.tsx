@@ -1322,7 +1322,7 @@ export default function ScheduleCalendar() {
                                       }}
                                     >
                                       <div className="sched-day-block-time">
-                                        {new Date(j.scheduledAt!).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                                        {new Date(j.scheduledAt!).toLocaleTimeString("pt-BR", { hour: "numeric", minute: "2-digit" })}
                                       </div>
                                       {chipBody(j)}
                                       {/* resize handle */}
@@ -1474,7 +1474,7 @@ export default function ScheduleCalendar() {
                           <div className="appt-time">{formatMoney(j.total)}</div>
                           {j.scheduledAt && (
                             <div className="appt-time">
-                              {new Date(j.scheduledAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                              {new Date(j.scheduledAt).toLocaleTimeString("pt-BR", { hour: "numeric", minute: "2-digit" })}
                             </div>
                           )}
                         </div>
@@ -1621,7 +1621,7 @@ export default function ScheduleCalendar() {
                     <div className="sched-detail-label">Time</div>
                     <div>
                       {detailJob.scheduledAt
-                        ? new Date(detailJob.scheduledAt).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+                        ? new Date(detailJob.scheduledAt).toLocaleString("pt-BR", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
                         : "Unscheduled"}
                     </div>
                   </div>

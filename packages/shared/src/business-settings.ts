@@ -150,7 +150,7 @@ export interface BusinessSettings {
 
 export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
   businessHours: {
-    timezone: "America/New_York",
+    timezone: "America/Sao_Paulo",
     workDays: ["mon", "tue", "wed", "thu", "fri"],
     startTime: "08:00",
     endTime: "17:00",

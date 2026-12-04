@@ -69,7 +69,7 @@ async function main() {
   await db.transaction(async (tx) => {
     const [org] = await tx
       .insert(orgs)
-      .values({ name: "Demo Appliance Service", timezone: "America/Denver" })
+      .values({ name: "Demo Appliance Service", timezone: "America/Sao_Paulo" })
       .returning();
 
     const [owner] = await tx

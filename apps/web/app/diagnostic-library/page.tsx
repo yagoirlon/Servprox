@@ -135,7 +135,7 @@ export default function DiagnosticLibraryPage() {
         limitations: "",
       });
       await loadWorkflows(created.id);
-      setMessage("Draft workflow created. Add field-ready steps and validated routes before publication.");
+      setMessage("Rascunho de fluxo criado. Adicione etapas prontas para campo e rotas validadas antes da publicação.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
     } finally {
@@ -207,7 +207,7 @@ export default function DiagnosticLibraryPage() {
         sourcePage: "",
         validationStatus: "unreviewed",
       }));
-      setMessage("Diagnostic step added. Validation remains explicit and independent of content entry.");
+      setMessage("Etapa de diagnóstico adicionada. A validação continua explícita e independente da entrada de conteúdo.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
     } finally {
@@ -246,7 +246,7 @@ export default function DiagnosticLibraryPage() {
         visualAuditStatus: "pending",
         validationNotes: "",
       }));
-      setMessage("Route evidence attached. Publication still requires continuity, zero islands/branches, and a passed visual audit.");
+      setMessage("Evidência de rota anexada. A publicação ainda exige continuidade, zero ilhas/ramificações e uma auditoria visual aprovada.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
     } finally {
@@ -261,7 +261,7 @@ export default function DiagnosticLibraryPage() {
     try {
       await diagnosticsApi.publishWorkflow(bundle.workflow.id);
       await loadWorkflows(bundle.workflow.id);
-      setMessage("Workflow published as validated field content.");
+      setMessage("Fluxo publicado como conteúdo de campo validado.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
     } finally {
@@ -272,9 +272,9 @@ export default function DiagnosticLibraryPage() {
   return (
     <div>
       <PageHeader
-        title="Diagnostic Library"
-        description="Create, review, trace, and publish appliance workflows without bypassing the validation gate."
-        actions={bundle ? <Button onClick={publish} disabled={saving}>Publish validated workflow</Button> : undefined}
+        title="Biblioteca de diagnósticos"
+        description="Crie, revise, rastreie e publique fluxos de aparelhos sem contornar a etapa de validação."
+        actions={bundle ? <Button onClick={publish} disabled={saving}>Publicar fluxo validado</Button> : undefined}
       />
 
       {message && (
@@ -284,12 +284,12 @@ export default function DiagnosticLibraryPage() {
       <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
         <div className="space-y-6">
           <Card>
-            <CardHeader><CardTitle>Workflows</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Fluxos</CardTitle></CardHeader>
             <CardContent className="space-y-2">
               {loading ? (
-                <p className="text-sm text-fg-muted">Loading library…</p>
+                <p className="text-sm text-fg-muted">Carregando biblioteca…</p>
               ) : workflows.length === 0 ? (
-                <p className="text-sm text-fg-muted">No workflows yet.</p>
+                <p className="text-sm text-fg-muted">Nenhum fluxo ainda.</p>
               ) : (
                 workflows.map((workflow) => (
                   <button
@@ -311,17 +311,17 @@ export default function DiagnosticLibraryPage() {
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>New workflow</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Novo fluxo</CardTitle></CardHeader>
             <CardContent>
               <form onSubmit={createWorkflow} className="space-y-3">
-                <Input value={workflowForm.name} onChange={(event) => setWorkflowForm({ ...workflowForm, name: event.target.value })} placeholder="Workflow name" required />
-                <Input value={workflowForm.productType} onChange={(event) => setWorkflowForm({ ...workflowForm, productType: event.target.value })} placeholder="Product type" required />
-                <Input value={workflowForm.make} onChange={(event) => setWorkflowForm({ ...workflowForm, make: event.target.value })} placeholder="Make" />
-                <Input value={workflowForm.modelFamily} onChange={(event) => setWorkflowForm({ ...workflowForm, modelFamily: event.target.value })} placeholder="Model family" />
-                <Input value={workflowForm.sourceRevision} onChange={(event) => setWorkflowForm({ ...workflowForm, sourceRevision: event.target.value })} placeholder="Source revision" />
-                <Input value={workflowForm.models} onChange={(event) => setWorkflowForm({ ...workflowForm, models: event.target.value })} placeholder="Applicable models, comma separated" />
-                <textarea value={workflowForm.limitations} onChange={(event) => setWorkflowForm({ ...workflowForm, limitations: event.target.value })} rows={3} placeholder="Known limitations, one per line" className="w-full rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg" />
-                <Button type="submit" disabled={saving}>Create draft</Button>
+                <Input value={workflowForm.name} onChange={(event) => setWorkflowForm({ ...workflowForm, name: event.target.value })} placeholder="Nome do fluxo" required />
+                <Input value={workflowForm.productType} onChange={(event) => setWorkflowForm({ ...workflowForm, productType: event.target.value })} placeholder="Tipo de produto" required />
+                <Input value={workflowForm.make} onChange={(event) => setWorkflowForm({ ...workflowForm, make: event.target.value })} placeholder="Marca" />
+                <Input value={workflowForm.modelFamily} onChange={(event) => setWorkflowForm({ ...workflowForm, modelFamily: event.target.value })} placeholder="Família de modelos" />
+                <Input value={workflowForm.sourceRevision} onChange={(event) => setWorkflowForm({ ...workflowForm, sourceRevision: event.target.value })} placeholder="Revisão da fonte" />
+                <Input value={workflowForm.models} onChange={(event) => setWorkflowForm({ ...workflowForm, models: event.target.value })} placeholder="Modelos aplicáveis, separados por vírgula" />
+                <textarea value={workflowForm.limitations} onChange={(event) => setWorkflowForm({ ...workflowForm, limitations: event.target.value })} rows={3} placeholder="Limitações conhecidas, uma por linha" className="w-full rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg" />
+                <Button type="submit" disabled={saving}>Criar rascunho</Button>
               </form>
             </CardContent>
           </Card>
@@ -334,7 +334,7 @@ export default function DiagnosticLibraryPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <CardTitle>{bundle.workflow.name}</CardTitle>
-                    <p className="mt-1 text-sm text-fg-muted">{bundle.workflow.productType} · Version {bundle.workflow.versionNumber} · Source {bundle.workflow.sourceRevision || "not recorded"}</p>
+                    <p className="mt-1 text-sm text-fg-muted">{bundle.workflow.productType} · Versão {bundle.workflow.versionNumber} · Fonte {bundle.workflow.sourceRevision || "não registrada"}</p>
                   </div>
                   <div className="flex gap-2">
                     <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${statusTone(bundle.workflow.supportStatus)}`}>{bundle.workflow.supportStatus}</span>
@@ -344,7 +344,7 @@ export default function DiagnosticLibraryPage() {
               </CardHeader>
               <CardContent>
                 {bundle.steps.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-fg-muted">No diagnostic steps yet.</p>
+                  <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-fg-muted">Nenhuma etapa de diagnóstico ainda.</p>
                 ) : (
                   <div className="space-y-3">
                     {bundle.steps.map((step) => (
@@ -354,16 +354,16 @@ export default function DiagnosticLibraryPage() {
                             <p className="font-semibold text-fg">{step.sequence + 1}. {step.publicLabel}</p>
                             <p className="mt-1 text-xs capitalize text-fg-dim">{step.mode} · {step.stepType} · {step.validationStatus}</p>
                           </div>
-                          <Button type="button" variant="secondary" size="sm" onClick={() => setRouteForm((current) => ({ ...current, stepId: step.id, endpoint1: step.point1Endpoint || "", endpoint2: step.point2Endpoint || "" }))}>Attach route</Button>
+                          <Button type="button" variant="secondary" size="sm" onClick={() => setRouteForm((current) => ({ ...current, stepId: step.id, endpoint1: step.point1Endpoint || "", endpoint2: step.point2Endpoint || "" }))}>Anexar rota</Button>
                         </div>
                         {step.stepType === "check" && (
                           <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
-                            <span className="rounded-lg bg-surface-100 p-2 text-fg-muted">{step.point1Label || "Point 1 missing"}</span>
-                            <span className="rounded-lg bg-surface-100 p-2 text-fg-muted">{step.point2Label || "Point 2 missing"}</span>
-                            <span className="rounded-lg bg-surface-100 p-2 text-fg-muted">{step.expectedText || "Expected result missing"}</span>
+                            <span className="rounded-lg bg-surface-100 p-2 text-fg-muted">{step.point1Label || "Ponto 1 ausente"}</span>
+                            <span className="rounded-lg bg-surface-100 p-2 text-fg-muted">{step.point2Label || "Ponto 2 ausente"}</span>
+                            <span className="rounded-lg bg-surface-100 p-2 text-fg-muted">{step.expectedText || "Resultado esperado ausente"}</span>
                           </div>
                         )}
-                        <p className="mt-3 text-xs text-fg-dim">{step.routes.length} route(s) attached</p>
+                        <p className="mt-3 text-xs text-fg-dim">{step.routes.length} rota(s) anexada(s)</p>
                       </div>
                     ))}
                   </div>
@@ -372,61 +372,61 @@ export default function DiagnosticLibraryPage() {
             </Card>
 
             <Card>
-              <CardHeader><CardTitle>Add diagnostic step</CardTitle></CardHeader>
+              <CardHeader><CardTitle>Adicionar etapa de diagnóstico</CardTitle></CardHeader>
               <CardContent>
                 <form onSubmit={addStep} className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  <Input value={stepForm.stepKey} onChange={(event) => setStepForm({ ...stepForm, stepKey: event.target.value })} placeholder="Stable step key" required />
-                  <Input value={stepForm.publicLabel} onChange={(event) => setStepForm({ ...stepForm, publicLabel: event.target.value })} placeholder="Technician-facing label" required />
-                  <select value={stepForm.mode} onChange={(event) => setStepForm({ ...stepForm, mode: event.target.value as typeof stepForm.mode })} className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"><option value="both">Field + Guided</option><option value="field">Field</option><option value="guided">Guided</option></select>
-                  <select value={stepForm.stepType} onChange={(event) => setStepForm({ ...stepForm, stepType: event.target.value as typeof stepForm.stepType })} className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"><option value="check">Check</option><option value="decision">Decision</option><option value="reference">Reference</option><option value="stop">Stop</option></select>
-                  <Input value={stepForm.purpose} onChange={(event) => setStepForm({ ...stepForm, purpose: event.target.value })} placeholder="Purpose" />
-                  <Input value={stepForm.safetyState} onChange={(event) => setStepForm({ ...stepForm, safetyState: event.target.value })} placeholder="Safety state" />
-                  <Input value={stepForm.powerState} onChange={(event) => setStepForm({ ...stepForm, powerState: event.target.value })} placeholder="Power state" />
-                  <Input value={stepForm.operatingCondition} onChange={(event) => setStepForm({ ...stepForm, operatingCondition: event.target.value })} placeholder="Operating condition" />
-                  <Input value={stepForm.meterMode} onChange={(event) => setStepForm({ ...stepForm, meterMode: event.target.value })} placeholder="Meter / tool mode" />
-                  <Input value={stepForm.point1Label} onChange={(event) => setStepForm({ ...stepForm, point1Label: event.target.value })} placeholder="Point 1 label" />
-                  <Input value={stepForm.point1Endpoint} onChange={(event) => setStepForm({ ...stepForm, point1Endpoint: event.target.value })} placeholder="Point 1 endpoint" />
-                  <Input value={stepForm.point2Label} onChange={(event) => setStepForm({ ...stepForm, point2Label: event.target.value })} placeholder="Point 2 label" />
-                  <Input value={stepForm.point2Endpoint} onChange={(event) => setStepForm({ ...stepForm, point2Endpoint: event.target.value })} placeholder="Point 2 endpoint" />
-                  <Input value={stepForm.connector} onChange={(event) => setStepForm({ ...stepForm, connector: event.target.value })} placeholder="Connector" />
-                  <Input value={stepForm.pin} onChange={(event) => setStepForm({ ...stepForm, pin: event.target.value })} placeholder="Pin(s)" />
-                  <Input value={stepForm.wireColor} onChange={(event) => setStepForm({ ...stepForm, wireColor: event.target.value })} placeholder="Wire color" />
-                  <Input value={stepForm.expectedText} onChange={(event) => setStepForm({ ...stepForm, expectedText: event.target.value })} placeholder="Expected result" />
-                  <Input value={stepForm.unit} onChange={(event) => setStepForm({ ...stepForm, unit: event.target.value })} placeholder="Unit" />
-                  <Input value={stepForm.passInterpretation} onChange={(event) => setStepForm({ ...stepForm, passInterpretation: event.target.value })} placeholder="Pass interpretation" />
-                  <Input value={stepForm.failInterpretation} onChange={(event) => setStepForm({ ...stepForm, failInterpretation: event.target.value })} placeholder="Fail interpretation" />
-                  <Input value={stepForm.accessibilityNote} onChange={(event) => setStepForm({ ...stepForm, accessibilityNote: event.target.value })} placeholder="Accessibility note" />
-                  <Input value={stepForm.sourceDocument} onChange={(event) => setStepForm({ ...stepForm, sourceDocument: event.target.value })} placeholder="Source document" />
-                  <Input value={stepForm.sourcePage} onChange={(event) => setStepForm({ ...stepForm, sourcePage: event.target.value })} placeholder="Source page" />
-                  <select value={stepForm.validationStatus} onChange={(event) => setStepForm({ ...stepForm, validationStatus: event.target.value })} className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"><option value="unreviewed">Unreviewed</option><option value="validated">Validated</option></select>
-                  <Button type="submit" disabled={saving}>Add step</Button>
+                  <Input value={stepForm.stepKey} onChange={(event) => setStepForm({ ...stepForm, stepKey: event.target.value })} placeholder="Chave estável da etapa" required />
+                  <Input value={stepForm.publicLabel} onChange={(event) => setStepForm({ ...stepForm, publicLabel: event.target.value })} placeholder="Rótulo exibido ao técnico" required />
+                  <select value={stepForm.mode} onChange={(event) => setStepForm({ ...stepForm, mode: event.target.value as typeof stepForm.mode })} className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"><option value="both">Campo + Guiado</option><option value="field">Campo</option><option value="guided">Guiado</option></select>
+                  <select value={stepForm.stepType} onChange={(event) => setStepForm({ ...stepForm, stepType: event.target.value as typeof stepForm.stepType })} className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"><option value="check">Verificação</option><option value="decision">Decisão</option><option value="reference">Referência</option><option value="stop">Parada</option></select>
+                  <Input value={stepForm.purpose} onChange={(event) => setStepForm({ ...stepForm, purpose: event.target.value })} placeholder="Finalidade" />
+                  <Input value={stepForm.safetyState} onChange={(event) => setStepForm({ ...stepForm, safetyState: event.target.value })} placeholder="Estado de segurança" />
+                  <Input value={stepForm.powerState} onChange={(event) => setStepForm({ ...stepForm, powerState: event.target.value })} placeholder="Estado de energia" />
+                  <Input value={stepForm.operatingCondition} onChange={(event) => setStepForm({ ...stepForm, operatingCondition: event.target.value })} placeholder="Condição de operação" />
+                  <Input value={stepForm.meterMode} onChange={(event) => setStepForm({ ...stepForm, meterMode: event.target.value })} placeholder="Modo do medidor / ferramenta" />
+                  <Input value={stepForm.point1Label} onChange={(event) => setStepForm({ ...stepForm, point1Label: event.target.value })} placeholder="Rótulo do ponto 1" />
+                  <Input value={stepForm.point1Endpoint} onChange={(event) => setStepForm({ ...stepForm, point1Endpoint: event.target.value })} placeholder="Extremidade do ponto 1" />
+                  <Input value={stepForm.point2Label} onChange={(event) => setStepForm({ ...stepForm, point2Label: event.target.value })} placeholder="Rótulo do ponto 2" />
+                  <Input value={stepForm.point2Endpoint} onChange={(event) => setStepForm({ ...stepForm, point2Endpoint: event.target.value })} placeholder="Extremidade do ponto 2" />
+                  <Input value={stepForm.connector} onChange={(event) => setStepForm({ ...stepForm, connector: event.target.value })} placeholder="Conector" />
+                  <Input value={stepForm.pin} onChange={(event) => setStepForm({ ...stepForm, pin: event.target.value })} placeholder="Pino(s)" />
+                  <Input value={stepForm.wireColor} onChange={(event) => setStepForm({ ...stepForm, wireColor: event.target.value })} placeholder="Cor do fio" />
+                  <Input value={stepForm.expectedText} onChange={(event) => setStepForm({ ...stepForm, expectedText: event.target.value })} placeholder="Resultado esperado" />
+                  <Input value={stepForm.unit} onChange={(event) => setStepForm({ ...stepForm, unit: event.target.value })} placeholder="Unidade" />
+                  <Input value={stepForm.passInterpretation} onChange={(event) => setStepForm({ ...stepForm, passInterpretation: event.target.value })} placeholder="Interpretação de aprovação" />
+                  <Input value={stepForm.failInterpretation} onChange={(event) => setStepForm({ ...stepForm, failInterpretation: event.target.value })} placeholder="Interpretação de reprovação" />
+                  <Input value={stepForm.accessibilityNote} onChange={(event) => setStepForm({ ...stepForm, accessibilityNote: event.target.value })} placeholder="Nota de acessibilidade" />
+                  <Input value={stepForm.sourceDocument} onChange={(event) => setStepForm({ ...stepForm, sourceDocument: event.target.value })} placeholder="Documento-fonte" />
+                  <Input value={stepForm.sourcePage} onChange={(event) => setStepForm({ ...stepForm, sourcePage: event.target.value })} placeholder="Página da fonte" />
+                  <select value={stepForm.validationStatus} onChange={(event) => setStepForm({ ...stepForm, validationStatus: event.target.value })} className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"><option value="unreviewed">Não revisado</option><option value="validated">Validado</option></select>
+                  <Button type="submit" disabled={saving}>Adicionar etapa</Button>
                 </form>
               </CardContent>
             </Card>
 
             {routeForm.stepId && (
               <Card className="border-blue/25">
-                <CardHeader><CardTitle>Attach route to {selectedStep?.publicLabel || "selected step"}</CardTitle></CardHeader>
+                <CardHeader><CardTitle>Anexar rota a {selectedStep?.publicLabel || "etapa selecionada"}</CardTitle></CardHeader>
                 <CardContent>
                   <form onSubmit={addRoute} className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    <Input value={routeForm.label} onChange={(event) => setRouteForm({ ...routeForm, label: event.target.value })} placeholder="Technician route label" required />
-                    <Input value={routeForm.routeKind} onChange={(event) => setRouteForm({ ...routeForm, routeKind: event.target.value })} placeholder="Route kind" required />
-                    <Input value={routeForm.endpoint1} onChange={(event) => setRouteForm({ ...routeForm, endpoint1: event.target.value })} placeholder="Endpoint 1" />
-                    <Input value={routeForm.endpoint2} onChange={(event) => setRouteForm({ ...routeForm, endpoint2: event.target.value })} placeholder="Endpoint 2" />
-                    <Input value={routeForm.segmentIds} onChange={(event) => setRouteForm({ ...routeForm, segmentIds: event.target.value })} placeholder="Actual segment IDs, comma separated" />
-                    <Input value={routeForm.disconnectedIslands} onChange={(event) => setRouteForm({ ...routeForm, disconnectedIslands: event.target.value })} placeholder="Disconnected islands" />
-                    <Input value={routeForm.unintendedBranches} onChange={(event) => setRouteForm({ ...routeForm, unintendedBranches: event.target.value })} placeholder="Unintended branches" />
-                    <select value={routeForm.visualAuditStatus} onChange={(event) => setRouteForm({ ...routeForm, visualAuditStatus: event.target.value })} className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"><option value="pending">Visual audit pending</option><option value="passed">Visual audit passed</option><option value="failed">Visual audit failed</option></select>
-                    <label className="flex items-center gap-2 rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"><input type="checkbox" checked={routeForm.continuityValid} onChange={(event) => setRouteForm({ ...routeForm, continuityValid: event.target.checked })} /> Continuity validated</label>
-                    <Input value={routeForm.validationNotes} onChange={(event) => setRouteForm({ ...routeForm, validationNotes: event.target.value })} placeholder="Validation notes" />
-                    <Button type="submit" disabled={saving}>Attach route evidence</Button>
+                    <Input value={routeForm.label} onChange={(event) => setRouteForm({ ...routeForm, label: event.target.value })} placeholder="Rótulo da rota para o técnico" required />
+                    <Input value={routeForm.routeKind} onChange={(event) => setRouteForm({ ...routeForm, routeKind: event.target.value })} placeholder="Tipo de rota" required />
+                    <Input value={routeForm.endpoint1} onChange={(event) => setRouteForm({ ...routeForm, endpoint1: event.target.value })} placeholder="Extremidade 1" />
+                    <Input value={routeForm.endpoint2} onChange={(event) => setRouteForm({ ...routeForm, endpoint2: event.target.value })} placeholder="Extremidade 2" />
+                    <Input value={routeForm.segmentIds} onChange={(event) => setRouteForm({ ...routeForm, segmentIds: event.target.value })} placeholder="IDs reais dos segmentos, separados por vírgula" />
+                    <Input value={routeForm.disconnectedIslands} onChange={(event) => setRouteForm({ ...routeForm, disconnectedIslands: event.target.value })} placeholder="Ilhas desconectadas" />
+                    <Input value={routeForm.unintendedBranches} onChange={(event) => setRouteForm({ ...routeForm, unintendedBranches: event.target.value })} placeholder="Ramificações não intencionais" />
+                    <select value={routeForm.visualAuditStatus} onChange={(event) => setRouteForm({ ...routeForm, visualAuditStatus: event.target.value })} className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"><option value="pending">Auditoria visual pendente</option><option value="passed">Auditoria visual aprovada</option><option value="failed">Auditoria visual reprovada</option></select>
+                    <label className="flex items-center gap-2 rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"><input type="checkbox" checked={routeForm.continuityValid} onChange={(event) => setRouteForm({ ...routeForm, continuityValid: event.target.checked })} /> Continuidade validada</label>
+                    <Input value={routeForm.validationNotes} onChange={(event) => setRouteForm({ ...routeForm, validationNotes: event.target.value })} placeholder="Notas de validação" />
+                    <Button type="submit" disabled={saving}>Anexar evidência de rota</Button>
                   </form>
                 </CardContent>
               </Card>
             )}
           </div>
         ) : (
-          <Card><CardContent className="p-10 text-center text-sm text-fg-muted">Create or select a workflow to begin authoring.</CardContent></Card>
+          <Card><CardContent className="p-10 text-center text-sm text-fg-muted">Crie ou selecione um fluxo para começar a elaborar.</CardContent></Card>
         )}
       </div>
     </div>

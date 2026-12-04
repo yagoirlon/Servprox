@@ -27,10 +27,10 @@ export default async function CustomerPortalPage({
     return (
       <main className="min-h-screen bg-surface-100 px-4 py-16 text-fg">
         <Card className="mx-auto max-w-xl text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">OpenFieldPro Portal</p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight">This portal link is unavailable</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">Portal Servprox</p>
+          <h1 className="mt-3 text-3xl font-black tracking-tight">Este link do portal está indisponível</h1>
           <p className="mt-3 text-sm text-fg-muted">
-            Ask the service company for a new secure portal link. No customer or billing information has been displayed.
+            Peça à empresa de serviços um novo link seguro do portal. Nenhuma informação do cliente ou de cobrança foi exibida.
           </p>
         </Card>
       </main>
@@ -53,21 +53,21 @@ export default async function CustomerPortalPage({
       <header className="border-b border-border bg-surface-50">
         <div className="mx-auto flex h-16 w-[min(1080px,calc(100%-32px))] items-center justify-between">
           <Link href="/welcome" className="flex items-center gap-3 text-fg no-underline hover:no-underline">
-            <span className="ofp-brand-mark h-9 w-9 text-xs">OF</span>
-            <span className="font-bold tracking-tight">OpenFieldPro Portal</span>
+            <span className="ofp-brand-mark h-9 w-9 text-xs">SP</span>
+            <span className="font-bold tracking-tight">Portal Servprox</span>
           </Link>
-          <span className="text-xs text-fg-muted">Customer view scaffold</span>
+          <span className="text-xs text-fg-muted">Visão do cliente</span>
         </div>
       </header>
 
       <div className="mx-auto w-[min(1080px,calc(100%-32px))] py-8">
         <div className="mb-8">
-          <p className="text-xs uppercase tracking-[0.22em] text-accent font-bold">Customer portal</p>
+          <p className="text-xs uppercase tracking-[0.22em] text-accent font-bold">Portal do cliente</p>
           <h1 className="mt-2 text-4xl font-black tracking-tight text-fg">
-            {customer?.name ?? "Customer portal"}
+            {customer?.name ?? "Portal do cliente"}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-fg-muted">
-            Review service history, invoices, and estimates shared by your service company.
+            Revise o histórico de serviços, as faturas e os orçamentos compartilhados pela sua empresa de serviços.
           </p>
         </div>
 
@@ -75,32 +75,32 @@ export default async function CustomerPortalPage({
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <Card>
-            <p className="text-xs uppercase tracking-wide text-fg-dim">Open invoices</p>
+            <p className="text-xs uppercase tracking-wide text-fg-dim">Faturas abertas</p>
             <p className="mt-2 text-3xl font-black text-fg">{openInvoices.length}</p>
             <p className="mt-1 text-sm text-fg-muted">
-              {formatMoney(openInvoices.reduce((sum, invoice) => sum + invoice.total, 0))} awaiting payment
+              {formatMoney(openInvoices.reduce((sum, invoice) => sum + invoice.total, 0))} aguardando pagamento
             </p>
           </Card>
           <Card>
-            <p className="text-xs uppercase tracking-wide text-fg-dim">Paid invoices</p>
+            <p className="text-xs uppercase tracking-wide text-fg-dim">Faturas pagas</p>
             <p className="mt-2 text-3xl font-black text-fg">{paidInvoices.length}</p>
             <p className="mt-1 text-sm text-fg-muted">
-              {formatMoney(paidInvoices.reduce((sum, invoice) => sum + invoice.total, 0))} collected
+              {formatMoney(paidInvoices.reduce((sum, invoice) => sum + invoice.total, 0))} recebido
             </p>
           </Card>
           <Card>
-            <p className="text-xs uppercase tracking-wide text-fg-dim">Service history</p>
+            <p className="text-xs uppercase tracking-wide text-fg-dim">Histórico de serviços</p>
             <p className="mt-2 text-3xl font-black text-fg">{portalSettings?.allowServiceHistory === false ? "—" : customerJobs.length}</p>
-            <p className="mt-1 text-sm text-fg-muted">{portalSettings?.allowServiceHistory === false ? "hidden by company settings" : "jobs connected to this customer"}</p>
+            <p className="mt-1 text-sm text-fg-muted">{portalSettings?.allowServiceHistory === false ? "oculto pelas configurações da empresa" : "serviços vinculados a este cliente"}</p>
           </Card>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {portalSettings?.allowServiceHistory === false ? null : (
             <Card>
-              <h2 className="mb-4 text-base font-semibold text-fg">Recent service</h2>
+              <h2 className="mb-4 text-base font-semibold text-fg">Serviços recentes</h2>
               {customerJobs.length === 0 ? (
-                <p className="py-8 text-center text-sm text-fg-muted">No service history available yet.</p>
+                <p className="py-8 text-center text-sm text-fg-muted">Ainda não há histórico de serviços.</p>
               ) : (
                 <div className="grid gap-2">
                   {customerJobs.slice(0, 6).map((job) => (
@@ -118,15 +118,15 @@ export default async function CustomerPortalPage({
           )}
 
           <Card>
-            <h2 className="mb-4 text-base font-semibold text-fg">Invoices</h2>
+            <h2 className="mb-4 text-base font-semibold text-fg">Faturas</h2>
             {customerInvoices.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-muted">No invoices available yet.</p>
+              <p className="py-8 text-center text-sm text-fg-muted">Ainda não há faturas.</p>
             ) : (
               <div className="grid gap-2">
                 {customerInvoices.slice(0, 6).map((invoice) => (
                   <div key={invoice.id} className="flex items-center justify-between rounded-lg bg-surface-200 p-3">
                     <div>
-                      <p className="text-sm font-medium text-fg">Invoice {invoice.number}</p>
+                      <p className="text-sm font-medium text-fg">Fatura {invoice.number}</p>
                       <p className="text-xs capitalize text-fg-muted">{invoice.status}</p>
                     </div>
                     <p className="text-sm font-semibold text-fg">{formatMoney(invoice.total)}</p>
@@ -139,9 +139,9 @@ export default async function CustomerPortalPage({
 
         {portalSettings?.allowEstimateApproval ? (
           <Card className="mt-6">
-            <h2 className="mb-4 text-base font-semibold text-fg">Estimates awaiting approval</h2>
+            <h2 className="mb-4 text-base font-semibold text-fg">Orçamentos aguardando aprovação</h2>
             {pendingEstimates.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-muted">No estimates are waiting for approval.</p>
+              <p className="py-8 text-center text-sm text-fg-muted">Nenhum orçamento aguardando aprovação.</p>
             ) : (
               <div className="grid gap-3">
                 {pendingEstimates.map((estimate) => {
@@ -149,10 +149,10 @@ export default async function CustomerPortalPage({
                   return (
                     <div key={estimate.id} className="grid gap-3 rounded-lg bg-surface-200 p-4 md:grid-cols-[1fr_auto] md:items-center">
                       <div>
-                        <p className="text-sm font-semibold text-fg">Estimate {estimate.number}</p>
-                        <p className="text-xs text-fg-muted">{job?.title ?? "Service work"}</p>
+                        <p className="text-sm font-semibold text-fg">Orçamento {estimate.number}</p>
+                        <p className="text-xs text-fg-muted">{job?.title ?? "Serviço"}</p>
                         {estimate.expiresAt ? (
-                          <p className="mt-1 text-xs text-fg-dim">Expires {new Date(estimate.expiresAt).toLocaleDateString()}</p>
+                          <p className="mt-1 text-xs text-fg-dim">Expira em {new Date(estimate.expiresAt).toLocaleDateString()}</p>
                         ) : null}
                         <div className="mt-3 grid gap-2">
                           {estimate.options.map((option) => (

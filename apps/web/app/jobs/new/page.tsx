@@ -179,7 +179,7 @@ export default function NewJobPage() {
                       customerMode === mode ? "bg-accent text-white" : "text-fg-muted hover:text-fg"
                     }`}
                   >
-                    {mode} customer
+                    {mode === "existing" ? "Cliente existente" : "Novo cliente"}
                   </button>
                 ))}
               </div>
@@ -194,7 +194,7 @@ export default function NewJobPage() {
                     disabled={loading}
                     className="h-11 w-full rounded-lg border border-border bg-surface-200 px-3 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                   >
-                    <option value="">{loading ? "Loading customers…" : "Select a customer"}</option>
+                    <option value="">{loading ? "Carregando clientes…" : "Selecione um cliente"}</option>
                     {customers.map((customer) => (
                       <option key={customer.id} value={customer.id}>{customer.name}</option>
                     ))}
@@ -278,11 +278,11 @@ export default function NewJobPage() {
                     <div>
                       <label htmlFor="duration" className="mb-1.5 block text-xs font-semibold text-fg-muted">Duração da visita</label>
                       <select id="duration" value={durationMinutes} onChange={(event) => setDurationMinutes(event.target.value)} className="h-11 w-full rounded-lg border border-border bg-surface-200 px-3 text-sm text-fg">
-                        <option value="30">30 minutes</option>
-                        <option value="60">1 hour</option>
-                        <option value="90">1.5 hours</option>
-                        <option value="120">2 hours</option>
-                        <option value="180">3 hours</option>
+                        <option value="30">30 minutos</option>
+                        <option value="60">1 hora</option>
+                        <option value="90">1,5 hora</option>
+                        <option value="120">2 horas</option>
+                        <option value="180">3 horas</option>
                       </select>
                     </div>
                     <div>
@@ -298,7 +298,7 @@ export default function NewJobPage() {
                 </>
               ) : (
                 <div className="rounded-xl border border-dashed border-border p-5 text-sm text-fg-muted">
-                  The job will enter the pipeline as an unscheduled lead and can be dispatched later.
+                  O serviço entrará no funil como lead sem agendamento e poderá ser despachado depois.
                 </div>
               )}
             </CardContent>
@@ -308,7 +308,7 @@ export default function NewJobPage() {
             <CardContent className="space-y-3 pt-5">
               <p className="text-sm font-semibold text-fg">Próximos passos</p>
               <p className="text-xs leading-5 text-fg-muted">
-                OpenFieldPro creates the customer when needed, creates the work order, adds the appointment when scheduled, and opens the job detail for estimates, notes, photos, invoices, and payment.
+                O Servprox cria o cliente quando necessário, cria a ordem de serviço, adiciona o agendamento quando marcado e abre o detalhe do serviço para orçamentos, anotações, fotos, faturas e pagamento.
               </p>
               <Button type="submit" className="w-full" disabled={saving || loading}>
                 {saving ? "Criando serviço…" : scheduleNow ? "Criar e agendar serviço" : "Criar serviço sem agendamento"}

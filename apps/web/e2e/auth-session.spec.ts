@@ -172,8 +172,8 @@ test("mobile drawer shows the authenticated user and secure sign out", async ({ 
 test("an invalid customer portal link fails closed without placeholder billing data", async ({ page }) => {
   await page.goto("/portal/not-a-valid-portal-link");
 
-  await expect(page.getByRole("heading", { name: "This portal link is unavailable" })).toBeVisible();
-  await expect(page.getByText("No customer or billing information has been displayed.")).toBeVisible();
-  await expect(page.getByText("$0.00 collected")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Este link do portal está indisponível" })).toBeVisible();
+  await expect(page.getByText("Nenhuma informação do cliente ou de cobrança foi exibida.")).toBeVisible();
+  await expect(page.getByText(/R\$\s0,00 recebido/)).toHaveCount(0);
   await expect(page.getByText("✓ Invoice payment link surface")).toHaveCount(0);
 });

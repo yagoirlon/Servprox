@@ -21,8 +21,10 @@ function formatDate(value: Date | string | null | undefined): string | null {
   if (!value) return null;
   const date = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return date.toLocaleDateString("pt-BR", { year: "numeric", month: "short", day: "numeric" });
 }
+
+const brlFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 /**
  * Builds the subject/body for an invoice email from the org's message
@@ -41,7 +43,7 @@ export function renderInvoiceMessage(
     formattedMoney?: (cents: number) => string;
   },
 ): MessageRenderResult {
-  const money = data.formattedMoney ?? ((cents: number) => `${(cents / 100).toFixed(2)}`);
+  const money = data.formattedMoney ?? ((cents: number) => brlFormatter.format(cents / 100));
   const variables: TemplateVariables = {
     companyName: data.companyName,
     customerName: data.customerName,
@@ -75,7 +77,7 @@ export function renderEstimateMessage(
     formattedMoney?: (cents: number) => string;
   },
 ): MessageRenderResult {
-  const money = data.formattedMoney ?? ((cents: number) => `${(cents / 100).toFixed(2)}`);
+  const money = data.formattedMoney ?? ((cents: number) => brlFormatter.format(cents / 100));
   const variables: TemplateVariables = {
     companyName: data.companyName,
     customerName: data.customerName,

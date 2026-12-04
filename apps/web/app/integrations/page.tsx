@@ -111,7 +111,7 @@ export default function IntegrationsPage() {
   if (loading) {
     return (
       <div>
-        <PageHeader title="Integrations" description="Connect OpenFieldPro to the tools you already use." />
+        <PageHeader title="Integrações" description="Conecte o Servprox às ferramentas que você já usa." />
         <div className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
         </div>
@@ -121,7 +121,7 @@ export default function IntegrationsPage() {
 
   return (
     <div>
-      <PageHeader title="Integrations" description="Connect OpenFieldPro to the tools you already use — open plugin architecture, not a closed store." />
+      <PageHeader title="Integrações" description="Conecte o Servprox às ferramentas que você já usa — arquitetura aberta de plug-ins, não uma loja fechada." />
 
       <div className="grid gap-3 md:grid-cols-2">
         {catalog.map((p) => (
@@ -131,9 +131,9 @@ export default function IntegrationsPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold text-fg">{p.name}</h3>
-                    {p.firstParty && <Badge variant="completed">first-party</Badge>}
+                    {p.firstParty && <Badge variant="completed">oficial</Badge>}
                     {p.installed && (
-                      <Badge variant={p.enabled ? "completed" : "draft"}>{p.enabled ? "active" : "paused"}</Badge>
+                      <Badge variant={p.enabled ? "completed" : "draft"}>{p.enabled ? "ativo" : "pausado"}</Badge>
                     )}
                   </div>
                   <p className="text-xs text-fg-muted mt-1">{p.description}</p>
@@ -152,7 +152,7 @@ export default function IntegrationsPage() {
               {/* One-time token reveal */}
               {freshToken?.pluginId === p.id && (
                 <div className="rounded-lg border border-green/30 bg-green/5 p-3 space-y-1">
-                  <p className="text-xs font-semibold text-green">API token — copy it now, it won't be shown again</p>
+                  <p className="text-xs font-semibold text-green">Token da API — copie agora, ele não será exibido novamente</p>
                   <code className="block text-xs font-mono text-fg break-all select-all">{freshToken.token}</code>
                 </div>
               )}
@@ -161,12 +161,12 @@ export default function IntegrationsPage() {
               {p.installed && (
                 <div className="flex gap-2">
                   <Input
-                    placeholder={WEBHOOK_PLACEHOLDER[p.transform] ?? "https://your-endpoint/webhook (optional)"}
+                    placeholder={WEBHOOK_PLACEHOLDER[p.transform] ?? "https://seu-endpoint/webhook (opcional)"}
                     value={webhookDraft[p.id] ?? ""}
                     onChange={(e) => setWebhookDraft((d) => ({ ...d, [p.id]: e.target.value }))}
                     className="text-xs"
                   />
-                  <Button variant="secondary" disabled={busyId === p.id} onClick={() => saveWebhook(p)}>Save</Button>
+                  <Button variant="secondary" disabled={busyId === p.id} onClick={() => saveWebhook(p)}>Salvar</Button>
                 </div>
               )}
 
@@ -174,15 +174,15 @@ export default function IntegrationsPage() {
                 {p.installed ? (
                   <>
                     <Button variant="secondary" disabled={busyId === p.id} onClick={() => toggle(p)}>
-                      {p.enabled ? "Pause" : "Resume"}
+                      {p.enabled ? "Pausar" : "Retomar"}
                     </Button>
                     <Button variant="ghost" disabled={busyId === p.id} onClick={() => uninstall(p)} className="text-red">
-                      Uninstall
+                      Desinstalar
                     </Button>
                   </>
                 ) : (
                   <Button disabled={busyId === p.id} onClick={() => install(p)}>
-                    {busyId === p.id ? "Installing…" : "Install"}
+                    {busyId === p.id ? "Instalando…" : "Instalar"}
                   </Button>
                 )}
               </div>
@@ -192,11 +192,11 @@ export default function IntegrationsPage() {
       </div>
 
       {/* Recent outbound deliveries */}
-      <h2 className="text-sm font-semibold text-fg mt-8 mb-3">Recent deliveries</h2>
+      <h2 className="text-sm font-semibold text-fg mt-8 mb-3">Entregas recentes</h2>
       <Card>
         <CardContent className="p-0">
           {events.length === 0 ? (
-            <p className="text-sm text-fg-muted p-6 text-center">No events delivered yet. Create a job or take a payment to fire one.</p>
+            <p className="text-sm text-fg-muted p-6 text-center">Nenhum evento entregue ainda. Crie um serviço ou receba um pagamento para disparar um.</p>
           ) : (
             <div className="divide-y divide-border">
               {events.map((e) => (

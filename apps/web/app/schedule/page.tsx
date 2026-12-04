@@ -227,7 +227,7 @@ export default function SchedulePage() {
     <div>
       <PageHeader
         title="Agenda"
-        description={`${appointments.length} appointment${appointments.length !== 1 ? "s" : ""}${search.trim() ? ` · ${filtered.length} match` : ""}`}
+        description={`${appointments.length} ${appointments.length !== 1 ? "agendamentos" : "agendamento"}${search.trim() ? ` · ${filtered.length} ${filtered.length !== 1 ? "resultados" : "resultado"}` : ""}`}
         actions={
           <div className="flex gap-2">
             <Link href="/jobs/new"><Button variant="secondary" size="sm">Novo serviço</Button></Link>
@@ -241,7 +241,7 @@ export default function SchedulePage() {
         <Card className="mb-6 border-red/30 bg-red/5" role="alert">
           <p className="text-sm font-semibold text-red">{error}</p>
           <Button className="mt-3" variant="secondary" size="sm" onClick={() => setReloadVersion((value) => value + 1)}>
-            Retry schedule
+            Tentar novamente
           </Button>
         </Card>
       )}
@@ -251,7 +251,7 @@ export default function SchedulePage() {
           <p className="text-sm font-semibold text-yellow">Os detalhes dos serviços estão temporariamente indisponíveis.</p>
           <p className="mt-1 text-xs text-fg-muted">Os horários continuam visíveis. Tente novamente para carregar os títulos.</p>
           <Button className="mt-3" variant="secondary" size="sm" onClick={() => setReloadVersion((value) => value + 1)}>
-            Retry job details
+            Tentar carregar os detalhes novamente
           </Button>
         </Card>
       )}
@@ -286,7 +286,7 @@ export default function SchedulePage() {
                     : "bg-surface-300 text-fg-muted hover:text-fg"
                 }`}
               >
-                Day
+                Dia
               </button>
               <button
                 type="button"
@@ -299,7 +299,7 @@ export default function SchedulePage() {
                     : "bg-surface-300 text-fg-muted hover:text-fg"
                 }`}
               >
-                Week
+                Semana
               </button>
               <button
                 type="button"
@@ -312,13 +312,13 @@ export default function SchedulePage() {
                     : "bg-surface-300 text-fg-muted hover:text-fg"
                 }`}
               >
-                Month
+                Mês
               </button>
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Button variant="secondary" size="sm" onClick={() => moveDate(-1)} aria-label={`Previous ${view}`}>← Anterior</Button>
+              <Button variant="secondary" size="sm" onClick={() => moveDate(-1)} aria-label={`Anterior`}>← Anterior</Button>
               <Button variant="secondary" size="sm" onClick={() => setFocusDate(new Date())}>Hoje</Button>
-              <Button variant="secondary" size="sm" onClick={() => moveDate(1)} aria-label={`Next ${view}`}>Próximo →</Button>
+              <Button variant="secondary" size="sm" onClick={() => moveDate(1)} aria-label={`Próximo`}>Próximo →</Button>
               <p className="min-w-0 text-sm font-semibold text-fg" aria-live="polite">{dateLabel}</p>
             </div>
             <Input
@@ -344,7 +344,7 @@ export default function SchedulePage() {
                     </p>
                     {search.trim() && (
                       <button onClick={() => setSearch("")} className="text-xs text-fg-link hover:text-fg mt-1 cursor-pointer bg-transparent border-none">
-                        Clear search
+                        Limpar busca
                       </button>
                     )}
                   </div>
@@ -444,7 +444,7 @@ export default function SchedulePage() {
                       onClick={() => setSearch("")}
                       className="text-xs text-fg-link hover:text-fg mt-1 cursor-pointer bg-transparent border-none"
                     >
-                      Clear search
+                      Limpar busca
                     </button>
                   </div>
                 </Card>
@@ -495,7 +495,7 @@ export default function SchedulePage() {
                           ))}
                           {jobTitles.length > 3 && (
                             <p className="text-[10px] text-fg-muted pl-1">
-                              +{jobTitles.length - 3} more
+                              +{jobTitles.length - 3} a mais
                             </p>
                           )}
                         </div>
@@ -606,7 +606,7 @@ function AppointmentRow({
         </p>
         {appt.technicianId && (
           <p className="text-xs text-fg-dim mt-0.5">
-            Tech: {appt.technicianId.slice(0, 8)}
+            Técnico: {appt.technicianId.slice(0, 8)}
           </p>
         )}
       </div>

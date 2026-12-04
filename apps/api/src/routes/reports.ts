@@ -11,7 +11,7 @@ import {
 } from "../reports.js";
 import { resolveOrgId } from "./org.js";
 
-// Friendly two-decimal dollars for CSV cells so spreadsheets treat them as numbers.
+// Friendly two-decimal amounts for CSV cells so spreadsheets treat them as numbers.
 function money(cents: number): string {
   return (cents / 100).toFixed(2);
 }

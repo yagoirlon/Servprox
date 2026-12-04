@@ -18,6 +18,7 @@ import { createFixedWindowRateLimit, requestIpKey } from "../rate-limit.js";
 import { resolvePublicWebUrl } from "../runtime-security.js";
 import { resolveOrgId } from "./org.js";
 import { safeEmitActivity } from "../activities.js";
+import { formatMoney } from "../totals.js";
 import { safeEmitEvent } from "../plugins/bus.js";
 
 const createBody = z.object({ jobId: z.string().uuid(), dueAt: z.string().datetime().optional(), discountId: z.string().trim().min(1).max(80).optional() });
@@ -315,7 +316,7 @@ export async function invoiceRoutes(app: FastifyInstance) {
     safeEmitActivity(
       orgId,
       "payment.received",
-      `Received ${parsed.data.method} payment of $${(parsed.data.amount / 100).toFixed(2)} on ${result.inv.number}`,
+      `Received ${parsed.data.method} payment of ${formatMoney(parsed.data.amount)} on ${result.inv.number}`,
       { jobId: result.inv.jobId },
     );
     void safeEmitEvent(orgId, "payment.received", {

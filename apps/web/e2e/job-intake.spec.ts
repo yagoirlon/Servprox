@@ -166,14 +166,14 @@ test("mobile intake creates a new customer and clearly supports unscheduled lead
   await expect(page.getByRole("link", { name: "Ordens de serviço", exact: true })).not.toHaveAttribute("aria-current", "page");
   await page.getByRole("button", { name: "Fechar menu de navegação" }).click();
 
-  await page.getByRole("button", { name: "new customer" }).click();
+  await page.getByRole("button", { name: "Novo cliente" }).click();
   await page.getByLabel("Nome do cliente").fill("Casey Nguyen");
   await page.getByLabel("Telefone").fill("515-555-0199");
   await page.getByLabel("E-mail").fill("casey@example.test");
   await page.getByLabel("Título do serviço").fill("Dryer squealing");
   await page.getByRole("switch", { name: "Agendar este serviço" }).click();
 
-  await expect(page.getByText("The job will enter the pipeline as an unscheduled lead and can be dispatched later.")).toBeVisible();
+  await expect(page.getByText("O serviço entrará no funil como lead sem agendamento e poderá ser despachado depois.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Criar serviço sem agendamento" })).toBeVisible();
 
   const overflow = await page.evaluate(

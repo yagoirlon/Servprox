@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { and, eq, sql } from "drizzle-orm";
 import { db, invoices, payments } from "@ofp/db";
 import { applyPayment } from "../invoicing.js";
+import { formatMoney } from "../totals.js";
 import { safeEmitActivity } from "../activities.js";
 import { safeEmitEvent } from "../plugins/bus.js";
 
@@ -107,7 +108,7 @@ export async function stripeWebhookRoute(app: FastifyInstance) {
     safeEmitActivity(
       orgId,
       "payment.received",
-      `Received card payment of $${(amount / 100).toFixed(2)} on ${result.invoice.number}`,
+      `Received card payment of ${formatMoney(amount)} on ${result.invoice.number}`,
       { jobId: result.invoice.jobId },
     );
     void safeEmitEvent(orgId, "payment.received", {

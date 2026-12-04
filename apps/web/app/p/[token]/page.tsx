@@ -6,17 +6,17 @@ import { SponsorSlot } from "@/components/sponsor-slot";
 import { PayButton } from "./pay-button";
 
 const VIEW_LABELS: Record<string, string> = {
-  balance: "Balance",
-  checkout: "Checkout",
-  receipts: "Receipts",
-  service_plans: "Service plans",
+  balance: "Saldo",
+  checkout: "Pagamento",
+  receipts: "Recibos",
+  service_plans: "Planos de serviço",
 };
 
 function UnavailableCard({ title, message }: { title: string; message: string }) {
   return (
     <main className="min-h-screen bg-surface-100 px-4 py-16 text-fg">
       <Card className="mx-auto max-w-xl text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">OpenFieldPro Portal</p>
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">Portal Servprox</p>
         <h1 className="mt-3 text-3xl font-black tracking-tight">{title}</h1>
         <p className="mt-3 text-sm text-fg-muted">{message}</p>
       </Card>
@@ -43,15 +43,15 @@ export default async function PortalPage({
     const status = /^4\d\d:/.test(message) ? Number(message.slice(0, 3)) : 0;
     if (status === 410) {
       const body = message.includes("revoked")
-        ? "This portal link has been revoked by the service company. Please contact them for a new link."
+        ? "Este link do portal foi revogado pela empresa de serviços. Entre em contato com ela para obter um novo link."
         : message.includes("disabled")
-          ? "The service company has turned off the customer portal. Please contact them for assistance."
-          : "This portal link has expired. Please contact the service company for a new link.";
-      failure = { title: "This portal link is no longer active", message: body };
+          ? "A empresa de serviços desativou o portal do cliente. Entre em contato com ela para obter ajuda."
+          : "Este link do portal expirou. Entre em contato com a empresa de serviços para obter um novo link.";
+      failure = { title: "Este link do portal não está mais ativo", message: body };
     } else {
       failure = {
-        title: "This portal link is unavailable",
-        message: "Check that you copied the full link, or ask the service company for a new secure portal link. No customer or billing information has been displayed.",
+        title: "Este link do portal está indisponível",
+        message: "Confira se você copiou o link completo ou peça à empresa de serviços um novo link seguro do portal. Nenhuma informação do cliente ou de cobrança foi exibida.",
       };
     }
   }
@@ -60,8 +60,8 @@ export default async function PortalPage({
   if (!session) {
     return (
       <UnavailableCard
-        title="Portal could not be loaded"
-        message="Something went wrong while loading your portal. Please try again in a moment."
+        title="Não foi possível carregar o portal"
+        message="Ocorreu um erro ao carregar o portal. Tente novamente em instantes."
       />
     );
   }
@@ -80,30 +80,30 @@ export default async function PortalPage({
             <span className="ofp-brand-mark h-9 w-9 text-xs">{org.name.slice(0, 2).toUpperCase()}</span>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold leading-tight">{org.name}</p>
-              <p className="text-xs text-fg-muted">Customer portal</p>
+              <p className="text-xs text-fg-muted">Portal do cliente</p>
             </div>
           </div>
-          <span className="text-xs text-fg-muted">Signed in as {customer.name}</span>
+          <span className="text-xs text-fg-muted">Conectado como {customer.name}</span>
         </div>
       </header>
 
       <div className="mx-auto w-[min(1080px,calc(100%-32px))] py-8">
         <div className="mb-6">
-          <h1 className="text-3xl font-black tracking-tight">Welcome, {customer.name.split(" ")[0]}</h1>
+          <h1 className="text-3xl font-black tracking-tight">Olá, {customer.name.split(" ")[0]}</h1>
           <p className="mt-1 max-w-2xl text-sm text-fg-muted">
-            Review what you owe, pay your balance, and see your service plan — all from one secure link.
+            Veja o que você deve, pague seu saldo e consulte seu plano de serviço — tudo em um único link seguro.
           </p>
         </div>
 
         {paid === "1" ? (
           <div role="status" className="mb-6 rounded-xl border border-green/40 bg-green/10 p-4 text-sm text-green">
-            Thank you — your payment was received. A receipt is available below.
+            Obrigado — seu pagamento foi recebido. O recibo está disponível abaixo.
           </div>
         ) : null}
 
         {org.sponsorEnabled ? <SponsorSlot /> : null}
 
-        <nav aria-label="Portal sections" className="mb-6 flex flex-wrap gap-2">
+        <nav aria-label="Seções do portal" className="mb-6 flex flex-wrap gap-2">
           {views.map((view) => (
             <a
               key={view}
@@ -119,27 +119,27 @@ export default async function PortalPage({
           {showBalance ? (
             <Card id="balance">
               <CardHeader>
-                <CardTitle>Invoice balance</CardTitle>
+                <CardTitle>Saldo de faturas</CardTitle>
               </CardHeader>
               <CardContent>
                 {balance.invoices.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-fg-muted">You have no outstanding balance. 🎉</p>
+                  <p className="py-6 text-center text-sm text-fg-muted">Você não tem saldo em aberto. 🎉</p>
                 ) : (
                   <div className="grid gap-3">
                     {balance.invoices.map((invoice) => (
                       <div key={invoice.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-200 p-4">
                         <div>
-                          <p className="text-sm font-semibold">Invoice {invoice.number}</p>
+                          <p className="text-sm font-semibold">Fatura {invoice.number}</p>
                           <p className="text-xs text-fg-muted">
-                            {formatMoney(invoice.total)} total · {formatMoney(invoice.paid)} paid
-                            {invoice.dueAt ? ` · due ${new Date(invoice.dueAt).toLocaleDateString()}` : ""}
+                            {formatMoney(invoice.total)} total · {formatMoney(invoice.paid)} pago
+                            {invoice.dueAt ? ` · vencimento em ${new Date(invoice.dueAt).toLocaleDateString()}` : ""}
                           </p>
                         </div>
-                        <p className="text-base font-black">{formatMoney(invoice.remaining)} remaining</p>
+                        <p className="text-base font-black">{formatMoney(invoice.remaining)} restante</p>
                       </div>
                     ))}
                     <p className="text-right text-sm font-semibold">
-                      Total remaining: <span className="text-base font-black">{formatMoney(balance.totalRemaining)}</span>
+                      Total restante: <span className="text-base font-black">{formatMoney(balance.totalRemaining)}</span>
                     </p>
                   </div>
                 )}
@@ -151,18 +151,18 @@ export default async function PortalPage({
           {showCheckout ? (
             <Card id="checkout">
               <CardHeader>
-                <CardTitle>Checkout</CardTitle>
+                <CardTitle>Pagamento</CardTitle>
               </CardHeader>
               <CardContent>
                 {balance.invoices.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-fg-muted">Nothing to pay right now — you are all caught up.</p>
+                  <p className="py-6 text-center text-sm text-fg-muted">Nada a pagar agora — você está em dia.</p>
                 ) : checkout.available ? (
                   <div className="grid gap-3">
                     {balance.invoices.map((invoice) => (
                       <div key={invoice.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-200 p-4">
                         <div>
-                          <p className="text-sm font-semibold">Invoice {invoice.number}</p>
-                          <p className="text-xs text-fg-muted">Pay the remaining {formatMoney(invoice.remaining)} securely online.</p>
+                          <p className="text-sm font-semibold">Fatura {invoice.number}</p>
+                          <p className="text-xs text-fg-muted">Pague os {formatMoney(invoice.remaining)} restantes com segurança online.</p>
                         </div>
                         <PayButton token={token} invoiceId={invoice.id} number={invoice.number} remaining={invoice.remaining} />
                       </div>
@@ -170,7 +170,7 @@ export default async function PortalPage({
                   </div>
                 ) : (
                   <div className="rounded-lg bg-surface-200 p-4">
-                    <p className="text-sm font-medium">Online payment is not enabled for this business.</p>
+                    <p className="text-sm font-medium">O pagamento online não está habilitado para esta empresa.</p>
                     <p className="mt-1 text-xs text-fg-muted">{balance.paymentInstructions}</p>
                   </div>
                 )}
@@ -181,23 +181,23 @@ export default async function PortalPage({
           {showReceipts ? (
             <Card id="receipts">
               <CardHeader>
-                <CardTitle>Receipts</CardTitle>
+                <CardTitle>Recibos</CardTitle>
               </CardHeader>
               <CardContent>
                 {receipts.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-fg-muted">No paid invoices yet.</p>
+                  <p className="py-6 text-center text-sm text-fg-muted">Ainda não há faturas pagas.</p>
                 ) : (
                   <div className="grid gap-3">
                     {receipts.map((receipt) => (
                       <div key={receipt.id} className="rounded-lg bg-surface-200 p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-sm font-semibold">Invoice {receipt.number}</p>
-                          <p className="text-sm font-black text-green">{formatMoney(receipt.total)} paid</p>
+                          <p className="text-sm font-semibold">Fatura {receipt.number}</p>
+                          <p className="text-sm font-black text-green">{formatMoney(receipt.total)} pago</p>
                         </div>
                         <ul className="mt-2 grid gap-1">
                           {receipt.payments.map((payment, index) => (
                             <li key={index} className="flex justify-between text-xs text-fg-muted">
-                              <span className="capitalize">{payment.method} payment · {new Date(payment.paidAt).toLocaleDateString()}</span>
+                              <span className="capitalize">{payment.method} · pagamento em {new Date(payment.paidAt).toLocaleDateString()}</span>
                               <span>{formatMoney(payment.amount)}</span>
                             </li>
                           ))}
@@ -213,11 +213,11 @@ export default async function PortalPage({
           {showPlans ? (
             <Card id="service_plans">
               <CardHeader>
-                <CardTitle>Service plans</CardTitle>
+                <CardTitle>Planos de serviço</CardTitle>
               </CardHeader>
               <CardContent>
                 {servicePlans.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-fg-muted">You do not have an active service plan.</p>
+                  <p className="py-6 text-center text-sm text-fg-muted">Você não tem um plano de serviço ativo.</p>
                 ) : (
                   <div className="grid gap-3">
                     {servicePlans.map((plan) => (
@@ -229,12 +229,12 @@ export default async function PortalPage({
                           </span>
                         </div>
                         <p className="mt-2 text-xs text-fg-muted">
-                          {plan.visitsCompleted} of {plan.visitsIncluded} visits used
-                          {plan.renewsAt ? ` · renews ${new Date(plan.renewsAt).toLocaleDateString()}` : ""}
+                          {plan.visitsCompleted} de {plan.visitsIncluded} visitas utilizadas
+                          {plan.renewsAt ? ` · renova em ${new Date(plan.renewsAt).toLocaleDateString()}` : ""}
                         </p>
                         {plan.nextVisit ? (
                           <p className="mt-1 text-xs text-fg-dim">
-                            Next visit: {plan.nextVisit.title}
+                            Próxima visita: {plan.nextVisit.title}
                             {plan.nextVisit.dueAt ? ` · ${new Date(plan.nextVisit.dueAt).toLocaleDateString()}` : ""}
                           </p>
                         ) : null}
@@ -248,7 +248,7 @@ export default async function PortalPage({
         </div>
 
         <footer className="mt-10 border-t border-border pt-4 text-center text-xs text-fg-dim">
-          Questions? Contact {org.name}
+          Dúvidas? Fale com {org.name}
           {org.publicPhone ? ` · ${org.publicPhone}` : ""}
           {org.publicEmail ? ` · ${org.publicEmail}` : ""}.
         </footer>

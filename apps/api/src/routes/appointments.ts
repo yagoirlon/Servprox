@@ -158,7 +158,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
     safeEmitActivity(
       orgId,
       "appointment.scheduled",
-      `Scheduled appointment for ${window.startsAt.toLocaleString()}`,
+      `Scheduled appointment for ${window.startsAt.toLocaleString("pt-BR")}`,
       { jobId: rest.jobId },
     );
     return reply.code(201).send(row);
@@ -232,7 +232,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
           ? technicianId
             ? "Appointment assigned to a technician"
             : "Appointment returned to the unassigned queue"
-          : `Appointment rescheduled for ${window.startsAt.toLocaleString()}`,
+          : `Appointment rescheduled for ${window.startsAt.toLocaleString("pt-BR")}`,
         { jobId: current.jobId },
       );
     }

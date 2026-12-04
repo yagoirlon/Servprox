@@ -58,7 +58,7 @@ export function Sidebar() {
         ))}
       </nav>
       <div className="shrink-0 px-5 py-2 text-[10px] text-fg-dim">
-        Base: OpenFieldPro · <a href="https://github.com/yagoirlon/Servprox" className="underline">Código-fonte (AGPL-3.0)</a>
+        Base: Servprox · <a href="https://github.com/yagoirlon/Servprox" className="underline">Código-fonte (AGPL-3.0)</a>
       </div>
 
       <div className="shrink-0 border-t border-border p-3">
