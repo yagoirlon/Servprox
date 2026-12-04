@@ -6,6 +6,7 @@ import { marketplaceRoutes } from "./routes/marketplace.js";
 import { healthRoutes } from "./routes/health.js";
 import { authRoutes } from "./routes/auth.js";
 import { customerRoutes } from "./routes/customers.js";
+import { propertyRoutes } from "./routes/properties.js";
 import { jobRoutes } from "./routes/jobs.js";
 import { appointmentRoutes } from "./routes/appointments.js";
 import { lineItemRoutes } from "./routes/lineitems.js";
@@ -114,6 +115,7 @@ export function buildServer(
   app.register(marketplaceRoutes, { prefix: "/api/marketplace" });
   app.register(authRoutes, { prefix: "/api/auth" });
   app.register(customerRoutes, { prefix: "/api/customers" });
+  app.register(propertyRoutes, { prefix: "/api/properties" });
   app.register(jobRoutes, { prefix: "/api/jobs" });
   app.register(appointmentRoutes, { prefix: "/api/appointments" });
   app.register(lineItemRoutes, { prefix: "/api" });

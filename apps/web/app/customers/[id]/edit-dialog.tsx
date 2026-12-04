@@ -3,9 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CustomerDTO } from "@ofp/shared";
+import {
+  formatPhoneBr,
+  validateDocument,
+  type DocumentType,
+} from "@ofp/shared";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DocumentField } from "@/components/document-field";
 
 export function EditCustomerDialog({ customer }: { customer: CustomerDTO }) {
   const router = useRouter();
@@ -15,9 +21,18 @@ export function EditCustomerDialog({ customer }: { customer: CustomerDTO }) {
   const [name, setName] = useState(customer.name);
   const [email, setEmail] = useState(customer.email ?? "");
   const [phone, setPhone] = useState(customer.phone ?? "");
+  const [documentType, setDocumentType] = useState<DocumentType | "">(
+    customer.documentType ?? "",
+  );
+  const [document, setDocument] = useState(customer.document ?? "");
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    const documentError = validateDocument(documentType || null, document);
+    if (documentError) {
+      setError(documentError);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -25,6 +40,8 @@ export function EditCustomerDialog({ customer }: { customer: CustomerDTO }) {
         name: name.trim(),
         email: email.trim() || null,
         phone: phone.trim() || null,
+        documentType: documentType || null,
+        document: document || null,
       });
       setOpen(false);
       router.refresh();
@@ -67,8 +84,21 @@ export function EditCustomerDialog({ customer }: { customer: CustomerDTO }) {
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold text-fg-muted">Telefone</span>
-                <Input value={phone} onChange={(event) => setPhone(event.target.value)} />
+                <Input
+                  value={phone}
+                  onChange={(event) => setPhone(formatPhoneBr(event.target.value))}
+                  placeholder="(86) 99999-0000"
+                />
               </label>
+              <DocumentField
+                documentType={documentType}
+                document={document}
+                onChange={(nextType, nextDocument) => {
+                  setDocumentType(nextType);
+                  setDocument(nextDocument);
+                }}
+                idPrefix="edit-customer"
+              />
               {error && <p className="rounded-lg border border-red/30 bg-red/5 p-3 text-sm text-red">{error}</p>}
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancelar</Button>

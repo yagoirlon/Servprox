@@ -93,6 +93,9 @@ export async function logout(): Promise<void> {
 
 type JobDTO = import("@ofp/shared").JobDTO;
 type CustomerDTO = import("@ofp/shared").CustomerDTO;
+type DocumentType = import("@ofp/shared").DocumentType;
+type PropertyDTO = import("@ofp/shared").PropertyDTO;
+type BrazilianAddress = import("@ofp/shared").BrazilianAddress;
 type ActivityDTO = import("@ofp/shared").ActivityDTO;
 type ReportSummaryDTO = import("@ofp/shared").ReportSummaryDTO;
 type ArAgingReport = import("@ofp/shared").ArAgingReport;
@@ -113,6 +116,16 @@ export interface OrgSettingsDTO {
   publicEmail?: string | null;
   publicPhone?: string | null;
   publicAddress?: string | null;
+  /** CNPJ da empresa, só dígitos. */
+  document?: string | null;
+  /** Endereço estruturado da empresa (Fase 1). */
+  postalCode?: string | null;
+  street?: string | null;
+  number?: string | null;
+  complement?: string | null;
+  neighborhood?: string | null;
+  city?: string | null;
+  state?: string | null;
   removeOpenFieldProAttribution: boolean;
   businessSettings: BusinessSettingsDTO;
   updatedAt?: string;
@@ -429,7 +442,7 @@ export const api = {
 
   // ── Organization settings ──
   org: () => request<OrgSettingsDTO>("/api/org/me"),
-  patchOrg: (body: Partial<Pick<OrgSettingsDTO, "name" | "timezone" | "logoUrl" | "brandColor" | "documentFooter" | "publicEmail" | "publicPhone" | "publicAddress" | "removeOpenFieldProAttribution" | "businessSettings">>) =>
+  patchOrg: (body: Partial<Pick<OrgSettingsDTO, "name" | "timezone" | "logoUrl" | "brandColor" | "documentFooter" | "publicEmail" | "publicPhone" | "publicAddress" | "document" | "postalCode" | "street" | "number" | "complement" | "neighborhood" | "city" | "state" | "removeOpenFieldProAttribution" | "businessSettings">>) =>
     request<OrgSettingsDTO>("/api/org/me", { method: "PATCH", body: JSON.stringify(body) }),
   uploadOrgLogo: (file: File) => {
     const body = new FormData();
@@ -445,10 +458,15 @@ export const api = {
 
   customers: () => request<CustomerDTO[]>("/api/customers"),
   customer: (id: string) => request<CustomerDTO>(`/api/customers/${id}`),
-  createCustomer: (body: { name: string; email?: string; phone?: string; notes?: string }) =>
+  createCustomer: (body: { name: string; email?: string; phone?: string; notes?: string; documentType?: DocumentType; document?: string }) =>
     request<CustomerDTO>("/api/customers", { method: "POST", body: JSON.stringify(body) }),
-  patchCustomer: (id: string, body: { name?: string; email?: string | null; phone?: string | null; notes?: string | null }) =>
+  patchCustomer: (id: string, body: { name?: string; email?: string | null; phone?: string | null; notes?: string | null; documentType?: DocumentType | null; document?: string | null }) =>
     request<CustomerDTO>(`/api/customers/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+
+  properties: (customerId: string) =>
+    request<PropertyDTO[]>(`/api/properties?customerId=${encodeURIComponent(customerId)}`),
+  createProperty: (body: { customerId: string; address?: string } & BrazilianAddress) =>
+    request<PropertyDTO>("/api/properties", { method: "POST", body: JSON.stringify(body) }),
 
   activities: (q?: { customerId?: string; jobId?: string }) => {
     const params = new URLSearchParams();

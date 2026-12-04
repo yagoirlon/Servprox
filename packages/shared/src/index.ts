@@ -4,6 +4,7 @@ export * from "./documents.js";
 export * from "./business-settings.js";
 export * from "./operations.js";
 export * from "./message-templates.js";
+export * from "./brazil.js";
 
 // Shared domain enums + DTO types used by api, web, and mobile.
 
@@ -42,6 +43,27 @@ export interface CustomerDTO {
   name: string;
   email?: string | null;
   phone?: string | null;
+  /** "PF" (CPF) or "PJ" (CNPJ). Null when the customer has no document. */
+  documentType?: DocumentType | null;
+  /** Document stored as digits only; display with formatDocument(). */
+  document?: string | null;
+  createdAt: string;
+}
+
+/** Customer property / service address. `address` is the legacy free-text field. */
+export interface PropertyDTO {
+  id: string;
+  customerId: string;
+  address: string;
+  postalCode?: string | null;
+  street?: string | null;
+  number?: string | null;
+  complement?: string | null;
+  neighborhood?: string | null;
+  city?: string | null;
+  state?: string | null;
+  lat?: string | null;
+  lng?: string | null;
   createdAt: string;
 }
 

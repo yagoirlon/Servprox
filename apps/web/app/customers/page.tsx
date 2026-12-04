@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/pagination";
 import { Dialog, DialogHeader, DialogTitle, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import type { ActivityDTO, CustomerDTO } from "@ofp/shared";
+import { formatPhoneBr, validateDocument, type DocumentType } from "@ofp/shared";
+import { DocumentField } from "@/components/document-field";
 
 type SortField = "name" | "createdAt" | "lastActivity";
 type SortDir = "asc" | "desc";
@@ -32,6 +34,8 @@ export default function CustomersPage() {
   const [createEmail, setCreateEmail] = useState("");
   const [createPhone, setCreatePhone] = useState("");
   const [createNotes, setCreateNotes] = useState("");
+  const [createDocumentType, setCreateDocumentType] = useState<DocumentType | "">("");
+  const [createDocument, setCreateDocument] = useState("");
   const [creating, setCreating] = useState(false);
   const [createErr, setCreateErr] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -132,6 +136,11 @@ export default function CustomersPage() {
   // ── Create customer handler ──
   const handleCreateCustomer = async () => {
     if (!createName.trim()) return;
+    const documentError = validateDocument(createDocumentType || null, createDocument);
+    if (documentError) {
+      setCreateErr(documentError);
+      return;
+    }
     setCreating(true);
     setCreateErr(null);
     try {
@@ -140,6 +149,8 @@ export default function CustomersPage() {
         email: createEmail.trim() || undefined,
         phone: createPhone.trim() || undefined,
         notes: createNotes.trim() || undefined,
+        documentType: createDocumentType || undefined,
+        document: createDocument || undefined,
       });
       setCustomers((prev) => [created, ...prev]);
       setShowCreate(false);
@@ -147,6 +158,8 @@ export default function CustomersPage() {
       setCreateEmail("");
       setCreatePhone("");
       setCreateNotes("");
+      setCreateDocumentType("");
+      setCreateDocument("");
     } catch {
       setCreateErr("Não foi possível criar o cliente");
     } finally {
@@ -433,6 +446,8 @@ export default function CustomersPage() {
             setCreateEmail("");
             setCreatePhone("");
             setCreateNotes("");
+            setCreateDocumentType("");
+            setCreateDocument("");
             setCreateErr(null);
           }
           setShowCreate(open);
@@ -476,10 +491,19 @@ export default function CustomersPage() {
                 className="h-10 px-3 rounded-lg border border-border bg-surface-300 text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50"
                 type="tel"
                 value={createPhone}
-                onChange={(e) => setCreatePhone(e.target.value)}
+                onChange={(e) => setCreatePhone(formatPhoneBr(e.target.value))}
                 placeholder="(86) 99999-0000"
               />
             </div>
+            <DocumentField
+              documentType={createDocumentType}
+              document={createDocument}
+              onChange={(documentType, documentDigits) => {
+                setCreateDocumentType(documentType);
+                setCreateDocument(documentDigits);
+              }}
+              idPrefix="create-customer"
+            />
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-fg-muted">Observações</label>
               <textarea

@@ -73,6 +73,16 @@ export const orgs = pgTable("orgs", {
   publicEmail: text("public_email"),
   publicPhone: text("public_phone"),
   publicAddress: text("public_address"),
+  // Brazilian company registration (Fase 1). CNPJ stored as digits only.
+  // Structured address; publicAddress keeps the composed display string.
+  document: text("document"),
+  postalCode: text("postal_code"),
+  street: text("street"),
+  number: text("number"),
+  complement: text("complement"),
+  neighborhood: text("neighborhood"),
+  city: text("city"),
+  state: text("state"),
   removeOpenFieldProAttribution: boolean("remove_openfieldpro_attribution").default(false).notNull(),
   businessSettings: jsonb("business_settings").$type<Record<string, unknown>>().default(sql`'{}'::jsonb`).notNull(),
   updatedAt: updatedAt(),
@@ -103,6 +113,10 @@ export const customers = pgTable(
     email: text("email"),
     phone: text("phone"),
     notes: text("notes"),
+    // Brazilian registration (Fase 1). documentType is "PF" (CPF) or "PJ" (CNPJ);
+    // document is stored as digits only and is validated in the API.
+    documentType: text("document_type"),
+    document: text("document"),
     version: version(),
     updatedAt: updatedAt(),
     createdAt: ts(),
@@ -116,7 +130,17 @@ export const properties = pgTable("properties", {
   customerId: uuid("customer_id")
     .notNull()
     .references(() => customers.id, { onDelete: "cascade" }),
+  // Legacy free-text address, kept for existing rows and old displays.
   address: text("address").notNull(),
+  // Structured Brazilian address (Fase 1). All nullable; new rows compose
+  // `address` from these fields when no free-text address is given.
+  postalCode: text("postal_code"),
+  street: text("street"),
+  number: text("number"),
+  complement: text("complement"),
+  neighborhood: text("neighborhood"),
+  city: text("city"),
+  state: text("state"),
   lat: text("lat"),
   lng: text("lng"),
   createdAt: ts(),

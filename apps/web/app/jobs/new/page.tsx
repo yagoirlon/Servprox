@@ -3,11 +3,17 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CustomerDTO, JobDTO, UserDTO } from "@ofp/shared";
+import {
+  formatPhoneBr,
+  validateDocument,
+  type DocumentType,
+} from "@ofp/shared";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DocumentField } from "@/components/document-field";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -52,6 +58,8 @@ export default function NewJobPage() {
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [customerDocumentType, setCustomerDocumentType] = useState<DocumentType | "">("");
+  const [customerDocument, setCustomerDocument] = useState("");
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -103,6 +111,13 @@ export default function NewJobPage() {
       setError("Informe o nome do novo cliente.");
       return;
     }
+    if (customerMode === "new") {
+      const documentError = validateDocument(customerDocumentType || null, customerDocument);
+      if (documentError) {
+        setError(documentError);
+        return;
+      }
+    }
     if (scheduleNow && !startsAt) {
       setError("Escolha a data e o horário de início.");
       return;
@@ -116,6 +131,8 @@ export default function NewJobPage() {
           name: customerName.trim(),
           email: customerEmail.trim() || undefined,
           phone: customerPhone.trim() || undefined,
+          documentType: customerDocumentType || undefined,
+          document: customerDocument || undefined,
         });
         resolvedCustomerId = customer.id;
       }
@@ -211,11 +228,22 @@ export default function NewJobPage() {
                   </div>
                   <div>
                     <label htmlFor="customer-phone" className="mb-1.5 block text-xs font-semibold text-fg-muted">Telefone</label>
-                    <Input id="customer-phone" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} placeholder="(86) 99999-0000" />
+                    <Input id="customer-phone" value={customerPhone} onChange={(event) => setCustomerPhone(formatPhoneBr(event.target.value))} placeholder="(86) 99999-0000" />
                   </div>
                   <div>
                     <label htmlFor="customer-email" className="mb-1.5 block text-xs font-semibold text-fg-muted">E-mail</label>
                     <Input id="customer-email" type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} placeholder="jordan@example.com" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <DocumentField
+                      documentType={customerDocumentType}
+                      document={customerDocument}
+                      onChange={(documentType, documentDigits) => {
+                        setCustomerDocumentType(documentType);
+                        setCustomerDocument(documentDigits);
+                      }}
+                      idPrefix="job-customer"
+                    />
                   </div>
                 </div>
               )}

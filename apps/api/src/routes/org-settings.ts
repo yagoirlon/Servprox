@@ -5,8 +5,13 @@ import { eq } from "drizzle-orm";
 import { db, orgs } from "@ofp/db";
 import {
   DEFAULT_BUSINESS_SETTINGS,
+  formatBrazilianAddress,
+  isValidCep,
+  isValidCnpj,
   mergeBusinessSettings,
+  onlyDigits,
   validateMessageTemplate,
+  type BrazilianAddress,
   type MessageTemplateKind,
 } from "@ofp/shared";
 import { resolveOrgId } from "./org.js";
@@ -161,18 +166,70 @@ export const businessSettingsSchema = z.object({
   }).default(DEFAULT_BUSINESS_SETTINGS.portal),
 });
 
-const patchBody = z.object({
-  name: z.string().min(1).optional(),
-  timezone: z.string().min(1).optional(),
-  logoUrl: z.string().url().nullable().optional(),
-  brandColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
-  documentFooter: z.string().nullable().optional(),
-  publicEmail: z.string().email().nullable().optional(),
-  publicPhone: z.string().nullable().optional(),
-  publicAddress: z.string().nullable().optional(),
-  removeOpenFieldProAttribution: z.boolean().optional(),
-  businessSettings: businessSettingsSchema.optional(),
-});
+const patchBody = z
+  .object({
+    name: z.string().min(1).optional(),
+    timezone: z.string().min(1).optional(),
+    logoUrl: z.string().url().nullable().optional(),
+    brandColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+    documentFooter: z.string().nullable().optional(),
+    publicEmail: z.string().email().nullable().optional(),
+    publicPhone: z.string().nullable().optional(),
+    publicAddress: z.string().nullable().optional(),
+    removeOpenFieldProAttribution: z.boolean().optional(),
+    businessSettings: businessSettingsSchema.optional(),
+    // Brazilian company registration (Fase 1). CNPJ stored as digits only.
+    document: z.string().nullable().optional(),
+    postalCode: z.string().nullable().optional(),
+    street: z.string().nullable().optional(),
+    number: z.string().nullable().optional(),
+    complement: z.string().nullable().optional(),
+    neighborhood: z.string().nullable().optional(),
+    city: z.string().nullable().optional(),
+    state: z.string().nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.document && !isValidCnpj(data.document)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["document"],
+        message: "CNPJ inválido. Confira os 14 números do CNPJ.",
+      });
+    }
+    if (data.postalCode && !isValidCep(data.postalCode)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["postalCode"],
+        message: "CEP inválido. Digite os 8 números do CEP.",
+      });
+    }
+    if (data.state && !/^[A-Za-z]{2}$/.test(data.state.trim())) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["state"],
+        message: "UF inválida. Use a sigla de 2 letras do estado.",
+      });
+    }
+  });
+
+const STRUCTURED_ADDRESS_KEYS = [
+  "postalCode",
+  "street",
+  "number",
+  "complement",
+  "neighborhood",
+  "city",
+  "state",
+] as const;
+
+/** Normalizes the company document/address patch: digits only for CNPJ/CEP, UF uppercase. */
+function normalizeOrgPatch(data: z.infer<typeof patchBody>): Record<string, unknown> {
+  const patch: Record<string, unknown> = { ...data };
+  if (data.document !== undefined) patch.document = onlyDigits(data.document) || null;
+  if (data.postalCode !== undefined) patch.postalCode = onlyDigits(data.postalCode) || null;
+  if (data.state !== undefined) patch.state = data.state?.trim().toUpperCase() || null;
+  return patch;
+}
 
 export async function orgSettingsRoutes(app: FastifyInstance) {
   await app.register(multipart, { limits: { files: 1, fileSize: 2 * 1024 * 1024, fields: 0 } });
@@ -189,10 +246,20 @@ export async function orgSettingsRoutes(app: FastifyInstance) {
     const parsed = patchBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     const { businessSettings, ...orgPatch } = parsed.data;
+    const [current] = await db.select().from(orgs).where(eq(orgs.id, orgId));
+    if (!current) return reply.code(404).send({ error: "organization not found" });
+    const patch = normalizeOrgPatch(orgPatch);
+    // Keep the legacy display address in sync: when structured address fields
+    // arrive without an explicit publicAddress, compose it from the merged row.
+    const sentStructured = STRUCTURED_ADDRESS_KEYS.some((key) => orgPatch[key] !== undefined);
+    if (sentStructured && orgPatch.publicAddress === undefined) {
+      const merged: BrazilianAddress = { ...current, ...patch };
+      patch.publicAddress = formatBrazilianAddress(merged, current.publicAddress) || null;
+    }
     const [row] = await db
       .update(orgs)
       .set({
-        ...orgPatch,
+        ...patch,
         ...(businessSettings ? { businessSettings } : {}),
         updatedAt: new Date(),
       })

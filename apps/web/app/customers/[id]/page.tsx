@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { formatMoney } from "@ofp/shared";
+import { formatDocument, formatMoney } from "@ofp/shared";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { JobStatusBadge } from "@/components/status-badge";
@@ -8,6 +8,7 @@ import { EditCustomerDialog } from "./edit-dialog";
 import { CustomerEquipment } from "./customer-equipment";
 import { CustomerServicePlans } from "./customer-service-plans";
 import { CustomerPortalLinks } from "./customer-portal-links";
+import { CustomerProperties } from "./customer-properties";
 
 export default async function CustomerDetailPage({
   params,
@@ -40,7 +41,16 @@ export default async function CustomerDetailPage({
       ) : customer ? (
         <PageHeader
           title={customer.name}
-          description={`${customer.email ?? "—"} · ${customer.phone ?? "—"} · added ${new Date(customer.createdAt).toLocaleDateString()}`}
+          description={[
+            customer.email ?? "—",
+            customer.phone ?? "—",
+            customer.document
+              ? `${customer.documentType === "PJ" ? "CNPJ" : "CPF"} ${formatDocument(customer.documentType, customer.document)}`
+              : null,
+            `added ${new Date(customer.createdAt).toLocaleDateString()}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
           actions={<EditCustomerDialog customer={customer} />}
         />
       ) : (
@@ -106,6 +116,10 @@ export default async function CustomerDetailPage({
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
         <CustomerServicePlans customerId={customerId} />
         <CustomerEquipment customerId={customerId} />
+      </div>
+
+      <div className="mt-6">
+        <CustomerProperties customerId={customerId} />
       </div>
 
       <div className="mt-6">

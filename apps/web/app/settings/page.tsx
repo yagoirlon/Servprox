@@ -4,9 +4,18 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, type BusinessSettingsDTO, type OrgSettingsDTO } from "@/lib/api";
+import {
+  formatBrazilianAddress,
+  formatCnpj,
+  formatPhoneBr,
+  hasStructuredAddress,
+  isValidCnpj,
+  type BrazilianAddress,
+} from "@ofp/shared";
 import { normalizeServiceAreas, validateBusinessHours } from "@/lib/business-settings-form";
 import { estimateDocumentHtml, invoiceDocumentHtml } from "@/lib/document-data";
 import { DocumentPreviewWorkbench, type DocumentPreviewItem } from "@/components/document-preview-workbench";
+import { BrazilianAddressForm } from "@/components/brazilian-address-form";
 import { MessageTemplatesEditor } from "@/components/settings/message-templates-editor";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
@@ -210,10 +219,28 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
       setError("Corrija o horário de funcionamento destacado antes de salvar.");
       return;
     }
+    if (form.document && !isValidCnpj(form.document)) {
+      setError("CNPJ inválido. Confira os 14 números do CNPJ da empresa.");
+      return;
+    }
     setSaving(true);
     setMessage(null);
     setError(null);
     try {
+      // The display address in documents is composed from the structured
+      // fields when they are filled; otherwise the legacy address is kept.
+      const structuredAddress: BrazilianAddress = {
+        postalCode: form.postalCode,
+        street: form.street,
+        number: form.number,
+        complement: form.complement,
+        neighborhood: form.neighborhood,
+        city: form.city,
+        state: form.state,
+      };
+      const composedAddress = hasStructuredAddress(structuredAddress)
+        ? formatBrazilianAddress(structuredAddress, form.publicAddress)
+        : (form.publicAddress ?? "");
       const row = await api.patchOrg({
         name: form.name,
         timezone: form.timezone,
@@ -222,7 +249,15 @@ function BusinessSettingsTab({ tab, onDirtyChange }: { tab: Exclude<Tab, "team">
         documentFooter: form.documentFooter || null,
         publicEmail: form.publicEmail || null,
         publicPhone: form.publicPhone || null,
-        publicAddress: form.publicAddress || null,
+        publicAddress: composedAddress || null,
+        document: form.document || null,
+        postalCode: form.postalCode || null,
+        street: form.street || null,
+        number: form.number || null,
+        complement: form.complement || null,
+        neighborhood: form.neighborhood || null,
+        city: form.city || null,
+        state: form.state || null,
         removeOpenFieldProAttribution: form.removeOpenFieldProAttribution,
         businessSettings: form.businessSettings,
       });
@@ -356,9 +391,64 @@ function CompanySection({ form, updateOrg, updateSettings, logoBusy, onUploadLog
         <p className="mt-1 text-xs text-fg-dim">Você pode colar uma imagem já hospedada em vez de enviar um arquivo.</p>
       </div>
       <TextField label="E-mail público" name="email" type="email" autoComplete="email" value={form.publicEmail ?? ""} onChange={(value) => updateOrg("publicEmail", value || null)} />
-      <TextField label="Telefone público" name="tel" type="tel" autoComplete="tel" value={form.publicPhone ?? ""} onChange={(value) => updateOrg("publicPhone", value || null)} />
+      <label className="grid gap-1.5 text-sm text-fg-muted">
+        Telefone público
+        <Input
+          name="tel"
+          type="tel"
+          autoComplete="tel"
+          value={form.publicPhone ?? ""}
+          onChange={(event) => updateOrg("publicPhone", formatPhoneBr(event.target.value) || null)}
+          placeholder="(86) 99999-0000"
+        />
+      </label>
+      <label className="grid gap-1.5 text-sm text-fg-muted">
+        CNPJ
+        <Input
+          name="cnpj"
+          inputMode="numeric"
+          value={formatCnpj(form.document)}
+          onChange={(event) => updateOrg("document", event.target.value.replace(/\D/g, "").slice(0, 14) || null)}
+          placeholder="11.222.333/0001-81"
+          maxLength={18}
+        />
+      </label>
       <div className="md:col-span-2">
-        <TextField label="Endereço público" name="street-address" autoComplete="street-address" value={form.publicAddress ?? ""} onChange={(value) => updateOrg("publicAddress", value || null)} />
+        <p className="mb-3 text-sm font-semibold text-fg">Endereço da empresa</p>
+        <BrazilianAddressForm
+          value={{
+            postalCode: form.postalCode,
+            street: form.street,
+            number: form.number,
+            complement: form.complement,
+            neighborhood: form.neighborhood,
+            city: form.city,
+            state: form.state,
+          }}
+          onChange={(address) => {
+            updateOrg("postalCode", address.postalCode || null);
+            updateOrg("street", address.street || null);
+            updateOrg("number", address.number || null);
+            updateOrg("complement", address.complement || null);
+            updateOrg("neighborhood", address.neighborhood || null);
+            updateOrg("city", address.city || null);
+            updateOrg("state", address.state || null);
+          }}
+          idPrefix="org-address"
+        />
+        <p className="mt-2 text-xs text-fg-dim">
+          O endereço exibido em faturas e orçamentos é montado a partir destes campos.
+          {form.publicAddress && !hasStructuredAddress({
+            postalCode: form.postalCode,
+            street: form.street,
+            number: form.number,
+            neighborhood: form.neighborhood,
+            city: form.city,
+            state: form.state,
+          })
+            ? ` Endereço atual nos documentos: ${form.publicAddress}.`
+            : ""}
+        </p>
       </div>
       <label className="flex items-center gap-2 text-sm text-fg-muted md:col-span-2">
         <input
