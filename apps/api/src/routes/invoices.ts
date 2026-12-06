@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { eq, and, asc, desc, ne, sql } from "drizzle-orm";
-import { db, invoices, invoiceLineItems, payments, jobs, lineItems, orgs } from "@ofp/db";
+import { db, invoices, invoiceLineItems, payments, jobs, lineItems, orgs, users } from "@ofp/db";
 import { billingCurrency, mergeBusinessSettings } from "@ofp/shared";
 import {
   applyPaymentWithRules,
@@ -93,16 +93,22 @@ export async function invoiceRoutes(app: FastifyInstance) {
     try { await req.jwtVerify(); } catch { return reply.code(401).send({error:"Entre na sua conta."}); }
     const actor=req.user;
     if (!z.string().uuid().safeParse(actor.orgId).success || !["owner","dispatcher"].includes(actor.role)) return reply.code(403).send({error:"Acesso restrito."});
+    if(!z.string().uuid().safeParse(actor.userId).success)return reply.code(401).send({error:"Sessão inválida."});
+    const [activeUser]=await db.select({role:users.role}).from(users).where(and(eq(users.id,actor.userId),eq(users.orgId,actor.orgId),eq(users.active,true))).limit(1);
+    if(!activeUser||activeUser.role!==actor.role)return reply.code(403).send({error:"Acesso restrito."});
     const orgId=actor.orgId;
     const rows=await db.select({id:invoices.id,number:invoices.number,total:invoices.total,status:invoices.status,dueAt:invoices.dueAt}).from(invoices).where(eq(invoices.orgId,orgId)).orderBy(desc(invoices.createdAt));
-    const receipts=await db.select({invoiceId:payments.invoiceId,amount:payments.amount,paidAt:payments.paidAt,method:payments.method}).from(payments).where(eq(payments.orgId,orgId));
+    const receipts=await db.select({id:payments.id,invoiceId:payments.invoiceId,amount:payments.amount,paidAt:payments.paidAt,method:payments.method}).from(payments).where(eq(payments.orgId,orgId)).orderBy(desc(payments.paidAt),payments.id);
     const paid=new Map<string,number>();
     for(const p of receipts)paid.set(p.invoiceId,(paid.get(p.invoiceId)??0)+p.amount);
     const list=rows.map(i=>({...i,paid:paid.get(i.id)??0,remaining:Math.max(0,i.total-(paid.get(i.id)??0))}));
     const active=list.filter(i=>i.status==="sent");
     const valid=new Set(list.filter(i=>i.status!=="void").map(i=>i.id));
     const actual=receipts.filter(p=>valid.has(p.invoiceId));
-    return {currency:billingCurrency(),received:actual.reduce((sum,p)=>sum+p.amount,0),outstanding:active.reduce((sum,i)=>sum+i.remaining,0),overdue:active.filter(i=>i.dueAt&&i.dueAt.getTime()<Date.now()).reduce((sum,i)=>sum+i.remaining,0),draft:list.filter(i=>i.status==="draft").reduce((sum,i)=>sum+i.total,0),invoices:list.slice(0,100)};
+    const monthFormatter=new Intl.DateTimeFormat("pt-BR",{year:"numeric",month:"2-digit",timeZone:"America/Sao_Paulo"});
+    const currentMonth=monthFormatter.format(new Date());
+    const byId=new Map(list.map(i=>[i.id,i.number]));
+    return {currency:billingCurrency(),receivedMonth:actual.filter(p=>monthFormatter.format(p.paidAt)===currentMonth).reduce((sum,p)=>sum+p.amount,0),paymentCount:actual.length,recentPayments:actual.slice(0,30).map(p=>({...p,number:byId.get(p.invoiceId)??""})),invoiceCount:list.length,received:actual.reduce((sum,p)=>sum+p.amount,0),outstanding:active.reduce((sum,i)=>sum+i.remaining,0),overdue:active.filter(i=>i.dueAt&&i.dueAt.getTime()<Date.now()).reduce((sum,i)=>sum+i.remaining,0),draft:list.filter(i=>i.status==="draft").reduce((sum,i)=>sum+i.total,0),invoices:list.slice(0,100)};
   });
 
   app.get("/:id", async (req, reply) => {

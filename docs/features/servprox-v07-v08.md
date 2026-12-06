@@ -5,6 +5,8 @@
 - Para base nova brasileira, configurar NEXT_PUBLIC_SERVPROX_CURRENCY=BRL no ambiente de execução da API e no build Next.js. A ausência da variável mantém o modo legado USD. Não mudar a moeda de uma base existente sem classificar e reconciliar os registros históricos (incluindo propostas originalmente em BRL) e encerrar checkouts USD pendentes. Não há conversão cambial automática.
 - No modo BRL, checkout e webhook Stripe USD são bloqueados; somente registro manual de pagamentos confirmados. A aprovação de nova proposta em BRL exige modo BRL. Mercado Pago/PIX/split/repasses não implementados.
 
+No Windows PowerShell, para testar localmente uma base nova ou já conferida, execute na raiz do repositório: `$env:NEXT_PUBLIC_SERVPROX_CURRENCY = 'BRL'` antes de `pnpm dev`. Reinicie API e web após a alteração. Em Compose de produção, a variável do arquivo .env é passada para API e build web, mas o marketplace permanece bloqueado em produção.
+
 ## Conta de cliente
 - /cliente: cadastro independente, login, logout, lista paginada, filtros e vinculação de pedido pelo link privado válido.
 - /servicos: pedidos feitos durante a sessão do consumidor são ligados à conta; visitantes recebem um link de acompanhamento.

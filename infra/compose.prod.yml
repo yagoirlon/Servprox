@@ -62,6 +62,8 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
       CORS_ORIGIN: ${CORS_ORIGIN:?Set the exact HTTPS web origin}
       PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:?Set the exact HTTPS web origin}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:?Set the public HTTPS origin}
+      NEXT_PUBLIC_SERVPROX_CURRENCY: ${NEXT_PUBLIC_SERVPROX_CURRENCY:-USD}
       TRUST_PROXY: "true"
       OFP_ALLOW_PUBLIC_REGISTRATION: ${OFP_ALLOW_PUBLIC_REGISTRATION:-false}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
@@ -92,6 +94,7 @@ services:
       dockerfile: apps/web/Dockerfile
       args:
         NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:?Set the public HTTPS origin; the client appends /api}
+        NEXT_PUBLIC_SERVPROX_CURRENCY: ${NEXT_PUBLIC_SERVPROX_CURRENCY:-USD}
     environment:
       OFP_SPONSOR_ENABLED: ${OFP_SPONSOR_ENABLED:-false}
       OFP_SPONSOR_NAME: ${OFP_SPONSOR_NAME:-}
