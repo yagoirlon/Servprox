@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { and, eq, sql } from "drizzle-orm";
 import { db, invoices, payments } from "@ofp/db";
+import { billingCurrency } from "@ofp/shared";
 import { applyPayment } from "../invoicing.js";
 import { safeEmitActivity } from "../activities.js";
 import { safeEmitEvent } from "../plugins/bus.js";
@@ -18,6 +19,7 @@ export async function stripeWebhookRoute(app: FastifyInstance) {
   });
 
   app.post("/stripe/webhook", async (req, reply) => {
+    if(billingCurrency()==="BRL")return reply.code(503).send({error:"Stripe em USD desativado no modo BRL."});
     const secret = process.env.STRIPE_WEBHOOK_SECRET;
     const key = process.env.STRIPE_SECRET_KEY;
     if (!secret || !key) return reply.code(501).send({ error: "Stripe webhook not configured" });

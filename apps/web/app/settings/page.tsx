@@ -54,7 +54,7 @@ export default function SettingsPage() {
   const [dirty, setDirty] = useState(false);
 
   const selectTab = (next: Tab) => {
-    if (next === "team" && dirty && !window.confirm("Discard unsaved business settings?")) return;
+    if (next === "team" && dirty && !window.confirm("Descartar alterações não salvas?")) return;
     setTab(next);
     const url = new URL(window.location.href);
     url.searchParams.set("section", next);
@@ -753,7 +753,7 @@ function PortalSection({ settings, updateSettings }: SettingsProps) {
       values={settings.portal}
       labels={{
         enabled: "Customer portal enabled",
-        showSponsorSlot: "Show sponsor slot when allowed",
+        showSponsorSlot: "Exibir anúncio quando permitido",
         allowEstimateApproval: "Allow estimate approval",
         allowInvoicePayment: "Allow invoice payment",
         allowServiceHistory: "Show service history",
@@ -1013,13 +1013,13 @@ function SettingsPreview({ form, tab }: { form: OrgSettingsDTO; tab: Exclude<Tab
             </div>
           ) : tab === "payments" ? (
             <div className="mt-4 grid gap-2 text-sm text-fg-muted">
-              <p><strong className="text-fg">Online payments:</strong> {form.businessSettings.payments.onlinePaymentsEnabled ? "enabled" : "disabled"}</p>
+              <p><strong className="text-fg">Online payments:</strong> {form.businessSettings.payments.onlinePaymentsEnabled ? "habilitado" : "desabilitado"}</p>
               <p><strong className="text-fg">Manual methods:</strong> {[
                 form.businessSettings.payments.allowManualCash ? "Cash" : null,
                 form.businessSettings.payments.allowManualCheck ? "Check" : null,
                 form.businessSettings.payments.allowManualCard ? "Card" : null,
               ].filter(Boolean).join(", ") || "none enabled"}</p>
-              <p><strong className="text-fg">Partial payments:</strong> {form.businessSettings.payments.allowPartialPayments ? "allowed" : "blocked — full balance required"}</p>
+              <p><strong className="text-fg">Pagamentos parciais:</strong> {form.businessSettings.payments.allowPartialPayments ? "permitido" : "bloqueado — exige o saldo integral"}</p>
               <p><strong className="text-fg">Tips:</strong> {form.businessSettings.payments.tipsEnabled ? "enabled" : "disabled"}</p>
             </div>
           ) : (
@@ -1027,9 +1027,9 @@ function SettingsPreview({ form, tab }: { form: OrgSettingsDTO; tab: Exclude<Tab
               <p>Prazo da fatura: {form.businessSettings.invoice.dueTerm === "net_days" ? `Net ${form.businessSettings.invoice.netDays}` : form.businessSettings.invoice.dueTerm.replaceAll("_", " ")}</p>
               <p>Número da fatura: {form.businessSettings.numbering.invoicePrefix}-{form.businessSettings.numbering.invoiceNextNumber}</p>
               <p>Estimate: expires in {form.businessSettings.estimate.expirationDays} days · {form.businessSettings.estimate.approvalMode.replaceAll("_", " ")}</p>
-              <p>Pagamentos: {form.businessSettings.payments.onlinePaymentsEnabled ? "online habilitado" : "somente manual"} · pagamentos parciais {form.businessSettings.payments.allowPartialPayments ? "allowed" : "blocked"}</p>
+              <p>Pagamentos: {form.businessSettings.payments.onlinePaymentsEnabled ? "online habilitado" : "somente manual"} · pagamentos parciais {form.businessSettings.payments.allowPartialPayments ? "permitido" : "bloqueado"}</p>
               <p>Impostos: {form.businessSettings.taxes.taxEnabled ? `${form.businessSettings.taxes.taxLabel} ${form.businessSettings.taxes.defaultTaxRateBps / 100}%` : "disabled"}</p>
-              <p>Portal: {form.businessSettings.portal.enabled ? "enabled" : "disabled"} · espaço de anúncio {form.businessSettings.portal.showSponsorSlot ? "allowed" : "hidden"}</p>
+              <p>Portal: {form.businessSettings.portal.enabled ? "enabled" : "disabled"} · espaço de anúncio {form.businessSettings.portal.showSponsorSlot ? "permitido" : "oculto"}</p>
             </div>
           )}
         </div>

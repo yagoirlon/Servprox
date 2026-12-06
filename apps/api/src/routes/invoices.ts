@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { eq, and, asc, desc, ne, sql } from "drizzle-orm";
 import { db, invoices, invoiceLineItems, payments, jobs, lineItems, orgs } from "@ofp/db";
-import { mergeBusinessSettings } from "@ofp/shared";
+import { billingCurrency, mergeBusinessSettings } from "@ofp/shared";
 import {
   applyPaymentWithRules,
   defaultInvoiceDueAt,
@@ -102,7 +102,7 @@ export async function invoiceRoutes(app: FastifyInstance) {
     const active=list.filter(i=>i.status==="sent");
     const valid=new Set(list.filter(i=>i.status!=="void").map(i=>i.id));
     const actual=receipts.filter(p=>valid.has(p.invoiceId));
-    return {received:actual.reduce((sum,p)=>sum+p.amount,0),outstanding:active.reduce((sum,i)=>sum+i.remaining,0),overdue:active.filter(i=>i.dueAt&&i.dueAt.getTime()<Date.now()).reduce((sum,i)=>sum+i.remaining,0),draft:list.filter(i=>i.status==="draft").reduce((sum,i)=>sum+i.total,0),invoices:list.slice(0,100)};
+    return {currency:billingCurrency(),received:actual.reduce((sum,p)=>sum+p.amount,0),outstanding:active.reduce((sum,i)=>sum+i.remaining,0),overdue:active.filter(i=>i.dueAt&&i.dueAt.getTime()<Date.now()).reduce((sum,i)=>sum+i.remaining,0),draft:list.filter(i=>i.status==="draft").reduce((sum,i)=>sum+i.total,0),invoices:list.slice(0,100)};
   });
 
   app.get("/:id", async (req, reply) => {
@@ -358,6 +358,7 @@ export async function invoiceRoutes(app: FastifyInstance) {
   });
 
   app.post("/:id/checkout", { preHandler: checkoutRateLimit }, async (req, reply) => {
+    if (billingCurrency()==="BRL") return reply.code(503).send({error:"Pagamento online em reais ainda não habilitado. Registre pagamentos confirmados manualmente."});
     const orgId = await resolveOrgId(req);
     const { id } = req.params as { id: string };
     const key = process.env.STRIPE_SECRET_KEY;

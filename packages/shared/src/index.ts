@@ -1,3 +1,5 @@
+import { formatBillingMoney } from "./money.js";
+export * from "./money.js";
 export * from "./marketplace.js";
 export * from "./sponsors.js";
 export * from "./documents.js";
@@ -32,7 +34,7 @@ export type Money = number; // cents, integer
 
 /** Render integer cents as a dollar string. Canonical formatter for web/mobile. */
 export function formatMoney(cents: Money): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return formatBillingMoney(cents);
 }
 
 export interface CustomerDTO {

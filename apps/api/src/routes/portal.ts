@@ -16,7 +16,7 @@ import {
   customerServicePlans,
   servicePlanVisits,
 } from "@ofp/db";
-import { mergeBusinessSettings, type PortalLinkScope } from "@ofp/shared";
+import { billingCurrency, mergeBusinessSettings, type PortalLinkScope } from "@ofp/shared";
 import {
   DEFAULT_PORTAL_LINK_TTL_DAYS,
   decryptPortalToken,
@@ -339,7 +339,7 @@ export async function portalRoutes(app: FastifyInstance) {
       }
     }
 
-    const stripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
+    const stripeConfigured = billingCurrency()==="USD" && Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
     const totalRemaining = balanceInvoices.reduce((sum, inv) => sum + inv.remaining, 0);
 
     return {
@@ -369,6 +369,7 @@ export async function portalRoutes(app: FastifyInstance) {
   });
 
   app.post("/:token/checkout", { preHandler: portalCheckoutRateLimit }, async (req, reply) => {
+    if (billingCurrency()==="BRL") return reply.code(503).send({error:"Pagamento online em reais ainda não habilitado."});
     const { token } = req.params as { token: string };
     const parsed = checkoutBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });

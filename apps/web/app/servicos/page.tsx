@@ -18,12 +18,12 @@ export default function PublicServicesPage() {
   const [error,setError]=useState("");
   const [selected,setSelected]=useState<PublicProfile|null>(null);
   const [viewProfile,setViewProfile]=useState<PublicProfile|null>(null);
-  const [stats,setStats]=useState<{completed:number;inProgress:number}|null>(null);
+  const [stats,setStats]=useState<{completed:number;inProgress:number;average:number;reviewCount:number}|null>(null);
   const [statsError,setStatsError]=useState(false);
   useEffect(()=>{
     if(!viewProfile)return;
     let active=true;
-    marketplaceRequest<{completed:number;inProgress:number}>("/marketplace/profiles/"+encodeURIComponent(viewProfile.id)+"/statistics").then(value=>{if(active)setStats(value);}).catch(()=>{if(active)setStatsError(true);});
+    marketplaceRequest<{completed:number;inProgress:number;average:number;reviewCount:number}>("/marketplace/profiles/"+encodeURIComponent(viewProfile.id)+"/statistics").then(value=>{if(active)setStats(value);}).catch(()=>{if(active)setStatsError(true);});
     return ()=>{active=false;};
   },[viewProfile]);
   const [customerName,setCustomerName]=useState("");
@@ -32,6 +32,7 @@ export default function PublicServicesPage() {
   const [consent,setConsent]=useState(false);
   const [sending,setSending]=useState(false);
   const [feedback,setFeedback]=useState("");
+  const [trackingToken,setTrackingToken]=useState("");
   useEffect(()=>{
     let cancelled=false;
     setLoading(true);setError("");setResults([]);
@@ -44,8 +45,8 @@ export default function PublicServicesPage() {
   },[search,offset]);
   async function sendQuote(event:React.FormEvent){
     event.preventDefault();if(!selected||sending)return;
-    setSending(true);setFeedback("");
-    try{await marketplaceRequest("/marketplace/leads","POST",{profileId:selected.id,customerName,contact,message,consent});setSelected(null);setCustomerName("");setContact("");setMessage("");setConsent(false);setFeedback("Pedido enviado! O profissional poderá entrar em contato pelos dados fornecidos.");}
+    setSending(true);setFeedback("");setTrackingToken("");
+    try{const result=await marketplaceRequest<{token:string}>("/marketplace/leads","POST",{profileId:selected.id,customerName,contact,message,consent});setTrackingToken(result.token);setSelected(null);setCustomerName("");setContact("");setMessage("");setConsent(false);setFeedback("Pedido enviado! O profissional poderá entrar em contato pelos dados fornecidos.");}
     catch(e){setFeedback(e instanceof Error?e.message:"Não foi possível enviar.");}
     finally{setSending(false);}
   }
@@ -58,10 +59,12 @@ export default function PublicServicesPage() {
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-700 font-black text-white">SP</span>
             <span className="text-xl font-black tracking-tight">Serv<span className="text-teal-700">Prox</span></span>
           </Link>
+          <Link href="/cliente" className="rounded-lg border border-teal-700 px-4 py-2.5 text-sm font-semibold text-teal-800">Área do cliente</Link>
           <Link href="/marketplace" className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-800 no-underline hover:bg-slate-100">Área do profissional</Link>
           <Link href="/cadastro" className="rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white no-underline">Cadastrar meu serviço</Link>
         </div>
       </header>
+      {trackingToken&&<section role="status" className="mx-auto my-4 max-w-6xl rounded-xl border border-teal-200 bg-teal-50 p-4"><p className="font-bold">Solicitação enviada!</p><p className="text-sm">Guarde o acompanhamento ou consulte sua conta de cliente.</p><div className="mt-2 flex flex-wrap gap-4"><Link className="font-semibold underline" href={"/acompanhar#"+trackingToken}>Acompanhar solicitação</Link><Link className="font-semibold underline" href="/cliente">Meus serviços</Link></div></section>}
       <section className="bg-slate-900 text-white">
         <div className="mx-auto max-w-6xl px-5 py-12 md:py-20">
           <p className="mb-4 text-xs font-bold uppercase tracking-widest text-teal-300">Serviços perto de você</p>
@@ -134,7 +137,7 @@ export default function PublicServicesPage() {
           <div className="mt-5 space-y-4">
             <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-bold">Sobre o profissional</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm">{viewProfile.description}</p></section>
             <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-bold">Portfólio de trabalhos</h3><p className="mt-2 text-sm text-slate-600">A publicação de trabalhos autorizados ainda não está disponível.</p></section>
-            <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-bold">Avaliações verificadas</h3><p className="mt-2 text-sm text-slate-600">As avaliações de contratações verificadas ainda não estão disponíveis.</p></section>
+            <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-bold">Avaliações verificadas</h3><p className="mt-2 text-sm text-slate-600">{stats?.reviewCount ? `${stats.average.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})} de 5 estrelas · ${stats.reviewCount} avaliação(ões) de serviços contratados pelo Servprox` : "Nenhuma avaliação de contratação disponível."}</p></section>
             <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-bold">Serviços em andamento</h3><p className="mt-2 text-sm text-slate-600">O acompanhamento individual será reservado aos clientes responsáveis pela contratação. Nenhum dado privado é exibido neste perfil.</p></section>
           </div>
           <button type="button" onClick={()=>{setSelected(viewProfile);setViewProfile(null);setFeedback("");}} className="mt-5 w-full rounded-lg bg-teal-700 p-3 font-bold text-white">Solicitar orçamento</button>

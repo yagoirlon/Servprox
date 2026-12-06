@@ -204,7 +204,7 @@ export default function InvoiceDetailPage() {
     const cents = Math.round(parseFloat(payAmount || "0") * 100);
     if (cents <= 0) return;
     if (cents > remaining) {
-      setPayError(`Amount cannot exceed the remaining balance of ${formatMoney(remaining)}.`);
+      setPayError(`O valor não pode exceder o saldo de ${formatMoney(remaining)}.`);
       return;
     }
     setPaySubmitting(true);
@@ -335,7 +335,7 @@ export default function InvoiceDetailPage() {
                   {confirmAction === "sent"
                     ? `This will mark invoice ${invoice?.number} as sent to the customer.`
                     : confirmAction === "paid"
-                    ? `Record a payment of ${formatMoney(Math.max(0, remaining))} on invoice ${invoice?.number} and mark it as paid.`
+                    ? `Registrar pagamento de ${formatMoney(Math.max(0, remaining))} na fatura ${invoice?.number} e marcá-la como paga.`
                     : `This will void invoice ${invoice?.number}. This cannot be undone.`}
                 </p>
                 {actionError && (
@@ -390,7 +390,7 @@ export default function InvoiceDetailPage() {
                 )}
 
                 <p className="text-xs text-fg-muted mb-3">
-                  Invoice {invoice.number} · {formatMoney(invoice.total)} total · {formatMoney(Math.max(0, remaining))} remaining
+                  Fatura {invoice.number} · Total {formatMoney(invoice.total)} · Saldo {formatMoney(Math.max(0, remaining))}
                 </p>
 
                 <div className="space-y-4">
@@ -909,7 +909,7 @@ export default function InvoiceDetailPage() {
           kind="invoice"
           documentId={invoiceId}
           title={`Email invoice ${invoice.number}`}
-          description="Sends the customer a copy of this invoice using your message template settings."
+          description="Envia ao cliente uma cópia desta fatura utilizando as configurações do modelo de mensagem."
         />
       )}
     </div>

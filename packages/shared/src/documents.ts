@@ -1,3 +1,4 @@
+import { formatBillingMoney } from "./money.js";
 import type { BusinessSettings } from "./business-settings.js";
 
 export type FieldDocumentKind = "estimate" | "invoice" | "receipt" | "work_order" | "service_plan";
@@ -195,7 +196,7 @@ export function renderFieldDocumentHtml(data: FieldDocumentData): string {
 }
 
 export function formatDocumentCents(cents: DocumentMoney): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return formatBillingMoney(cents);
 }
 
 function formatCents(cents: DocumentMoney): string {

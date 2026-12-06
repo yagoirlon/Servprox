@@ -614,10 +614,26 @@ export const marketplaceProfiles = pgTable("marketplace_profiles", {
   lookup: index("marketplace_profile_lookup_idx").on(t.published, t.blocked, t.category, t.cityKey, t.state),
 }));
 
+// Independent consumer identities; these never receive an organization JWT.
+export const marketplaceConsumers = pgTable("marketplace_consumers", {
+  id: id(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: ts(),
+}, (t) => ({ emailUnique: uniqueIndex("marketplace_consumers_email_uq").on(t.email) }));
+
+export const marketplaceConsumerSessions = pgTable("marketplace_consumer_sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  consumerId: uuid("consumer_id").notNull().references(() => marketplaceConsumers.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => ({ consumerLookup: index("marketplace_consumer_sessions_consumer_idx").on(t.consumerId) }));
+
 export const marketplaceLeads = pgTable("marketplace_leads", {
   id: id(),
   profileId: uuid("profile_id").notNull().references(() => marketplaceProfiles.id, { onDelete: "cascade" }),
   orgId: orgId(),
+  consumerId: uuid("consumer_id").references(() => marketplaceConsumers.id, { onDelete: "set null" }),
   customerName: text("customer_name").notNull(),
   contact: text("contact").notNull(),
   message: text("message").notNull(),
@@ -630,7 +646,7 @@ export const marketplaceLeads = pgTable("marketplace_leads", {
   trackingExpiresAt: timestamp("tracking_expires_at", {withTimezone:true}),
   jobId: uuid("job_id").references(()=>jobs.id,{onDelete:"set null"}),
   createdAt: ts(),
-}, (t) => ({ orgLookup: index("marketplace_leads_org_idx").on(t.orgId, t.createdAt), trackingUnique: uniqueIndex("marketplace_leads_tracking_uq").on(t.trackingHash) }));
+}, (t) => ({ orgLookup: index("marketplace_leads_org_idx").on(t.orgId, t.createdAt), trackingUnique: uniqueIndex("marketplace_leads_tracking_uq").on(t.trackingHash), consumerLookup: index("marketplace_leads_consumer_idx").on(t.consumerId, t.createdAt) }));
 
 export const marketplaceCampaigns = pgTable("marketplace_campaigns", {
   id: id(),
