@@ -137,10 +137,12 @@ export default function InvoiceDetailPage() {
   }, [paymentSettings]);
 
   // ── Status actions ──
-  async function downloadPdf() {
+  async function downloadPdf(regenerate = false) {
+    if (regenerate && !window.confirm("Gerar uma nova versão do PDF com os dados e a moeda atuais? Guarde a cópia anterior se precisar do histórico.")) return;
     setDownloadingPdf(true);
     setActionError(null);
     try {
+      if (regenerate) await api.regenerateInvoicePdf(invoiceId);
       const { blob, filename } = await api.invoicePdf(invoiceId);
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -576,9 +578,9 @@ export default function InvoiceDetailPage() {
           actions={
             <div className="flex gap-2 flex-wrap">
               {(invoice.status === "draft" || invoice.status === "sent" || invoice.status === "paid") && (
-                <Button size="sm" variant="secondary" disabled={downloadingPdf} onClick={() => void downloadPdf()}>
+                <><Button size="sm" variant="secondary" disabled={downloadingPdf} onClick={() => void downloadPdf()}>
                   {downloadingPdf ? "Preparando…" : "Baixar PDF"}
-                </Button>
+                </Button><Button size="sm" variant="secondary" disabled={downloadingPdf} onClick={() => void downloadPdf(true)}>Atualizar PDF</Button></>
               )}
               {(invoice.status === "draft" || invoice.status === "sent" || invoice.status === "paid") && (
                 <Button size="sm" variant="secondary" onClick={() => setEmailOpen(true)}>
@@ -592,7 +594,7 @@ export default function InvoiceDetailPage() {
               )}
               {(invoice.status === "draft" || invoice.status === "sent") && (
                 <Button size="sm" variant="danger" onClick={() => setConfirmAction("void")}>
-                  Void
+                  Cancelar fatura
                 </Button>
               )}
               {(invoice.status === "draft" || invoice.status === "sent") && remaining > 0 && (
@@ -661,13 +663,13 @@ export default function InvoiceDetailPage() {
                     </div>
                     {invoice.pricing && invoice.pricing.discount > 0 && (
                       <div className="flex justify-between items-center">
-                        <span className="text-xs text-fg-muted">{invoice.pricing.discountLabel || "Discount"}</span>
+                        <span className="text-xs text-fg-muted">{invoice.pricing.discountLabel || "Desconto"}</span>
                         <span className="text-sm text-fg tabular-nums">-{formatMoney(invoice.pricing.discount)}</span>
                       </div>
                     )}
                     {invoice.pricing && invoice.pricing.tax > 0 && (
                       <div className="flex justify-between items-center">
-                        <span className="text-xs text-fg-muted">{invoice.pricing.taxLabel || "Tax"}</span>
+                        <span className="text-xs text-fg-muted">{invoice.pricing.taxLabel || "Imposto"}</span>
                         <span className="text-sm text-fg tabular-nums">{formatMoney(invoice.pricing.tax)}</span>
                       </div>
                     )}
@@ -697,7 +699,7 @@ export default function InvoiceDetailPage() {
                       <div className="flex justify-between items-center pt-3 border-t border-border">
                         <span className="text-xs text-fg-muted">Vencimento</span>
                         <span className="text-sm text-fg">
-                          {new Date(invoice.dueAt).toLocaleDateString(undefined, {
+                          {new Date(invoice.dueAt).toLocaleDateString("pt-BR", {
                             year: "numeric",
                             month: "short",
                             day: "numeric",
@@ -709,7 +711,7 @@ export default function InvoiceDetailPage() {
                       <div className="flex justify-between items-center">
                         <span className="text-xs text-fg-muted">Criada em</span>
                         <span className="text-sm text-fg">
-                          {new Date(invoice.createdAt).toLocaleDateString(undefined, {
+                          {new Date(invoice.createdAt).toLocaleDateString("pt-BR", {
                             year: "numeric",
                             month: "short",
                             day: "numeric",
@@ -789,7 +791,7 @@ export default function InvoiceDetailPage() {
                       </p>
                       {invoice.status === "draft" && (
                         <Button size="sm" variant="secondary" className="mt-3" onClick={openAddLine}>
-                          Add line item
+                          Adicionar item
                         </Button>
                       )}
                     </div>
@@ -814,23 +816,23 @@ export default function InvoiceDetailPage() {
                               {confirmingDeleteId === item.id ? (
                                 <>
                                   <Button size="sm" variant="danger" onClick={() => handleDeleteLine(item.id)}>
-                                    Delete
+                                    Excluir
                                   </Button>
                                   <Button size="sm" variant="secondary" onClick={() => setConfirmingDeleteId(null)}>
-                                    Keep
+                                    Manter
                                   </Button>
                                 </>
                               ) : (
                                 <>
                                   <Button size="sm" variant="secondary" onClick={() => openEditLine(item)}>
-                                    Edit
+                                    Editar
                                   </Button>
                                   <Button
                                     size="sm"
                                     variant="danger"
                                     onClick={() => { setDeleteError(null); setConfirmingDeleteId(item.id); }}
                                   >
-                                    Remove
+                                    Remover
                                   </Button>
                                 </>
                               )}
@@ -846,7 +848,7 @@ export default function InvoiceDetailPage() {
                       </div>
                       {invoice.status === "draft" && (
                         <Button size="sm" variant="secondary" className="self-start mt-2" onClick={openAddLine}>
-                          Add line item
+                          Adicionar item
                         </Button>
                       )}
                     </div>
@@ -861,13 +863,13 @@ export default function InvoiceDetailPage() {
                   <CardDescription>
                     {invoice.payments.length === 0
                       ? "Nenhum pagamento"
-                      : `${invoice.payments.length} payment${invoice.payments.length !== 1 ? "s" : ""}`}
+                      : `${invoice.payments.length} pagamento${invoice.payments.length !== 1 ? "s" : ""}`}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {invoice.payments.length === 0 ? (
                     <p className="text-sm text-fg-muted py-4 text-center">
-                      No payments recorded for this invoice.
+                      Nenhum pagamento registrado nesta fatura.
                     </p>
                   ) : (
                     <div className="flex flex-col gap-2">
@@ -885,7 +887,7 @@ export default function InvoiceDetailPage() {
                             </span>
                           </div>
                           <span className="text-xs text-fg-dim">
-                            {new Date(p.paidAt).toLocaleDateString(undefined, {
+                            {new Date(p.paidAt).toLocaleDateString("pt-BR", {
                               month: "short",
                               day: "numeric",
                             })}

@@ -27,3 +27,11 @@ Roteiro manual:
 
 ## Limites
 Não verifica identidade nem e-mail. Não oferece recuperação de senha, checkout PIX, custódia ou repasse automático. Avaliações exibidas no perfil são avaliações do atendimento pelo cliente, não notas de reputação do cliente. O bloqueio de produção permanece. Sem publicação ou movimentação financeira nesta atualização.
+
+## Correções de nacionalização e fatura PDF
+
+Para uma instalação de testes em que os valores registrados são reais, defina `NEXT_PUBLIC_SERVPROX_CURRENCY=BRL` no arquivo `.env` da raiz (ou como variável de ambiente antes de iniciar `pnpm dev`), e reinicie API e web. A aprovação de propostas BRL permanece bloqueada em instalações USD. Não altere a moeda de registros financeiros reais sem reconciliar a origem de todos os valores; não há conversão de câmbio nem moeda por lançamento.
+
+Os textos antigos idênticos aos padrões em inglês são exibidos em português no modo BRL; mensagens personalizadas são preservadas. Corrigimos as posições dos quadros, colunas e totais do PDF, e adicionamos a ação explícita Atualizar PDF na página de fatura. PDFs já baixados ou armazenados não são reescritos automaticamente. Guarde a versão antiga se precisar do histórico; a atualização usa os dados e a moeda atuais.
+
+A Biblioteca de diagnóstico foi traduzida (rótulos, botões, status e exemplos conhecidos de demonstração). Os dados técnicos originais não são modificados.

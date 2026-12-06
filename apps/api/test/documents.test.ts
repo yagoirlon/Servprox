@@ -1,6 +1,7 @@
 // Runnable check (no DB): node --import tsx --test test/documents.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import PDFDocument from "pdfkit";
 import type { FieldDocumentData } from "@ofp/shared";
 import {
   documentFilename,
@@ -90,4 +91,38 @@ test("documentSha256 returns a hex sha-256 digest", () => {
 test("documentFilename sanitizes and keeps the document number", () => {
   assert.equal(documentFilename("Invoice", "MARCO-INV-1007"), "Invoice MARCO-INV-1007.pdf");
   assert.equal(documentFilename("Estimate", "EST/1000"), "Estimate EST-1000.pdf");
+});
+
+test("PDF places Brazilian invoice headings, items and totals in separate columns", async (t) => {
+  const previous = process.env.NEXT_PUBLIC_SERVPROX_CURRENCY;
+  process.env.NEXT_PUBLIC_SERVPROX_CURRENCY = "BRL";
+  const calls: { text: string; x: number; y: number; width: number }[] = [];
+  const original = PDFDocument.prototype.text;
+  t.mock.method(PDFDocument.prototype, "text", function(this: PDFKit.PDFDocument, value: string, ...args: unknown[]) {
+    if (typeof args[0] === "number" && typeof args[1] === "number") {
+      const options = args[2] as {width?:number} | undefined;
+      calls.push({text: value, x: args[0], y: args[1], width: options?.width ?? 0});
+    }
+    return Reflect.apply(original, this, [value, ...args]);
+  });
+  try {
+    const data = sampleInvoiceData();
+    data.lineItems = [{description:"Limpeza da piscina",quantity:1,unitPriceCents:20000}];
+    data.pricing = {subtotalCents:20000,discountCents:0,taxCents:0,totalCents:20000};
+    await renderFieldDocumentPdf(data);
+    const find = (label:string) => { const entry = calls.find(c=>c.text===label); assert.ok(entry, label); return entry; };
+    const service=find("SERVIÇO"), table=find("DESCRIÇÃO"), quantity=find("QTD."), unit=find("UNITÁRIO"), total=find("TOTAL");
+    assert.ok(table.y > service.y + 50, "table must start below customer and service boxes");
+    assert.ok(table.x+table.width < quantity.x);
+    assert.ok(quantity.x+quantity.width < unit.x);
+    assert.ok(unit.x+unit.width < total.x);
+    const subtotal=find("Subtotal");
+    const value=calls.find(c=>c.y===subtotal.y && /^R\$/.test(c.text));
+    assert.ok(value, "subtotal value uses reais");
+    assert.ok(subtotal.x+subtotal.width < value.x, "labels must not overlap amounts");
+    assert.ok(find("Pago"));assert.ok(find("Saldo"));
+  } finally {
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_SERVPROX_CURRENCY;
+    else process.env.NEXT_PUBLIC_SERVPROX_CURRENCY = previous;
+  }
 });

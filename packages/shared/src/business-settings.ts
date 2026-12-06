@@ -232,7 +232,7 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
   },
 };
 
-/** Portuguese defaults for Brazilian installations; stored customer-authored text is never overwritten. */
+/** Portuguese defaults for Brazilian installations; stored custom text is preserved. */
 export function businessSettingsDefaults(brazilian = process.env.NEXT_PUBLIC_SERVPROX_CURRENCY === "BRL"): BusinessSettings {
   if (!brazilian) return DEFAULT_BUSINESS_SETTINGS;
   return {
@@ -264,8 +264,28 @@ export function businessSettingsDefaults(brazilian = process.env.NEXT_PUBLIC_SER
 export function mergeBusinessSettings(input: unknown): BusinessSettings {
   const defaults=businessSettingsDefaults();
   const value = isRecord(input) ? input : {};
-  const invoice = isRecord(value.invoice) ? value.invoice : {};
-  const estimate = isRecord(value.estimate) ? value.estimate : {};
+  const invoice = { ...(isRecord(value.invoice) ? value.invoice : {}) };
+  const estimate = { ...(isRecord(value.estimate) ? value.estimate : {}) };
+  const taxes = { ...(isRecord(value.taxes) ? value.taxes : {}) };
+  const messages = { ...(isRecord(value.messages) ? value.messages : {}) };
+  // Old installs saved the exact English defaults. Localize only those known
+  // defaults in BRL mode; do not translate user-authored terms or messages.
+  if (process.env.NEXT_PUBLIC_SERVPROX_CURRENCY === "BRL") {
+    function translateDefaults(target: Record<string, unknown>, old: object, localized: object) {
+      for (const [key, text] of Object.entries(old)) {
+        const replacement = (localized as Record<string, unknown>)[key];
+        if (typeof text === "string" && target[key] === text && typeof replacement === "string") target[key] = replacement;
+      }
+    }
+    translateDefaults(invoice, DEFAULT_BUSINESS_SETTINGS.invoice, defaults.invoice);
+    translateDefaults(estimate, DEFAULT_BUSINESS_SETTINGS.estimate, defaults.estimate);
+    translateDefaults(taxes, DEFAULT_BUSINESS_SETTINGS.taxes, defaults.taxes);
+    translateDefaults(messages, DEFAULT_BUSINESS_SETTINGS.messages, defaults.messages);
+    if (Array.isArray(estimate.optionLabels) && estimate.optionLabels.length === 3 &&
+        estimate.optionLabels.every((label, i) => label === DEFAULT_BUSINESS_SETTINGS.estimate.optionLabels[i])) {
+      estimate.optionLabels = [...defaults.estimate.optionLabels];
+    }
+  }
 
   return {
     ...defaults,
@@ -298,13 +318,13 @@ export function mergeBusinessSettings(input: unknown): BusinessSettings {
     },
     taxes: {
       ...defaults.taxes,
-      ...(isRecord(value.taxes) ? value.taxes : {}),
+      ...taxes,
       taxProfiles: normalizeTaxProfiles((isRecord(value.taxes) ? value.taxes : {}).taxProfiles),
       discounts: normalizeDiscounts((isRecord(value.taxes) ? value.taxes : {}).discounts),
     },
     messages: {
       ...defaults.messages,
-      ...(isRecord(value.messages) ? value.messages : {}),
+      ...messages,
     },
     numbering: {
       ...defaults.numbering,

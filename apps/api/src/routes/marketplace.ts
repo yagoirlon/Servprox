@@ -100,7 +100,7 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     const [profile]=await db.select().from(profiles).where(eq(profiles.orgId,u.orgId)).limit(1);
     const inbox=await db.select().from(leads).where(eq(leads.orgId,u.orgId)).orderBy(desc(leads.createdAt)).limit(100);
     const ads=await db.select().from(campaigns).where(eq(campaigns.orgId,u.orgId)).orderBy(desc(campaigns.createdAt)).limit(100);
-    return {profile:profile??null,leads:inbox.map(({trackingHash, consumerId, ...lead})=>lead),campaigns:ads,isTestAdmin:!!process.env.SERVPROX_TEST_ADMIN_EMAIL && u.email.toLowerCase()===process.env.SERVPROX_TEST_ADMIN_EMAIL.trim().toLowerCase()};
+    return {currency:billingCurrency(),profile:profile??null,leads:inbox.map(({trackingHash, consumerId, ...lead})=>lead),campaigns:ads,isTestAdmin:!!process.env.SERVPROX_TEST_ADMIN_EMAIL && u.email.toLowerCase()===process.env.SERVPROX_TEST_ADMIN_EMAIL.trim().toLowerCase()};
   });
   app.put("/me/profile",{preHandler:writeLimit},async(req,reply)=>{
     const u=await owner(req,reply); if(!u)return;

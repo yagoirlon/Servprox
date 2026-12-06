@@ -500,6 +500,7 @@ export const api = {
 
   // ── Durable documents (PDF) ──
   invoicePdf: (id: string) => downloadDocument(`/api/invoices/${id}/document`),
+  regenerateInvoicePdf: (id: string) => request(`/api/invoices/${id}/document/regenerate`, { method: "POST" }),
   estimatePdf: (id: string) => downloadDocument(`/api/estimates/${id}/document`),
   messageLogs: (query: { kind?: "invoice" | "estimate"; documentId?: string }) => {
     const params = new URLSearchParams();

@@ -4,7 +4,7 @@
 // drift with later edits or rebranding. Regeneration is an explicit action.
 import { createHash } from "node:crypto";
 import PDFDocument from "pdfkit";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import {
   db,
   documents,
@@ -41,7 +41,7 @@ interface PdfContext {
 }
 
 function ensureSpace(ctx: PdfContext, height: number) {
-  if (ctx.y + height > PAGE_HEIGHT - MARGIN) {
+  if (ctx.y + height > PAGE_HEIGHT - MARGIN - 34) {
     ctx.doc.addPage();
     ctx.y = MARGIN;
   }
@@ -51,84 +51,104 @@ function drawHeader(ctx: PdfContext, data: import("@ofp/shared").FieldDocumentDa
   const { doc, brandColor } = ctx;
   doc.rect(0, 0, 612, 6).fill(brandColor);
   ctx.y = MARGIN;
-
-  const title = fieldDocumentTitle(data.kind);
-  doc.font("Helvetica-Bold").fontSize(15).fillColor(brandColor).text(data.branding.companyName, MARGIN, ctx.y, { width: 300 });
+  const titleX = 394;
+  const titleWidth = 170;
+  const companyWidth = 330;
+  doc.font("Helvetica-Bold").fontSize(15).fillColor(brandColor);
+  const companyHeight = doc.heightOfString(data.branding.companyName, { width: companyWidth });
+  doc.text(data.branding.companyName, MARGIN, ctx.y, { width: companyWidth });
   const contact = [data.branding.publicPhone, data.branding.publicEmail, data.branding.publicAddress]
-    .filter((value): value is string => Boolean(value))
-    .join("  ·  ");
+    .filter((value): value is string => Boolean(value)).join("  ·  ");
+  let leftBottom = MARGIN + companyHeight;
   if (contact) {
-    doc.font("Helvetica").fontSize(8).fillColor("#647168").text(contact, MARGIN, ctx.y + 20, { width: 300 });
+    doc.font("Helvetica").fontSize(8).fillColor("#647168");
+    const height = doc.heightOfString(contact, { width: companyWidth });
+    doc.text(contact, MARGIN, leftBottom + 6, { width: companyWidth });
+    leftBottom += 6 + height;
   }
-
-  // Right-aligned kind block.
-  doc.font("Helvetica-Bold").fontSize(7).fillColor(brandColor).text(fieldDocumentStatus(data.status).toUpperCase(), 440, MARGIN + 2, { width: 124, align: "right" });
-  doc.font("Helvetica-Bold").fontSize(26).fillColor("#17201b").text(title, 440, MARGIN + 12, { width: 124, align: "right" });
-  doc.font("Helvetica").fontSize(10).fillColor("#364139").text(`#${data.number}`, 440, MARGIN + 46, { width: 124, align: "right" });
-  ctx.y = MARGIN + 70;
-
+  doc.font("Helvetica-Bold").fontSize(7).fillColor(brandColor).text(fieldDocumentStatus(data.status).toUpperCase(), titleX, MARGIN + 2, { width: titleWidth, align: "right" });
+  doc.font("Helvetica-Bold").fontSize(23).fillColor("#17201b").text(fieldDocumentTitle(data.kind), titleX, MARGIN + 14, { width: titleWidth, align: "right" });
+  doc.font("Helvetica").fontSize(10).fillColor("#364139");
+  const numberHeight = doc.heightOfString(`#${data.number}`, { width: titleWidth });
+  doc.text(`#${data.number}`, titleX, MARGIN + 46, { width: titleWidth, align: "right" });
+  ctx.y = Math.max(leftBottom, MARGIN + 46 + numberHeight) + 16;
   doc.moveTo(MARGIN, ctx.y).lineTo(612 - MARGIN, ctx.y).strokeColor("#ccd5ce").lineWidth(1).stroke();
   ctx.y += 18;
 }
 
-function drawInfoBoxes(ctx: PdfContext, data: import("@ofp/shared").FieldDocumentData) {
+function boxHeight(ctx: PdfContext, lines: string[], width: number) {
   const { doc } = ctx;
-  const boxWidth = (CONTENT_WIDTH - 14) / 2;
-  ensureSpace(ctx, 74);
-
-  const customer = [
-    data.customerName,
-    [data.customerEmail, data.customerPhone].filter((value): value is string => Boolean(value)).join(" · ") || null,
-  ].filter((value): value is string => Boolean(value));
-  const jobLines = [
-    data.jobTitle ?? fieldDocumentTitle(data.kind),
-    `Emitido em ${data.issuedAt ?? new Date().toLocaleDateString("pt-BR")}${data.dueAt ? `  ·  Vencimento ${data.dueAt}` : ""}`,
-  ];
-
-  drawBox(ctx, MARGIN, "CLIENTE", customer);
-  drawBox(ctx, MARGIN + boxWidth + 14, "SERVIÇO", jobLines);
-  ctx.y += 18;
+  doc.font("Helvetica").fontSize(10);
+  const first = doc.heightOfString(lines[0] ?? "", { width: width - 24 });
+  doc.fontSize(8);
+  const second = lines[1] ? doc.heightOfString(lines[1], { width: width - 24 }) + 5 : 0;
+  return Math.max(62, 22 + first + second + 12);
 }
 
-function drawBox(ctx: PdfContext, x: number, label: string, lines: string[]) {
+function drawInfoBoxes(ctx: PdfContext, data: import("@ofp/shared").FieldDocumentData) {
+  const boxWidth = (CONTENT_WIDTH - 14) / 2;
+  const customer = [
+    data.customerName,
+    [data.customerEmail, data.customerPhone].filter((value): value is string => Boolean(value)).join(" · "),
+  ];
+  const jobLines = [
+    data.jobTitle ?? fieldDocumentTitle(data.kind),
+    `Emitido em ${data.issuedAt ?? "—"}${data.dueAt ? `  ·  Vencimento ${data.dueAt}` : ""}`,
+  ];
+  const height = Math.max(boxHeight(ctx, customer, boxWidth), boxHeight(ctx, jobLines, boxWidth));
+  ensureSpace(ctx, height + 18);
+  drawBox(ctx, MARGIN, "CLIENTE", customer, height);
+  drawBox(ctx, MARGIN + boxWidth + 14, "SERVIÇO", jobLines, height);
+  ctx.y += height + 18;
+}
+
+function drawBox(ctx: PdfContext, x: number, label: string, lines: string[], height: number) {
   const { doc } = ctx;
   const boxWidth = (CONTENT_WIDTH - 14) / 2;
-  doc.roundedRect(x, ctx.y, boxWidth, 62, 6).lineWidth(1).strokeColor("#dfe5e0").stroke();
-  doc.font("Helvetica-Bold").fontSize(7).fillColor("#6b776f").text(label, x + 12, ctx.y + 10, { width: boxWidth - 24 });
-  doc.font("Helvetica").fontSize(10).fillColor("#17201b").text(lines[0] ?? "", x + 12, ctx.y + 22, { width: boxWidth - 24 });
-  if (lines[1]) {
-    doc.font("Helvetica").fontSize(8).fillColor("#647168").text(lines[1], x + 12, ctx.y + 40, { width: boxWidth - 24 });
-  }
+  const width = boxWidth - 24;
+  doc.roundedRect(x, ctx.y, boxWidth, height, 6).lineWidth(1).strokeColor("#dfe5e0").stroke();
+  doc.font("Helvetica-Bold").fontSize(7).fillColor("#6b776f").text(label, x + 12, ctx.y + 10, { width });
+  doc.font("Helvetica").fontSize(10).fillColor("#17201b");
+  const first = doc.heightOfString(lines[0] ?? "", { width });
+  doc.text(lines[0] ?? "", x + 12, ctx.y + 22, { width });
+  if (lines[1]) doc.fontSize(8).fillColor("#647168").text(lines[1], x + 12, ctx.y + 22 + first + 5, { width });
 }
 
 function drawLineItemsTable(ctx: PdfContext, items: { description: string; quantity: number; unitPriceCents: number }[], showPrices: boolean) {
   const { doc } = ctx;
   const columns = [
-    { x: MARGIN, width: 300, align: "left" as const },
-    { x: 420, width: 60, align: "right" as const },
-    { x: 470, width: 60, align: "right" as const },
-    { x: 520, width: 44, align: "right" as const },
+    { x: MARGIN, width: 250, align: "left" as const },
+    { x: 306, width: 38, align: "right" as const },
+    { x: 354, width: 100, align: "right" as const },
+    { x: 464, width: 100, align: "right" as const },
   ];
-
-  doc.font("Helvetica-Bold").fontSize(7).fillColor("#6b776f");
-  doc.text("DESCRIÇÃO", columns[0].x, ctx.y + 4, { width: columns[0].width });
-  doc.text("QTD.", columns[1].x, ctx.y + 4, { width: columns[1].width, align: columns[1].align });
-  doc.text("UNITÁRIO", columns[2].x, ctx.y + 4, { width: columns[2].width, align: columns[2].align });
-  doc.text("TOTAL", columns[3].x, ctx.y + 4, { width: columns[3].width, align: columns[3].align });
-  ctx.y += 22;
-  doc.moveTo(MARGIN, ctx.y).lineTo(612 - MARGIN, ctx.y).strokeColor("#ccd5ce").lineWidth(1).stroke();
-
-  doc.font("Helvetica").fontSize(9.5).fillColor("#17201b");
+  function header() {
+    doc.font("Helvetica-Bold").fontSize(7).fillColor("#6b776f");
+    ["DESCRIÇÃO", "QTD.", "UNITÁRIO", "TOTAL"].forEach((label, index) => {
+      if (!showPrices && index > 1) return;
+      const col = columns[index];
+      doc.text(label, col.x, ctx.y + 4, { width: col.width, align: col.align });
+    });
+    ctx.y += 22;
+    doc.moveTo(MARGIN, ctx.y).lineTo(612 - MARGIN, ctx.y).strokeColor("#ccd5ce").lineWidth(1).stroke();
+  }
+  ensureSpace(ctx, 44);
+  header();
   for (const item of items) {
-    const descHeight = doc.heightOfString(item.description, { width: columns[0].width });
-    const rowHeight = Math.max(descHeight + 14, 22);
-    ensureSpace(ctx, rowHeight);
-    doc.text(item.description, columns[0].x, ctx.y + 6, { width: columns[0].width });
-    doc.text(String(item.quantity), columns[1].x, ctx.y + 6, { width: columns[1].width, align: columns[1].align });
-    if (showPrices) {
-      doc.text(formatDocumentCents(item.unitPriceCents), columns[2].x, ctx.y + 6, { width: columns[2].width, align: columns[2].align });
-      doc.text(formatDocumentCents(item.quantity * item.unitPriceCents), columns[3].x, ctx.y + 6, { width: columns[3].width, align: columns[3].align });
+    const values = [item.description, String(item.quantity), formatDocumentCents(item.unitPriceCents), formatDocumentCents(item.quantity * item.unitPriceCents)];
+    const visible = showPrices ? values : values.slice(0, 2);
+    doc.font("Helvetica").fontSize(9.5).fillColor("#17201b");
+    const rowHeight = Math.max(22, ...visible.map((value, i) => doc.heightOfString(value, { width: columns[i].width }) + 14));
+    if (ctx.y + rowHeight > PAGE_HEIGHT - MARGIN - 34) {
+      doc.addPage();
+      ctx.y = MARGIN;
+      header();
+      doc.font("Helvetica").fontSize(9.5).fillColor("#17201b");
     }
+    visible.forEach((value, i) => {
+      const col = columns[i];
+      doc.text(value, col.x, ctx.y + 6, { width: col.width, align: col.align });
+    });
     ctx.y += rowHeight;
   }
   ctx.y += 8;
@@ -136,34 +156,39 @@ function drawLineItemsTable(ctx: PdfContext, items: { description: string; quant
 
 function drawTotals(ctx: PdfContext, totals: { subtotalCents: number; paidCents: number; balanceCents: number }, show: { payments: boolean; balance: boolean }, pricing?: import("@ofp/shared").DocumentPricing) {
   const { doc } = ctx;
-  const x = 400;
-  const width = 164;
+  const labelX = 300;
+  const labelWidth = 128;
+  const valueX = 440;
+  const valueWidth = 124;
   const rows: Array<[string, string, boolean]> = [
     ["Subtotal", formatDocumentCents(totals.subtotalCents), false],
   ];
   if (pricing) {
     if (pricing.discountCents > 0) rows.push([pricing.discountLabel || "Desconto", `-${formatDocumentCents(pricing.discountCents)}`, false]);
     if (pricing.taxCents > 0 || pricing.taxLabel) rows.push([pricing.taxLabel || "Imposto", formatDocumentCents(pricing.taxCents), false]);
-    rows.push(["Total", formatDocumentCents(pricing.totalCents), true]);
   }
-  if (show.payments && !pricing) rows.push(["Pago", formatDocumentCents(totals.paidCents), false]);
+  rows.push(["Total", formatDocumentCents(pricing?.totalCents ?? totals.subtotalCents), true]);
+  if (show.payments) rows.push(["Pago", formatDocumentCents(totals.paidCents), false]);
   if (show.balance) rows.push(["Saldo", formatDocumentCents(totals.balanceCents), true]);
-  ensureSpace(ctx, rows.length * 22 + 8);
-
   for (const [label, value, strong] of rows) {
     doc.font(strong ? "Helvetica-Bold" : "Helvetica").fontSize(strong ? 13 : 9.5).fillColor("#17201b");
-    doc.text(label, x, ctx.y, { width, align: "right" });
-    doc.font("Helvetica-Bold").fontSize(strong ? 13 : 9.5).fillColor("#17201b");
-    doc.text(value, x, ctx.y, { width, align: "right" });
-    ctx.y += 22;
+    const labelHeight = doc.heightOfString(label, { width: labelWidth });
+    doc.font("Helvetica-Bold");
+    const valueHeight = doc.heightOfString(value, { width: valueWidth });
+    const height = Math.max(22, labelHeight + 8, valueHeight + 8);
+    ensureSpace(ctx, height);
+    doc.font(strong ? "Helvetica-Bold" : "Helvetica").text(label, labelX, ctx.y, { width: labelWidth, align: "right" });
+    doc.font("Helvetica-Bold").text(value, valueX, ctx.y, { width: valueWidth, align: "right" });
+    ctx.y += height;
   }
   ctx.y += 6;
 }
 
 function drawNotes(ctx: PdfContext, notes: string) {
   const { doc, brandColor } = ctx;
-  ensureSpace(ctx, 40);
+  doc.font("Helvetica").fontSize(9);
   const height = doc.heightOfString(notes, { width: CONTENT_WIDTH - 12 });
+  ensureSpace(ctx, Math.min(height + 14, PAGE_HEIGHT - MARGIN * 2 - 34));
   doc.rect(MARGIN, ctx.y, 3, height).fill(brandColor);
   doc.font("Helvetica").fontSize(9).fillColor("#4f5d54").text(notes, MARGIN + 12, ctx.y, { width: CONTENT_WIDTH - 12 });
   ctx.y += height + 14;
@@ -171,10 +196,9 @@ function drawNotes(ctx: PdfContext, notes: string) {
 
 function drawFooter(ctx: PdfContext, data: import("@ofp/shared").FieldDocumentData) {
   const { doc } = ctx;
-  ensureSpace(ctx, 40);
   doc.moveTo(MARGIN, PAGE_HEIGHT - MARGIN - 24).lineTo(612 - MARGIN, PAGE_HEIGHT - MARGIN - 24).strokeColor("#dfe5e0").lineWidth(1).stroke();
   doc.font("Helvetica").fontSize(8).fillColor("#6b776f");
-  doc.text(data.branding.footerText ?? "Documento de serviço", MARGIN, PAGE_HEIGHT - MARGIN - 18, { width: 400 });
+  doc.text(data.branding.footerText ?? "Documento de serviço", MARGIN, PAGE_HEIGHT - MARGIN - 18, { width: 340 });
   const attribution = data.branding.removeOpenFieldProAttribution ? "" : "Baseado em OpenFieldPro";
   if (attribution) {
     doc.font("Helvetica-Bold").fontSize(8).fillColor("#364139").text(attribution, 400, PAGE_HEIGHT - MARGIN - 18, { width: 164, align: "right" });
@@ -217,8 +241,9 @@ export function renderFieldDocumentPdf(data: import("@ofp/shared").FieldDocument
           doc.roundedRect(430, ctx.y - 1, 80, 14, 7).fill(ctx.brandColor);
           doc.text(data.status === "approved" ? "APROVADO" : "SELECIONADO", 440, ctx.y + 1, { width: 60, align: "center" });
         }
-        ctx.y += 22;
+        ctx.y += Math.max(22, doc.font("Helvetica-Bold").fontSize(12).heightOfString(option.label, { width: 300 }) + 8);
         drawLineItemsTable(ctx, option.lineItems, showPrices);
+        ensureSpace(ctx, 28);
         doc.font("Helvetica-Bold").fontSize(10).fillColor("#17201b");
         doc.text(`Total da opção  ${formatDocumentCents(optionTotal)}`, 380, ctx.y, { width: 184, align: "right" });
         ctx.y += 22;
@@ -229,6 +254,7 @@ export function renderFieldDocumentPdf(data: import("@ofp/shared").FieldDocument
         (acc, item) => ({ ...acc, subtotalCents: acc.subtotalCents + item.quantity * item.unitPriceCents }),
         { subtotalCents: 0, paidCents: data.paymentsCents ?? 0, balanceCents: 0 },
       );
+      totals.subtotalCents = data.pricing?.subtotalCents ?? totals.subtotalCents;
       totals.balanceCents = Math.max(0, (data.pricing?.totalCents ?? totals.subtotalCents) - totals.paidCents);
       drawTotals(ctx, totals, { payments: presentation.showPayments ?? true, balance: presentation.showBalance ?? true }, data.pricing);
     }
@@ -286,9 +312,9 @@ async function orgContext(orgId: string) {
   };
 }
 
-async function storePdf(orgId: string, kind: DocumentKind, documentId: string, filename: string, buffer: Buffer) {
+async function storePdf(orgId: string, kind: DocumentKind, documentId: string, filename: string, buffer: Buffer, replace = false) {
   const sha256 = documentSha256(buffer);
-  const [row] = await db
+  const insert = db
     .insert(documents)
     .values({
       orgId,
@@ -299,9 +325,11 @@ async function storePdf(orgId: string, kind: DocumentKind, documentId: string, f
       sizeBytes: buffer.length,
       sha256,
       data: buffer,
-    })
-    .onConflictDoNothing({ target: [documents.orgId, documents.kind, documents.documentId] })
-    .returning();
+    });
+  const target = [documents.orgId, documents.kind, documents.documentId];
+  const [row] = await (replace
+    ? insert.onConflictDoUpdate({ target, set: { filename, sizeBytes: buffer.length, sha256, data: buffer, updatedAt: new Date(), version: sql`${documents.version} + 1` } }).returning()
+    : insert.onConflictDoNothing({ target }).returning());
   if (row) return { row, created: true };
   const [existing] = await db
     .select()
@@ -322,7 +350,7 @@ async function loadStored(orgId: string, kind: DocumentKind, documentId: string)
  * Returns the stored PDF for an invoice, generating and storing it on first
  * request. Once stored, the artifact is immutable until regenerate.
  */
-export async function ensureInvoiceDocument(orgId: string, invoiceId: string): Promise<{ row: typeof documents.$inferSelect; buffer: Buffer; created: boolean } | { error: string; statusCode: number }> {
+export async function ensureInvoiceDocument(orgId: string, invoiceId: string, replace = false): Promise<{ row: typeof documents.$inferSelect; buffer: Buffer; created: boolean } | { error: string; statusCode: number }> {
   const [invoice] = await db
     .select()
     .from(invoices)
@@ -330,7 +358,7 @@ export async function ensureInvoiceDocument(orgId: string, invoiceId: string): P
   if (!invoice) return { error: "invoice not found", statusCode: 404 };
 
   const existing = await loadStored(orgId, "invoice", invoiceId);
-  if (existing) return { row: existing, buffer: existing.data, created: false };
+  if (existing && !replace) return { row: existing, buffer: existing.data, created: false };
 
   const [customer, job, org] = await Promise.all([
     customerForJob(orgId, invoice.jobId),
@@ -355,13 +383,13 @@ export async function ensureInvoiceDocument(orgId: string, invoiceId: string): P
     org,
   });
   const buffer = await renderFieldDocumentPdf(data);
-  const filename = documentFilename("Invoice", invoice.number);
-  const { row } = await storePdf(orgId, "invoice", invoiceId, filename, buffer);
-  return { row, buffer, created: true };
+  const filename = documentFilename("Fatura", invoice.number);
+  const { row, created } = await storePdf(orgId, "invoice", invoiceId, filename, buffer, replace);
+  return { row, buffer: row.data, created: created && !existing };
 }
 
 /** Returns the stored PDF for an estimate, generating and storing on first request. */
-export async function ensureEstimateDocument(orgId: string, estimateId: string): Promise<{ row: typeof documents.$inferSelect; buffer: Buffer; created: boolean } | { error: string; statusCode: number }> {
+export async function ensureEstimateDocument(orgId: string, estimateId: string, replace = false): Promise<{ row: typeof documents.$inferSelect; buffer: Buffer; created: boolean } | { error: string; statusCode: number }> {
   const [estimate] = await db
     .select()
     .from(estimates)
@@ -369,7 +397,7 @@ export async function ensureEstimateDocument(orgId: string, estimateId: string):
   if (!estimate) return { error: "estimate not found", statusCode: 404 };
 
   const existing = await loadStored(orgId, "estimate", estimateId);
-  if (existing) return { row: existing, buffer: existing.data, created: false };
+  if (existing && !replace) return { row: existing, buffer: existing.data, created: false };
 
   const [customer, job, org] = await Promise.all([
     customerForJob(orgId, estimate.jobId),
@@ -404,26 +432,17 @@ export async function ensureEstimateDocument(orgId: string, estimateId: string):
   });
   const buffer = await renderFieldDocumentPdf(data);
   const filename = documentFilename("Orcamento", data.number);
-  const { row } = await storePdf(orgId, "estimate", estimateId, filename, buffer);
-  return { row, buffer, created: true };
+  const { row, created } = await storePdf(orgId, "estimate", estimateId, filename, buffer, replace);
+  return { row, buffer: row.data, created: created && !existing };
 }
 
 /** Explicitly regenerates and replaces the stored PDF for a document. */
 export async function regenerateDocument(orgId: string, kind: DocumentKind, documentId: string): Promise<{ row: typeof documents.$inferSelect; buffer: Buffer } | { error: string; statusCode: number }> {
-  const result =
-    kind === "invoice"
-      ? await ensureInvoiceDocument(orgId, documentId)
-      : await ensureEstimateDocument(orgId, documentId);
+  // Render first, then atomically replace the stored snapshot. A failed render
+  // must not delete the previous PDF.
+  const result = kind === "invoice"
+    ? await ensureInvoiceDocument(orgId, documentId, true)
+    : await ensureEstimateDocument(orgId, documentId, true);
   if ("error" in result) return result;
-
-  // Delete the stored copy and regenerate from the current snapshot.
-  await db
-    .delete(documents)
-    .where(and(eq(documents.orgId, orgId), eq(documents.kind, kind), eq(documents.documentId, documentId)));
-  const regenerated =
-    kind === "invoice"
-      ? await ensureInvoiceDocument(orgId, documentId)
-      : await ensureEstimateDocument(orgId, documentId);
-  if ("error" in regenerated) return regenerated;
-  return { row: regenerated.row, buffer: regenerated.buffer };
+  return { row: result.row, buffer: result.buffer };
 }
