@@ -5,7 +5,7 @@ import { and, eq, desc, sql } from "drizzle-orm";
 import { db, users, jobs, customers, reviews, invoices, payments, photos, marketplaceMessages as messages, marketplaceProfiles as profiles, marketplaceLeads as leads, marketplaceCampaigns as campaigns } from "@ofp/db";
 import { billingCurrency, categories, marketplaceStates, marketplacePlans, normalizeMarketplace } from "@ofp/shared";
 import { createFixedWindowRateLimit, requestIpKey } from "../rate-limit.js";
-import { getPhotoFile } from "../uploads.js";
+import { getOrgLogo, getPhotoFile } from "../uploads.js";
 import { consumerRoutes, currentConsumer } from "../marketplace-consumer.js";
 
 const cat = z.string().refine(v => categories.some(c => c.name === v));
@@ -69,6 +69,17 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     const sponsored=sql<boolean>`exists (select 1 from ${campaigns} where ${campaigns.profileId} = ${profiles.id} and ${campaigns.status} = 'test_active' and ${campaigns.startsAt} <= ${now.toISOString()}::timestamptz and ${campaigns.endsAt} > ${now.toISOString()}::timestamptz)`;
     const rows=await db.select({...publicProfile,sponsored}).from(profiles).where(and(eq(profiles.published,true),eq(profiles.blocked,false),category?eq(profiles.category,category):undefined,city?eq(profiles.cityKey,normalizeMarketplace(city)):undefined,uf?eq(profiles.state,uf):undefined)).orderBy(desc(sponsored),desc(profiles.updatedAt),profiles.id).limit(25).offset(offset);
     return {items:rows.slice(0,24),hasMore:rows.length>24};
+  });
+  app.get("/profiles/:id/avatar",{preHandler:browseLimit},async(req,reply)=>{
+    const p=idInput.safeParse(req.params);
+    if(!p.success)return reply.code(404).send({error:"Perfil indisponível."});
+    const [profile]=await db.select({orgId:profiles.orgId}).from(profiles).where(and(eq(profiles.id,p.data.id),eq(profiles.published,true),eq(profiles.blocked,false))).limit(1);
+    if(!profile)return reply.code(404).send({error:"Perfil indisponível."});
+    const logo=await getOrgLogo(profile.orgId);
+    if(!logo)return reply.code(404).send({error:"Imagem não cadastrada."});
+    reply.header("Cache-Control","no-store");
+    reply.header("X-Content-Type-Options","nosniff");
+    return reply.type(logo.contentType).send(logo.buffer);
   });
   app.get("/profiles/:id/statistics", {preHandler:browseLimit}, async (req,reply) => {
     const p=idInput.safeParse(req.params);

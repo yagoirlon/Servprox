@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import {api} from "@/lib/api";
+import {MarketplaceAvatar,organizationLogoUrl} from "@/components/marketplace-avatar";
 import {MarketplaceChat} from "@/components/marketplace-chat";
 import {useCallback,useEffect,useState} from "react";
 import {categoryGroups,marketplaceStates,marketplacePlans} from "@ofp/shared";
@@ -12,6 +14,7 @@ const secondary="rounded-lg border border-border bg-surface-50 px-3 py-2 text-sm
 const statusLabels:Record<string,string>={new:"Novo",contacted:"Em negociação",closed:"Recusado / encerrado",quoted:"Aguardando aprovação",approved:"Aprovado",declined:"Recusado pelo cliente",pending:"Aguardando análise",test_active:"Destaque de teste",cancelled:"Cancelado"};
 type AdminData={profiles:Profile[];campaigns:{id:string;displayName:string;category:string;days:number;priceCents:number;status:string}[]};
 export default function MarketplaceDashboard(){
+ const [logo,setLogo]=useState<string|null>(null);
  const [account,setAccount]=useState<MarketplaceAccount|null>(null);
  const [profile,setProfile]=useState<ProfileInput>(initial);
  const [admin,setAdmin]=useState<AdminData|null>(null);
@@ -27,6 +30,7 @@ export default function MarketplaceDashboard(){
  const load=useCallback(async(resetForm=false)=>{
    const data=await marketplaceRequest<MarketplaceAccount>("/marketplace/me");
    setAccount(data);setUnauthorized(false);
+   if(resetForm){try{const org=await api.org();setLogo(org.logoUrl?organizationLogoUrl(org.id,org.logoUrl):null);}catch{setLogo(null);}}
    if(resetForm&&data.profile){const {displayName,category,city,state,description,whatsapp,published}=data.profile;setProfile({displayName,category,city,state,description,whatsapp,published});}
    if(data.isTestAdmin)setAdmin(await marketplaceRequest<AdminData>("/marketplace/test-admin"));else setAdmin(null);
  },[]);
@@ -47,6 +51,7 @@ export default function MarketplaceDashboard(){
   {notice&&<p role="status" className="rounded-lg bg-teal-500/10 p-3 text-sm text-fg">{notice}</p>}
   {error&&<p role="alert" className="rounded-lg border border-red/30 bg-red/5 p-3 text-sm text-red">{error}</p>}
   {tab==="profile"&&<section className="rounded-xl border border-border bg-surface-50 p-5 sm:p-7"><h2 className="text-xl font-bold">Perfil público</h2><p className="mt-2 text-sm text-fg-muted">Os campos abaixo serão exibidos publicamente quando você publicar. Não informe endereço residencial ou outros dados privados.</p>
+  <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-border p-4"><MarketplaceAvatar name={profile.displayName||"Servprox"} src={logo||""} size="h-20 w-20"/><div className="flex-1"><p className="font-semibold">Foto ou logotipo comercial</p><p className="mt-1 text-xs text-fg-muted">Imagem usada no perfil público publicado e nos documentos da empresa. PNG, JPEG ou WebP, até 2 MB. Envie somente imagem autorizada.</p><div className="mt-2 flex flex-wrap gap-2"><label className={secondary+(busy?" opacity-50":" cursor-pointer")}>Enviar imagem<input type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;if(file.size>2*1024*1024||!["image/png","image/jpeg","image/webp"].includes(file.type)){setError("Selecione PNG, JPEG ou WebP de até 2 MB.");return;}void action(async()=>{const org=await api.uploadOrgLogo(file);setLogo(organizationLogoUrl(org.id,String(Date.now())));},"Imagem comercial atualizada.");}}/></label>{logo&&<button className={secondary} disabled={busy} onClick={()=>void action(async()=>{await api.deleteOrgLogo();setLogo(null);},"Imagem comercial removida.")}>Remover</button>}</div></div></div>
   <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();void action(()=>marketplaceRequest("/marketplace/me/profile","PUT",profile),"Perfil salvo.",true);}}>
    <label className="text-sm font-semibold">Nome comercial<input required minLength={3} maxLength={100} value={profile.displayName} onChange={e=>change("displayName",e.target.value)} className={field}/></label>
    <label className="text-sm font-semibold">Especialidade<select value={profile.category} onChange={e=>change("category",e.target.value)} className={field}>{categoryGroups.map(g=><optgroup key={g.name} label={g.name}>{g.items.map(i=><option key={i.name}>{i.name}</option>)}</optgroup>)}</select></label>

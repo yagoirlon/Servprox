@@ -291,7 +291,7 @@ function normalizeLogoUrl(value?: string | null) {
   if (!value) return value;
   try {
     const url = new URL(value);
-    if (url.hostname === "localhost" && !url.port && /^\/api\/public\/[0-9a-f-]+\/logo$/.test(url.pathname)) {
+    if (/^\/api\/public\/[0-9a-f-]+\/logo$/.test(url.pathname)) {
       return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001").replace(/\/$/, "") + url.pathname + url.search;
     }
   } catch { /* preserve the original value */ }
@@ -308,6 +308,8 @@ function CompanySection({ form, updateOrg, updateSettings, logoBusy, onUploadLog
 }) {
   const settings = form.businessSettings;
   const [localLogo, setLocalLogo] = useState<string | null>(null);
+  const [logoFailed,setLogoFailed]=useState(false);
+  useEffect(()=>setLogoFailed(false),[localLogo,form.logoUrl]);
 
   useEffect(() => () => {
     if (localLogo) URL.revokeObjectURL(localLogo);
@@ -326,9 +328,9 @@ function CompanySection({ form, updateOrg, updateSettings, logoBusy, onUploadLog
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-surface-200 p-4 md:col-span-2">
-        {localLogo || form.logoUrl ? (
+        {(localLogo || form.logoUrl) && !logoFailed ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={localLogo ?? normalizeLogoUrl(form.logoUrl) ?? ""} alt={`${form.name} — prévia do logotipo`} className="h-20 w-20 rounded-xl border border-border bg-white object-contain p-2" />
+          <img src={localLogo ?? normalizeLogoUrl(form.logoUrl) ?? ""} alt={`${form.name} — prévia do logotipo`} onError={()=>setLogoFailed(true)} className="h-20 w-20 rounded-xl border border-border bg-white object-contain p-2" />
         ) : (
           <div className="grid h-20 w-20 place-items-center rounded-xl text-xl font-black text-white" style={{ backgroundColor: form.brandColor }}>{form.name.slice(0, 2).toUpperCase()}</div>
         )}

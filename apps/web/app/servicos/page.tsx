@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {MarketplaceAvatar} from "@/components/marketplace-avatar";
 import { useEffect, useState } from "react";
 import { categories, categoryGroups, popularCategories, marketplaceStates } from "@ofp/shared";
 import { marketplaceRequest, type PublicProfile } from "@/lib/marketplace-api";
@@ -112,7 +113,7 @@ export default function PublicServicesPage() {
               {results.map((item) => <article key={item.id} className={"flex flex-col rounded-2xl border bg-white p-5 shadow-sm " + (item.sponsored ? "border-teal-600" : "border-slate-200")}>
                 <p className="mb-3 text-xs font-semibold text-slate-600">{item.sponsored ? "Patrocinado — teste" : "Perfil cadastrado"}</p>
                 <div className="flex items-center gap-3">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-slate-100 font-bold text-teal-800">SP</span>
+                  <MarketplaceAvatar profileId={item.id} name={item.displayName} size="h-12 w-12"/>
                   <div><h3 className="font-bold">{item.displayName}</h3><p className="text-sm text-slate-600">{item.category}</p></div>
                 </div>
                 <p className="mt-4 text-sm text-slate-700">{item.city} · {item.state}</p>
@@ -131,7 +132,7 @@ export default function PublicServicesPage() {
       </div>
       {viewProfile && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
         <section role="dialog" aria-modal="true" aria-label="Perfil profissional" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 text-slate-900 shadow-xl">
-          <div className="flex items-start justify-between gap-3"><div className="flex items-center gap-3"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-teal-50 text-xl font-black text-teal-800">{viewProfile.displayName.slice(0,2).toUpperCase()}</span><div><h2 className="text-2xl font-bold">{viewProfile.displayName}</h2><p className="text-sm text-slate-600">{viewProfile.category} · {viewProfile.city} / {viewProfile.state}</p></div></div><button type="button" onClick={()=>setViewProfile(null)} className="rounded border px-3 py-2">Fechar</button></div>
+          <div className="flex items-start justify-between gap-3"><div className="flex items-center gap-3"><MarketplaceAvatar profileId={viewProfile.id} name={viewProfile.displayName}/><div><h2 className="text-2xl font-bold">{viewProfile.displayName}</h2><p className="text-sm text-slate-600">{viewProfile.category} · {viewProfile.city} / {viewProfile.state}</p></div></div><button type="button" onClick={()=>setViewProfile(null)} className="rounded border px-3 py-2">Fechar</button></div>
           <p className="mt-4 text-xs text-slate-600">Perfil cadastrado pelo profissional. Identidade ainda não verificada.</p>
           {stats ? <div className="mt-5 grid grid-cols-2 gap-3"><div className="rounded-xl bg-teal-50 p-4"><p className="text-2xl font-bold text-teal-800">{stats.completed}</p><p className="text-sm">Serviços concluídos</p></div><div className="rounded-xl bg-slate-100 p-4"><p className="text-2xl font-bold">{stats.inProgress}</p><p className="text-sm">Em andamento</p></div><p className="col-span-2 text-xs text-slate-600">Registros da empresa no sistema; não representam contratações verificadas pelo marketplace.</p></div> : <p className="mt-4 text-sm text-slate-600" role="status">{statsError?"Indicadores indisponíveis.":"Carregando indicadores..."}</p>}
           <div className="mt-5 space-y-4">
