@@ -2,13 +2,13 @@
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useState} from "react";
-import {marketplaceRequest} from "@/lib/marketplace-api";
+import {marketplaceRequest,MarketplaceError} from "@/lib/marketplace-api";
 export default function Cadastro(){
  const router=useRouter();const [busy,setBusy]=useState(false);const [error,setError]=useState("");
  async function submit(event:React.FormEvent<HTMLFormElement>){
-   event.preventDefault();const data=new FormData(event.currentTarget);setBusy(true);setError("");
-   try{await marketplaceRequest("/auth/register","POST",{name:data.get("name"),orgName:data.get("orgName"),email:data.get("email"),password:data.get("password")});router.replace("/marketplace");router.refresh();}
-   catch(e){setError(e instanceof Error?e.message:"Não foi possível cadastrar.");}finally{setBusy(false);}
+   event.preventDefault();if(busy)return;const data=new FormData(event.currentTarget);setBusy(true);setError("");
+   try{await marketplaceRequest("/auth/register","POST",{name:data.get("name"),orgName:data.get("orgName"),email:data.get("email"),password:data.get("password")});await marketplaceRequest("/auth/me");router.replace("/marketplace");router.refresh();}
+   catch(e){setError(e instanceof MarketplaceError?(e.status===403?"Cadastro de prestadores desativado neste ambiente. Solicite ao administrador.":e.status===409?"Já existe uma conta com esse e-mail. Entre com sua senha.":e.status===400?"Confira nome, empresa, e-mail e senha (mínimo de 12 caracteres).":e.status===429?"Muitas tentativas. Aguarde alguns minutos.":e.status===401?"Conta criada, mas a sessão não foi confirmada. Tente entrar pelo login.":e.status>=500?"Não foi possível concluir o cadastro. Confira a API e o banco de dados.":e.message):"Não foi possível cadastrar.");}finally{setBusy(false);}
  }
  return <main className="grid min-h-screen place-items-center bg-slate-100 px-4 py-10 text-slate-900"><div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-7 shadow-sm"><Link href="/servicos" className="font-bold text-teal-800">← ServProx</Link><h1 className="mt-5 text-3xl font-black">Cadastre seu serviço</h1><p className="mt-2 text-sm text-slate-600">Crie sua conta de teste e gerencie seu perfil e orçamentos. Não use dados pessoais reais neste ambiente local.</p><form onSubmit={submit} className="mt-6 space-y-4">
  { [["name","Seu nome","text"],["orgName","Nome do negócio","text"],["email","E-mail","email"],["password","Senha (mínimo 12 caracteres)","password"]].map(([name,label,type])=><label key={name} className="block text-sm font-semibold">{label}<input name={name} type={type} required minLength={name==="password"?12:1} maxLength={name==="password"?128:name==="email"?320:200} autoComplete={name==="password"?"new-password":name==="email"?"email":"off"} className="mt-1 block w-full rounded-lg border border-slate-300 p-3"/></label>)}

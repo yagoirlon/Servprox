@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, orgs, users } from "@ofp/db";
+import { billingCurrency, businessSettingsDefaults } from "@ofp/shared";
 import { hashPassword, verifyPassword, type JwtClaims } from "../auth.js";
 import { createFixedWindowRateLimit, requestIpKey } from "../rate-limit.js";
 import { publicRegistrationEnabled } from "../runtime-security.js";
@@ -76,7 +77,7 @@ export async function authRoutes(app: FastifyInstance) {
       const [existing] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
       if (existing) return { conflict: true as const };
 
-      const [org] = await tx.insert(orgs).values({ name: orgName }).returning();
+      const [org] = await tx.insert(orgs).values({ name: orgName, ...(billingCurrency()==="BRL"?{timezone:"America/Sao_Paulo",businessSettings:{...businessSettingsDefaults(true)}}:{}) }).returning();
       const [user] = await tx
         .insert(users)
         .values({
@@ -130,17 +131,12 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.get("/me", async (req, reply) => {
     reply.header("Cache-Control", "no-store");
-    try {
-      await req.jwtVerify();
-      const claims = req.user as JwtClaims;
-      return publicUser({
-        id: claims.userId,
-        name: claims.name ?? "Team member",
-        email: claims.email ?? "",
-        role: claims.role,
-      });
-    } catch {
-      return reply.code(401).send({ error: "unauthorized" });
-    }
+    try { await req.jwtVerify(); } catch { return reply.code(401).send({ error: "unauthorized" }); }
+    const claims = req.user as JwtClaims;
+    if (!z.string().uuid().safeParse(claims.userId).success || !z.string().uuid().safeParse(claims.orgId).success) return reply.code(401).send({error:"unauthorized"});
+    const [user] = await db.select({id:users.id,name:users.name,email:users.email,role:users.role}).from(users)
+      .where(and(eq(users.id,claims.userId),eq(users.orgId,claims.orgId),eq(users.active,true))).limit(1);
+    if (!user || user.role!==claims.role) return reply.code(401).send({error:"unauthorized"});
+    return publicUser(user);
   });
 }

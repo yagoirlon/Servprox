@@ -275,7 +275,7 @@ function documentIssuedDate(value?: string | Date | null) {
 
 function documentBranding(org?: DocumentOrgLike | null, fallbackFooter = "Documento de gestão de serviços"): FieldDocumentData["branding"] {
   return {
-    companyName: org?.name ?? "OpenFieldPro Demo Co.",
+    companyName: org?.name ?? "Empresa de serviços",
     logoUrl: org?.logoUrl ?? undefined,
     brandColor: org?.brandColor ?? "#22C55E",
     footerText: org?.documentFooter ?? fallbackFooter,
@@ -333,11 +333,11 @@ export function invoiceDocumentData({
     status: invoice.status,
     issuedAt: documentIssuedDate(invoice.createdAt),
     dueAt: invoice.dueAt ? new Date(invoice.dueAt).toLocaleDateString("pt-BR") : null,
-    customerName: visibility?.showCustomerInfo === false ? "Customer" : customer?.name ?? "Customer",
+    customerName: visibility?.showCustomerInfo === false ? "Cliente" : customer?.name ?? "Cliente",
     customerEmail: visibility?.showCustomerInfo === false ? null : customer?.email,
     customerPhone: visibility?.showCustomerInfo === false ? null : customer?.phone,
     jobTitle: visibility?.showJobInfo === false ? "Serviço realizado" : job?.title ?? "Serviço realizado",
-    notes: joinDocumentNotes([job?.description, settings?.invoice.defaultMessage, settings?.invoice.paymentInstructions]),
+    notes: joinDocumentNotes([visibility?.showJobInfo === false ? null : job?.description, settings?.invoice.defaultMessage, settings?.invoice.paymentInstructions]),
     lineItems: visibleDocumentLineItems(lineItems, invoice.total, {
       showLineItems: visibility?.showLineItems ?? true,
     }),
@@ -401,16 +401,16 @@ export function estimateDocumentData({
     status: estimate.status ?? (estimate.accepted ? "approved" : "pending"),
     issuedAt: documentIssuedDate(estimate.createdAt),
     dueAt: estimate.expiresAt ? new Date(estimate.expiresAt).toLocaleDateString("pt-BR") : null,
-    customerName: visibility?.showCustomerInfo === false ? "Customer" : customer?.name ?? "Customer",
+    customerName: visibility?.showCustomerInfo === false ? "Cliente" : customer?.name ?? "Cliente",
     customerEmail: visibility?.showCustomerInfo === false ? null : customer?.email,
     customerPhone: visibility?.showCustomerInfo === false ? null : customer?.phone,
     jobTitle: visibility?.showJobInfo === false ? "Serviço realizado" : job?.title ?? "Serviço realizado",
     notes: joinDocumentNotes([
-      job?.description,
-      settings?.estimate.defaultMessage ?? "Estimate is valid pending final service conditions and customer approval.",
-      estimate.acceptedAt ? `Accepted ${new Date(estimate.acceptedAt).toLocaleDateString("pt-BR")}${estimate.acceptedByName ? ` by ${estimate.acceptedByName}` : ""}.` : null,
-      settings?.estimate.signatureRequired ? "Customer signature required for approval." : null,
-      settings?.estimate.depositMode !== "none" ? `Deposit required: ${settings?.estimate.depositValue}${settings?.estimate.depositMode === "percent" ? "%" : " cents"}` : null,
+      visibility?.showJobInfo === false ? null : job?.description,
+      settings?.estimate.defaultMessage ?? "Orçamento sujeito às condições finais do serviço e à aprovação do cliente.",
+      estimate.acceptedAt ? `Aprovado em ${new Date(estimate.acceptedAt).toLocaleDateString("pt-BR")}${estimate.acceptedByName ? ` por ${estimate.acceptedByName}` : ""}.` : null,
+      settings?.estimate.signatureRequired ? "Assinatura do cliente necessária para aprovação." : null,
+      settings && settings.estimate.depositMode !== "none" && settings.estimate.depositValue > 0 ? `Entrada necessária: ${settings.estimate.depositMode === "percent" ? `${settings.estimate.depositValue}%` : formatCents(settings.estimate.depositValue)}` : null,
     ]),
     lineItems: visibleDocumentLineItems(lineItems, estimate.total, {
       showLineItems: visibility?.showLineItems ?? true,
@@ -424,7 +424,7 @@ export function estimateDocumentData({
     })),
     pricing: documentPricing(estimate.pricing),
     paymentsCents: 0,
-    branding: documentBranding(org, "Estimate generated from OpenFieldPro"),
+    branding: documentBranding(org, "Orçamento de serviço — Servprox"),
     presentation: {
       format: settings?.estimate.format,
       showBusinessInfo: visibility?.showBusinessInfo ?? true,

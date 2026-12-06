@@ -1,4 +1,19 @@
-# OpenFieldPro
+# Servprox — V0.7 (estabilidade e nacionalização)
+
+> Servprox é uma adaptação do OpenFieldPro. A base e a licença AGPL permanecem preservadas. O marketplace ainda é um beta local; não está liberado para produção.
+
+## Atualizar e testar (Brasil)
+
+- Use Node.js 22 ou superior e pnpm conforme `packageManager`.
+- Faça backup antes de aplicar migrações em uma base existente.
+- Para uma base brasileira nova ou já reconciliada, defina `NEXT_PUBLIC_SERVPROX_CURRENCY=BRL` no `.env`. Não altere a moeda de registros históricos sem conferir a origem dos valores.
+- Para cadastrar prestadores em ambiente de desenvolvimento, habilite `OFP_ALLOW_PUBLIC_REGISTRATION=true` no `.env`. Mantenha desativado em produção.
+- Execute `pnpm db:migrate` após autorizar a migração (`ALLOW_SCHEMA_PUSH=true`) e depois `pnpm db:parity`.
+- Execute `pnpm dev`; o comando agora carrega o `.env` da raiz antes de iniciar os workspaces.
+- Acesse `http://localhost:3000/servicos` e `http://localhost:3000/cliente`. Não misture `localhost` e `127.0.0.1` entre o site e a API.
+- Leia [as notas V0.7](docs/features/servprox-v07-stability.md) para os testes e limites.
+
+## Base OpenFieldPro
 
 Open-source, self-hostable **field service management** for service businesses.
 

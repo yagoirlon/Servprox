@@ -349,7 +349,7 @@ function CompanySection({ form, updateOrg, updateSettings, logoBusy, onUploadLog
       <TextField label="Nome da empresa" name="organization" autoComplete="organization" value={form.name} onChange={(value) => updateOrg("name", value)} />
       <TextField label="Fuso horário" name="timezone" value={form.timezone} onChange={(value) => {
         updateOrg("timezone", value);
-        updateSettings({ ...settings, businessHours: { ...settings.businessHours, timezone: value } });
+        updateSettings({ ...settings, businessHorário: { ...settings.businessHours, timezone: value } });
       }} />
       <label className="grid gap-1.5 text-sm text-fg-muted">
         Cor da marca
@@ -392,7 +392,7 @@ const WORK_DAYS = [
 
 function BusinessHoursSection({ settings, updateSettings, errors }: SettingsProps & { errors: ReturnType<typeof validateBusinessHours> }) {
   const hours = settings.businessHours;
-  const updateHours = (next: Partial<typeof hours>) => updateSettings({ ...settings, businessHours: { ...hours, ...next } });
+  const updateHours = (next: Partial<typeof hours>) => updateSettings({ ...settings, businessHorário: { ...hours, ...next } });
 
   return (
     <div className="grid gap-6">
@@ -417,16 +417,16 @@ function BusinessHoursSection({ settings, updateSettings, errors }: SettingsProp
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1.5 text-sm text-fg-muted">
-          Opening time
+          Horário de abertura
           <Input name="openingTime" type="time" value={hours.startTime} onChange={(event) => updateHours({ startTime: event.target.value })} />
         </label>
         <label className="grid gap-1.5 text-sm text-fg-muted">
-          Closing time
+          Horário de fechamento
           <Input aria-invalid={Boolean(errors.endTime)} aria-describedby={errors.endTime ? "closing-time-error" : undefined} name="closingTime" type="time" value={hours.endTime} onChange={(event) => updateHours({ endTime: event.target.value })} />
           {errors.endTime && <span id="closing-time-error" className="text-sm text-red">{errors.endTime}</span>}
         </label>
       </div>
-      <p className="rounded-lg border border-border bg-surface-200 p-3 text-sm text-fg-muted">Times use <strong className="text-fg">{hours.timezone}</strong>, synchronized with the Company timezone.</p>
+      <p className="rounded-lg border border-border bg-surface-200 p-3 text-sm text-fg-muted">Os horários seguem <strong className="text-fg">{hours.timezone}</strong>, sincronizado com o fuso horário da empresa.</p>
     </div>
   );
 }
@@ -444,9 +444,9 @@ function ServiceAreasSection({ settings, updateSettings }: SettingsProps) {
       <p className="text-sm text-fg-muted">Adicione CEPs, cidades ou regiões atendidas, separados por vírgulas.</p>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <Input
-          aria-label="Service area"
+          aria-label="Área de atendimento"
           name="serviceArea"
-          placeholder="50309 or Des Moines"
+          placeholder="64000-000 ou Teresina"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addAreas(); } }}
@@ -456,7 +456,7 @@ function ServiceAreasSection({ settings, updateSettings }: SettingsProps) {
       {settings.serviceAreas.length === 0 ? (
         <div className="mt-5 rounded-xl border border-dashed border-border p-6 text-center text-sm text-fg-muted">Nenhuma área cadastrada. Adicione os locais atendidos pela equipe.</div>
       ) : (
-        <ul className="mt-5 flex flex-wrap gap-2" aria-label="Configured service areas">
+        <ul className="mt-5 flex flex-wrap gap-2" aria-label="Áreas de atendimento cadastradas">
           {settings.serviceAreas.map((area) => (
             <li key={area} className="flex items-center gap-2 rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg">
               <span className="break-words">{area}</span>
@@ -472,7 +472,7 @@ function ServiceAreasSection({ settings, updateSettings }: SettingsProps) {
           ))}
         </ul>
       )}
-      <p className="mt-3 text-xs text-fg-dim">{settings.serviceAreas.length} of 50 areas</p>
+      <p className="mt-3 text-xs text-fg-dim">{settings.serviceAreas.length} de 50 áreas</p>
     </div>
   );
 }
@@ -499,13 +499,13 @@ function InvoiceSection({ settings, updateSettings }: SettingsProps) {
         title="Visualização da fatura pelo cliente"
         values={settings.invoice.visibility}
         labels={{
-          showBusinessInfo: "Business contact details",
-          showCustomerInfo: "Customer info",
-          showJobInfo: "Job info",
-          showLineItems: "Line items",
-          showLineItemPrices: "Line-item prices",
+          showBusinessInfo: "Dados de contato da empresa",
+          showCustomerInfo: "Dados do cliente",
+          showJobInfo: "Dados do serviço",
+          showLineItems: "Itens do serviço",
+          showLineItemPrices: "Preços dos itens",
           showPayments: "Pagamentos",
-          showBalance: "Balance",
+          showBalance: "Saldo",
         }}
         onChange={(visibility) => updateSettings({ ...settings, invoice: { ...settings.invoice, visibility } })}
       />
@@ -530,7 +530,7 @@ function EstimateSection({ settings, updateSettings }: SettingsProps) {
       <NumberField label="Valor da entrada" value={settings.estimate.depositValue} onChange={(value) => updateSettings({ ...settings, estimate: { ...settings.estimate, depositValue: value } })} />
       <TextField label="Nomes das opções" value={settings.estimate.optionLabels.join(", ")} onChange={(value) => {
         const labels = splitCsv(value);
-        updateSettings({ ...settings, estimate: { ...settings.estimate, optionLabels: [labels[0] || "Good", labels[1] || "Better", labels[2] || "Best"] } });
+        updateSettings({ ...settings, estimate: { ...settings.estimate, optionLabels: [labels[0] || "Básico", labels[1] || "Intermediário", labels[2] || "Completo"] } });
       }} />
       <label className="flex items-center gap-2 text-sm text-fg-muted">
         <input
@@ -538,19 +538,19 @@ function EstimateSection({ settings, updateSettings }: SettingsProps) {
           checked={settings.estimate.signatureRequired}
           onChange={(event) => updateSettings({ ...settings, estimate: { ...settings.estimate, signatureRequired: event.target.checked } })}
         />
-        Require customer signature
+        Exigir assinatura do cliente
       </label>
       <TextArea label="Mensagem padrão do orçamento" value={settings.estimate.defaultMessage} onChange={(value) => updateSettings({ ...settings, estimate: { ...settings.estimate, defaultMessage: value } })} />
       <VisibilityGroup
         title="Visualização do orçamento pelo cliente"
         values={settings.estimate.visibility}
         labels={{
-          showBusinessInfo: "Business contact details",
-          showCustomerInfo: "Customer info",
-          showJobInfo: "Job info",
-          showLineItems: "Line items",
-          showLineItemPrices: "Line-item prices",
-          showOptionSummary: "Good / Better / Best summary",
+          showBusinessInfo: "Dados de contato da empresa",
+          showCustomerInfo: "Dados do cliente",
+          showJobInfo: "Dados do serviço",
+          showLineItems: "Itens do serviço",
+          showLineItemPrices: "Preços dos itens",
+          showOptionSummary: "Resumo das opções",
         }}
         onChange={(visibility) => updateSettings({ ...settings, estimate: { ...settings.estimate, visibility } })}
       />
@@ -576,12 +576,12 @@ function PaymentsSection({ settings, updateSettings }: SettingsProps) {
       <CheckboxGrid
         values={settings.payments}
         labels={{
-          onlinePaymentsEnabled: "Online payments enabled",
-          allowManualCash: "Cash payments",
-          allowManualCheck: "Check payments",
-          allowManualCard: "Manual card payments",
+          onlinePaymentsEnabled: "Pagamentos online habilitados",
+          allowManualCash: "Pagamento em dinheiro",
+          allowManualCheck: "Pagamento em cheque",
+          allowManualCard: "Registro manual de cartão",
           allowPartialPayments: "Pagamentos parciais",
-          tipsEnabled: "Tips",
+          tipsEnabled: "Gorjetas",
         }}
         onChange={set}
       />
@@ -594,15 +594,15 @@ function PaymentsSection({ settings, updateSettings }: SettingsProps) {
         <p className="text-sm font-semibold text-fg">Métodos disponíveis ao cliente</p>
         <p className="mt-1 text-sm text-fg-muted">
           {noneEnabled
-            ? "No payment methods are enabled for customers. Enable online payments or at least one manual method so invoices can be settled."
-            : `Customers can pay by ${enabledMethods.join(", ")}.`}
+            ? "Nenhum método de pagamento está habilitado. Habilite ao menos um método manual ou pagamento online, quando disponível."
+            : `Métodos disponíveis: ${enabledMethods.join(", ")}.`}
         </p>
         <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {methodRows.map((row) => (
             <li key={row.id} className="flex items-center justify-between rounded-lg border border-border bg-surface-300 px-3 py-2 text-sm">
               <span className="text-fg">{row.label}</span>
               <span className={`text-xs font-medium ${row.enabled ? "text-green" : "text-fg-dim"}`}>
-                {row.enabled ? "shown" : "hidden"}
+                {row.enabled ? "visível" : "oculto"}
               </span>
             </li>
           ))}
@@ -613,7 +613,7 @@ function PaymentsSection({ settings, updateSettings }: SettingsProps) {
         <div role="alert" className="rounded-xl border border-yellow/40 bg-yellow/10 p-4">
           <p className="text-sm font-semibold text-fg">Pagamentos parciais desativados</p>
           <p className="mt-1 text-sm text-fg-muted">
-            Customers must pay the full balance at once. If you collect deposits or accept progress payments, enable partial payments.
+            O cliente deve pagar o saldo integral de uma vez. Habilite pagamentos parciais se aceitar entradas ou pagamentos por etapa.
           </p>
         </div>
       )}
@@ -633,7 +633,7 @@ function TaxesSection({ settings, updateSettings }: SettingsProps) {
       ...taxes,
       taxProfiles: [
         ...profiles,
-        { id, name: "New tax profile", rateBps: 0, isDefault: profiles.length === 0 },
+        { id, name: "Novo perfil de imposto", rateBps: 0, isDefault: profiles.length === 0 },
       ],
     });
   };
@@ -647,7 +647,7 @@ function TaxesSection({ settings, updateSettings }: SettingsProps) {
 
   const addDiscount = () => {
     const id = `dc-${Math.random().toString(36).slice(2, 10)}`;
-    setTaxes({ ...taxes, discounts: [...discounts, { id, name: "New discount", type: "fixed", value: 0 }] });
+    setTaxes({ ...taxes, discounts: [...discounts, { id, name: "Novo desconto", type: "fixed", value: 0 }] });
   };
   const patchDiscount = (id: string, patch: Partial<BusinessSettingsDTO["taxes"]["discounts"][number]>) =>
     setTaxes({ ...taxes, discounts: discounts.map((discount) => (discount.id === id ? { ...discount, ...patch } : discount)) });
@@ -670,17 +670,17 @@ function TaxesSection({ settings, updateSettings }: SettingsProps) {
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-fg">Perfis de impostos</h3>
-            <p className="text-xs text-fg-muted">Named rates applied to estimates and invoices. The default profile is used when none is selected.</p>
+            <p className="text-xs text-fg-muted">Alíquotas aplicadas a orçamentos e faturas. O perfil padrão é usado quando nenhum outro é selecionado.</p>
           </div>
           <Button type="button" size="sm" variant="secondary" onClick={addProfile}>Adicionar perfil</Button>
         </div>
         {profiles.length === 0 ? (
-          <p className="text-xs text-fg-muted">No profiles yet — add one to charge tax. The legacy single-rate field below still applies when no profile exists.</p>
+          <p className="text-xs text-fg-muted">Nenhum perfil cadastrado. Adicione um para cobrar impostos. Sem perfil, aplica-se a alíquota padrão abaixo.</p>
         ) : (
           <div className="grid gap-2">
             {profiles.map((profile) => (
               <div key={profile.id} className="grid grid-cols-[auto_1fr_auto_auto] items-end gap-3 rounded-lg bg-surface-200 p-3">
-                <label className="flex items-center gap-1.5 pb-2 text-xs text-fg-muted" title="Use as the default profile">
+                <label className="flex items-center gap-1.5 pb-2 text-xs text-fg-muted" title="Usar como perfil padrão">
                   <input
                     type="radio"
                     name="default-tax-profile"
@@ -706,12 +706,12 @@ function TaxesSection({ settings, updateSettings }: SettingsProps) {
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-fg">Descontos salvos</h3>
-            <p className="text-xs text-fg-muted">Reusable fixed or percentage discounts selectable on estimates and invoices.</p>
+            <p className="text-xs text-fg-muted">Descontos fixos ou percentuais reutilizáveis em orçamentos e faturas.</p>
           </div>
           <Button type="button" size="sm" variant="secondary" onClick={addDiscount}>Adicionar desconto</Button>
         </div>
         {discounts.length === 0 ? (
-          <p className="text-xs text-fg-muted">No saved discounts yet — add one to offer it from the estimate and invoice editors.</p>
+          <p className="text-xs text-fg-muted">Nenhum desconto salvo. Adicione um para usá-lo em orçamentos e faturas.</p>
         ) : (
           <div className="grid gap-2">
             {discounts.map((discount) => (
@@ -754,11 +754,11 @@ function PortalSection({ settings, updateSettings }: SettingsProps) {
     <CheckboxGrid
       values={settings.portal}
       labels={{
-        enabled: "Customer portal enabled",
+        enabled: "Portal do cliente habilitado",
         showSponsorSlot: "Exibir anúncio quando permitido",
-        allowEstimateApproval: "Allow estimate approval",
-        allowInvoicePayment: "Allow invoice payment",
-        allowServiceHistory: "Show service history",
+        allowEstimateApproval: "Permitir aprovação de orçamento",
+        allowInvoicePayment: "Permitir pagamento da fatura",
+        allowServiceHistory: "Exibir histórico de serviços",
       }}
       onChange={set}
     />
@@ -766,9 +766,9 @@ function PortalSection({ settings, updateSettings }: SettingsProps) {
 }
 
 const ROLE_SUMMARY: { role: string; label: string; description: string }[] = [
-  { role: "owner", label: "Responsável", description: "Full access: settings, team, finances, and every workflow." },
-  { role: "dispatcher", label: "Coordenador", description: "Runs the schedule, dispatch board, jobs, and customer records." },
-  { role: "technician", label: "Técnico", description: "Sees and closes out the jobs assigned to them." },
+  { role: "owner", label: "Responsável", description: "Acesso completo a configurações, equipe, finanças e operações." },
+  { role: "dispatcher", label: "Coordenador", description: "Gerencia agenda, equipes, serviços e registros de clientes." },
+  { role: "technician", label: "Técnico", description: "Consulta e encerra os serviços atribuídos a ele." },
 ];
 
 /** Pulls { error, hint } out of an ApiError body for inline display. */
@@ -811,13 +811,13 @@ function TeamTab() {
   const isLastOwner = (u: User) => u.role === "owner" && activeOwners.length === 1;
 
   const roleDisabledReason = (u: User) => {
-    if (u.id === me?.id) return "You cannot change your own role. Ask another owner.";
-    if (isLastOwner(u)) return "The final owner cannot be demoted. Promote another team member first.";
+    if (u.id === me?.id) return "Você não pode alterar sua própria função. Solicite a outro responsável.";
+    if (isLastOwner(u)) return "O último responsável não pode perder a função. Promova outro membro antes.";
     return undefined;
   };
   const deleteDisabledReason = (u: User) => {
-    if (u.id === me?.id) return "You cannot remove your own account. Another owner must do it.";
-    if (isLastOwner(u)) return "The final owner cannot be removed. Promote another team member first.";
+    if (u.id === me?.id) return "Você não pode remover sua própria conta. Outro responsável deve fazê-lo.";
+    if (isLastOwner(u)) return "O último responsável não pode ser removido. Promova outro membro antes.";
     return undefined;
   };
 
@@ -855,7 +855,7 @@ function TeamTab() {
       <Card>
         <CardHeader>
           <CardTitle>Funções e permissões</CardTitle>
-          <p className="text-sm text-fg-muted">Only owners can change roles or remove team members. The final owner can never be demoted or removed, and you cannot change your own role.</p>
+          <p className="text-sm text-fg-muted">Somente responsáveis podem alterar funções ou remover membros. O último responsável não pode ser removido ou rebaixado. Você não pode alterar a própria função.</p>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {ROLE_SUMMARY.map((role) => (
@@ -890,7 +890,7 @@ function TeamTab() {
                       onChange={(e) => handleRoleChange(u.id, e.target.value)}
                       disabled={savingId === u.id || Boolean(roleReason)}
                       title={roleReason}
-                      aria-label={`Role for ${u.name}`}
+                      aria-label={`Função de ${u.name}`}
                       className="h-8 rounded-md border border-border bg-surface-300 px-2 text-xs text-fg disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <option value="owner">Responsável</option>
@@ -946,20 +946,20 @@ function SettingsPreview({ form, tab }: { form: OrgSettingsDTO; tab: Exclude<Tab
         createdAt: new Date().toISOString(),
         payments: [{ amount: 10_000 }],
       },
-      customer: { name: "Taylor Morgan", email: "taylor@example.test", phone: "(515) 555-0142" },
-      job: { title: "Refrigerator cooling repair", description: "Replaced the failed evaporator fan and confirmed normal cabinet temperature." },
+      customer: { name: "Marina Silva", email: "marina@example.test", phone: "(86) 99900-0000" },
+      job: { title: "Reparo de refrigeração", description: "Ventilador do evaporador substituído e temperatura normal confirmada." },
       lineItems: [
-        { description: "Diagnostic visit", quantity: 1, unitPrice: 12_900 },
-        { description: "Evaporator fan motor", quantity: 1, unitPrice: 21_900 },
-        { description: "Installation labor", quantity: 1, unitPrice: 7_900 },
+        { description: "Visita de diagnóstico", quantity: 1, unitPrice: 12_900 },
+        { description: "Motor do ventilador do evaporador", quantity: 1, unitPrice: 21_900 },
+        { description: "Mão de obra de instalação", quantity: 1, unitPrice: 7_900 },
       ],
       org: form,
     });
     const optionLabels = form.businessSettings.estimate.optionLabels;
     const estimateOptions = [
-      { id: "good", label: optionLabels[0] || "Good", lineItems: [{ description: "Repair failed fan motor", quantity: 1, unitPrice: 34_800 }] },
-      { id: "better", label: optionLabels[1] || "Better", lineItems: [{ description: "Fan motor repair plus maintenance", quantity: 1, unitPrice: 42_700 }] },
-      { id: "best", label: optionLabels[2] || "Best", lineItems: [{ description: "Premium repair with extended coverage", quantity: 1, unitPrice: 58_900 }] },
+      { id: "good", label: optionLabels[0] || "Básico", lineItems: [{ description: "Reparo do motor do ventilador", quantity: 1, unitPrice: 34_800 }] },
+      { id: "better", label: optionLabels[1] || "Intermediário", lineItems: [{ description: "Reparo do motor e manutenção", quantity: 1, unitPrice: 42_700 }] },
+      { id: "best", label: optionLabels[2] || "Completo", lineItems: [{ description: "Reparo premium com cobertura ampliada", quantity: 1, unitPrice: 58_900 }] },
     ];
     const estimateBase = {
       id: "settings-preview-estimate",
@@ -976,8 +976,8 @@ function SettingsPreview({ form, tab }: { form: OrgSettingsDTO; tab: Exclude<Tab
       label: option.label,
       html: estimateDocumentHtml({
         estimate: { ...estimateBase, selectedOptionId: option.id },
-        customer: { name: "Taylor Morgan", email: "taylor@example.test", phone: "(515) 555-0142" },
-        job: { title: "Refrigerator cooling repair", description: "Choose the repair scope that fits the customer’s needs." },
+        customer: { name: "Marina Silva", email: "marina@example.test", phone: "(86) 99900-0000" },
+        job: { title: "Reparo de refrigeração", description: "Escolha o escopo de reparo adequado às necessidades do cliente." },
         lineItems: estimateOptions[0].lineItems,
         org: form,
       }),
@@ -1004,34 +1004,34 @@ function SettingsPreview({ form, tab }: { form: OrgSettingsDTO; tab: Exclude<Tab
           </div>
           {tab === "hours" ? (
             <div className="mt-4 grid gap-2 text-sm text-fg-muted">
-              <p><strong className="text-fg">Work days:</strong> {workDays || "None selected"}</p>
-              <p><strong className="text-fg">Hours:</strong> {form.businessSettings.businessHours.startTime}–{form.businessSettings.businessHours.endTime}</p>
-              <p><strong className="text-fg">Timezone:</strong> {form.businessSettings.businessHours.timezone}</p>
+              <p><strong className="text-fg">Dias úteis:</strong> {workDays || "Nenhum selecionado"}</p>
+              <p><strong className="text-fg">Horário:</strong> {form.businessSettings.businessHours.startTime}–{form.businessSettings.businessHours.endTime}</p>
+              <p><strong className="text-fg">Fuso horário:</strong> {form.businessSettings.businessHours.timezone}</p>
             </div>
           ) : tab === "areas" ? (
             <div className="mt-4 text-sm text-fg-muted">
-              <p><strong className="text-fg">{form.businessSettings.serviceAreas.length}</strong> configured service areas</p>
-              <p className="mt-2 break-words">{form.businessSettings.serviceAreas.join(", ") || "No service areas added yet."}</p>
+              <p><strong className="text-fg">{form.businessSettings.serviceAreas.length}</strong> áreas configuradas</p>
+              <p className="mt-2 break-words">{form.businessSettings.serviceAreas.join(", ") || "Nenhuma área de atendimento cadastrada."}</p>
             </div>
           ) : tab === "payments" ? (
             <div className="mt-4 grid gap-2 text-sm text-fg-muted">
-              <p><strong className="text-fg">Online payments:</strong> {form.businessSettings.payments.onlinePaymentsEnabled ? "habilitado" : "desabilitado"}</p>
-              <p><strong className="text-fg">Manual methods:</strong> {[
-                form.businessSettings.payments.allowManualCash ? "Cash" : null,
-                form.businessSettings.payments.allowManualCheck ? "Check" : null,
-                form.businessSettings.payments.allowManualCard ? "Card" : null,
-              ].filter(Boolean).join(", ") || "none enabled"}</p>
+              <p><strong className="text-fg">Pagamentos online:</strong> {form.businessSettings.payments.onlinePaymentsEnabled ? "habilitado" : "desabilitado"}</p>
+              <p><strong className="text-fg">Métodos manuais:</strong> {[
+                form.businessSettings.payments.allowManualCash ? "Dinheiro" : null,
+                form.businessSettings.payments.allowManualCheck ? "Cheque" : null,
+                form.businessSettings.payments.allowManualCard ? "Cartão" : null,
+              ].filter(Boolean).join(", ") || "nenhum habilitado"}</p>
               <p><strong className="text-fg">Pagamentos parciais:</strong> {form.businessSettings.payments.allowPartialPayments ? "permitido" : "bloqueado — exige o saldo integral"}</p>
-              <p><strong className="text-fg">Tips:</strong> {form.businessSettings.payments.tipsEnabled ? "enabled" : "disabled"}</p>
+              <p><strong className="text-fg">Gorjetas:</strong> {form.businessSettings.payments.tipsEnabled ? "habilitado" : "desabilitado"}</p>
             </div>
           ) : (
             <div className="mt-4 grid gap-2 text-xs text-fg-muted">
-              <p>Prazo da fatura: {form.businessSettings.invoice.dueTerm === "net_days" ? `Net ${form.businessSettings.invoice.netDays}` : form.businessSettings.invoice.dueTerm.replaceAll("_", " ")}</p>
+              <p>Prazo da fatura: {form.businessSettings.invoice.dueTerm === "net_days" ? `${form.businessSettings.invoice.netDays} dias` : ({on_receipt:"No recebimento",work_start:"No início",work_completion:"Na conclusão",net_days:"Prazo em dias"}[form.businessSettings.invoice.dueTerm])}</p>
               <p>Número da fatura: {form.businessSettings.numbering.invoicePrefix}-{form.businessSettings.numbering.invoiceNextNumber}</p>
-              <p>Estimate: expires in {form.businessSettings.estimate.expirationDays} days · {form.businessSettings.estimate.approvalMode.replaceAll("_", " ")}</p>
+              <p>Orçamento: validade de {form.businessSettings.estimate.expirationDays} dias · {form.businessSettings.estimate.approvalMode === "single_option" ? "uma opção" : "várias opções"}</p>
               <p>Pagamentos: {form.businessSettings.payments.onlinePaymentsEnabled ? "online habilitado" : "somente manual"} · pagamentos parciais {form.businessSettings.payments.allowPartialPayments ? "permitido" : "bloqueado"}</p>
-              <p>Impostos: {form.businessSettings.taxes.taxEnabled ? `${form.businessSettings.taxes.taxLabel} ${form.businessSettings.taxes.defaultTaxRateBps / 100}%` : "disabled"}</p>
-              <p>Portal: {form.businessSettings.portal.enabled ? "enabled" : "disabled"} · espaço de anúncio {form.businessSettings.portal.showSponsorSlot ? "permitido" : "oculto"}</p>
+              <p>Impostos: {form.businessSettings.taxes.taxEnabled ? `${form.businessSettings.taxes.taxLabel} ${form.businessSettings.taxes.defaultTaxRateBps / 100}%` : "desabilitado"}</p>
+              <p>Portal: {form.businessSettings.portal.enabled ? "habilitado" : "desabilitado"} · espaço de anúncio {form.businessSettings.portal.showSponsorSlot ? "permitido" : "oculto"}</p>
             </div>
           )}
         </div>

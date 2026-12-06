@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api, type InvoiceDetail, type InvoiceLineItem, type OrgSettingsDTO } from "@/lib/api";
-import { formatMoney } from "@ofp/shared";
+import { billingCurrency, formatMoney, parseMoneyInput } from "@ofp/shared";
 import type { JobDTO, CustomerDTO } from "@ofp/shared";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
@@ -201,8 +201,8 @@ export default function InvoiceDetailPage() {
 
   const handleRecordPayment = async () => {
     if (!invoice) return;
-    const cents = Math.round(parseFloat(payAmount || "0") * 100);
-    if (cents <= 0) return;
+    const cents = parseMoneyInput(payAmount);
+    if (cents === null || cents <= 0) { setPayError("Informe um valor válido e maior que zero, sem separador de milhar."); return; }
     if (cents > remaining) {
       setPayError(`O valor não pode exceder o saldo de ${formatMoney(remaining)}.`);
       return;
@@ -246,18 +246,18 @@ export default function InvoiceDetailPage() {
   const handleSaveLine = async () => {
     if (!invoice || !lineModal) return;
     const description = lineDescription.trim();
-    const quantity = Math.floor(Number(lineQuantity));
-    const cents = Math.round(parseFloat(linePrice || "0") * 100);
+    const quantity = Number(lineQuantity);
+    const cents = parseMoneyInput(linePrice);
     if (!description) {
       setLineError("Informe a descrição.");
       return;
     }
-    if (!Number.isInteger(quantity) || quantity < 1) {
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 2147483647) {
       setLineError("Informe uma quantidade inteira de pelo menos 1.");
       return;
     }
-    if (!Number.isFinite(cents) || cents < 0) {
-      setLineError("O preço unitário deve ser igual ou superior a zero.");
+    if (cents === null || cents * quantity > 2147483647) {
+      setLineError("Informe um preço válido e um subtotal dentro do limite permitido.");
       return;
     }
     setLineSubmitting(true);
@@ -333,10 +333,10 @@ export default function InvoiceDetailPage() {
                 </h3>
                 <p className="text-sm text-fg-muted mb-4">
                   {confirmAction === "sent"
-                    ? `This will mark invoice ${invoice?.number} as sent to the customer.`
+                    ? `A fatura ${invoice?.number} será marcada como enviada ao cliente.`
                     : confirmAction === "paid"
                     ? `Registrar pagamento de ${formatMoney(Math.max(0, remaining))} na fatura ${invoice?.number} e marcá-la como paga.`
-                    : `This will void invoice ${invoice?.number}. This cannot be undone.`}
+                    : `A fatura ${invoice?.number} será cancelada. Esta ação não pode ser desfeita.`}
                 </p>
                 {actionError && (
                   <p className="text-red text-xs mb-3 p-2 rounded bg-red/5">{actionError}</p>
@@ -396,13 +396,12 @@ export default function InvoiceDetailPage() {
                 <div className="space-y-4">
                   <div>
                     <label className="block text-xs font-semibold text-fg-muted mb-1.5">
-                      Valor (moeda do sistema) *
+                      Valor ({billingCurrency()}) *
                     </label>
                     <Input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      max={allowPartialPayments ? remaining / 100 : undefined}
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="0,00"
                       required
                       value={payAmount}
                       onChange={(e) => setPayAmount(e.target.value)}
@@ -411,13 +410,13 @@ export default function InvoiceDetailPage() {
                     />
                     {!allowPartialPayments && (
                       <p className="text-xs text-fg-muted mt-1.5">
-                        Partial payments are disabled — the full balance must be paid at once.
+                        Pagamentos parciais desativados — o saldo integral deve ser pago de uma vez.
                       </p>
                     )}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-fg-muted mb-1.5">
-                      Method
+                      Forma de pagamento
                     </label>
                     <select
                       value={payMethod}
@@ -506,13 +505,13 @@ export default function InvoiceDetailPage() {
                     </div>
                     <div>
                       <label htmlFor="line-price" className="block text-xs font-semibold text-fg-muted mb-1.5">
-                        Preço unitário (moeda do sistema) *
+                        Preço unitário ({billingCurrency()}) *
                       </label>
                       <Input
                         id="line-price"
-                        type="number"
-                        min="0"
-                        step="0.01"
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="0,00"
                         value={linePrice}
                         onChange={(e) => setLinePrice(e.target.value)}
                       />
@@ -520,7 +519,7 @@ export default function InvoiceDetailPage() {
                   </div>
                   <p className="text-xs text-fg-muted">
                     Subtotal: {formatMoney(
-                      Math.round(parseFloat(linePrice || "0") * 100) * (Math.max(0, Math.floor(Number(lineQuantity)) || 0)),
+                      (parseMoneyInput(linePrice) ?? 0) * (Math.max(0, Math.floor(Number(lineQuantity)) || 0)),
                     )}
                   </p>
                 </div>
@@ -543,7 +542,7 @@ export default function InvoiceDetailPage() {
       {loadFailed ? (
         <PageHeader title="Não foi possível carregar a fatura" description={`ID: ${invoiceId}`} />
       ) : !invoice ? (
-        <PageHeader title="Fatura não encontrada" description={`No invoice with id ${invoiceId}.`} />
+        <PageHeader title="Fatura não encontrada" description={`Nenhuma fatura encontrada com o ID ${invoiceId}.`} />
       ) : (
         <PageHeader
           title={invoice.number}
@@ -774,7 +773,7 @@ export default function InvoiceDetailPage() {
                     {invoice.lineItems.length === 0
                       ? "Nenhum item"
                       : `${invoice.lineItems.length} item${invoice.lineItems.length !== 1 ? "s" : ""}`}
-                    {invoice.status === "draft" ? " · Editable while draft" : " · Frozen at send"}
+                    {invoice.status === "draft" ? " · Editável enquanto rascunho" : " · Bloqueada após o envio"}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -908,7 +907,7 @@ export default function InvoiceDetailPage() {
           onOpenChange={setEmailOpen}
           kind="invoice"
           documentId={invoiceId}
-          title={`Email invoice ${invoice.number}`}
+          title={`Enviar fatura ${invoice.number} por e-mail`}
           description="Envia ao cliente uma cópia desta fatura utilizando as configurações do modelo de mensagem."
         />
       )}

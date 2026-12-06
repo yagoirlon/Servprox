@@ -232,67 +232,97 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
   },
 };
 
+/** Portuguese defaults for Brazilian installations; stored customer-authored text is never overwritten. */
+export function businessSettingsDefaults(brazilian = process.env.NEXT_PUBLIC_SERVPROX_CURRENCY === "BRL"): BusinessSettings {
+  if (!brazilian) return DEFAULT_BUSINESS_SETTINGS;
+  return {
+    ...DEFAULT_BUSINESS_SETTINGS,
+    businessHours: { ...DEFAULT_BUSINESS_SETTINGS.businessHours, timezone: "America/Sao_Paulo" },
+    invoice: {
+      ...DEFAULT_BUSINESS_SETTINGS.invoice,
+      defaultMessage: "Agradecemos a preferência. Confira a fatura e pague o saldo até o vencimento.",
+      paymentInstructions: "Entre em contato com o prestador para combinar o pagamento. Registre apenas pagamentos confirmados.",
+    },
+    estimate: {
+      ...DEFAULT_BUSINESS_SETTINGS.estimate,
+      defaultMessage: "Este orçamento está sujeito às condições finais do serviço e à aprovação do cliente.",
+      optionLabels: ["Básico", "Intermediário", "Completo"],
+    },
+    taxes: { ...DEFAULT_BUSINESS_SETTINGS.taxes, taxLabel:"Imposto", defaultDiscountLabel:"Desconto" },
+    messages: {
+      invoiceEmailSubject:"Fatura {{invoiceNumber}} de {{companyName}}",
+      invoiceEmailBody:"Olá, {{customerName}}! Sua fatura está disponível. Saldo a pagar: {{balance}}.",
+      estimateEmailSubject:"Orçamento de {{companyName}}",
+      estimateEmailBody:"Olá, {{customerName}}! Confira o orçamento {{estimateNumber}} e aprove a opção desejada.",
+      reviewRequestBody:"Obrigado por escolher {{companyName}}. Conte-nos como foi seu atendimento.",
+      portalLinkSubject:"Seu link de acesso ao portal de {{companyName}}",
+      portalLinkBody:"Olá, {{customerName}}!\n\nEste é seu link privado para o portal de {{companyName}}:\n\n{{portalLink}}\n\n{{#portalExpiresAt}}O link expira em {{portalExpiresAt}}.\n\n{{/portalExpiresAt}}Consulte seu saldo, recibos e plano de serviço.",
+    },
+  };
+}
+
 export function mergeBusinessSettings(input: unknown): BusinessSettings {
+  const defaults=businessSettingsDefaults();
   const value = isRecord(input) ? input : {};
   const invoice = isRecord(value.invoice) ? value.invoice : {};
   const estimate = isRecord(value.estimate) ? value.estimate : {};
 
   return {
-    ...DEFAULT_BUSINESS_SETTINGS,
+    ...defaults,
     ...value,
     businessHours: {
-      ...DEFAULT_BUSINESS_SETTINGS.businessHours,
+      ...defaults.businessHours,
       ...(isRecord(value.businessHours) ? value.businessHours : {}),
     },
     serviceAreas: Array.isArray(value.serviceAreas) ? value.serviceAreas.filter((item): item is string => typeof item === "string") : [],
     invoice: {
-      ...DEFAULT_BUSINESS_SETTINGS.invoice,
+      ...defaults.invoice,
       ...invoice,
       visibility: {
-        ...DEFAULT_BUSINESS_SETTINGS.invoice.visibility,
+        ...defaults.invoice.visibility,
         ...(isRecord(invoice.visibility) ? invoice.visibility : {}),
       },
     },
     estimate: {
-      ...DEFAULT_BUSINESS_SETTINGS.estimate,
+      ...defaults.estimate,
       ...estimate,
-      optionLabels: normalizeOptionLabels(estimate.optionLabels),
+      optionLabels: normalizeOptionLabels(estimate.optionLabels, defaults.estimate.optionLabels),
       visibility: {
-        ...DEFAULT_BUSINESS_SETTINGS.estimate.visibility,
+        ...defaults.estimate.visibility,
         ...(isRecord(estimate.visibility) ? estimate.visibility : {}),
       },
     },
     payments: {
-      ...DEFAULT_BUSINESS_SETTINGS.payments,
+      ...defaults.payments,
       ...(isRecord(value.payments) ? value.payments : {}),
     },
     taxes: {
-      ...DEFAULT_BUSINESS_SETTINGS.taxes,
+      ...defaults.taxes,
       ...(isRecord(value.taxes) ? value.taxes : {}),
       taxProfiles: normalizeTaxProfiles((isRecord(value.taxes) ? value.taxes : {}).taxProfiles),
       discounts: normalizeDiscounts((isRecord(value.taxes) ? value.taxes : {}).discounts),
     },
     messages: {
-      ...DEFAULT_BUSINESS_SETTINGS.messages,
+      ...defaults.messages,
       ...(isRecord(value.messages) ? value.messages : {}),
     },
     numbering: {
-      ...DEFAULT_BUSINESS_SETTINGS.numbering,
+      ...defaults.numbering,
       ...(isRecord(value.numbering) ? value.numbering : {}),
     },
     portal: {
-      ...DEFAULT_BUSINESS_SETTINGS.portal,
+      ...defaults.portal,
       ...(isRecord(value.portal) ? value.portal : {}),
     },
   };
 }
 
-function normalizeOptionLabels(value: unknown): [string, string, string] {
-  if (!Array.isArray(value)) return DEFAULT_BUSINESS_SETTINGS.estimate.optionLabels;
+function normalizeOptionLabels(value: unknown, fallback:[string,string,string]): [string, string, string] {
+  if (!Array.isArray(value)) return [...fallback];
   return [
-    typeof value[0] === "string" && value[0].trim() ? value[0] : "Good",
-    typeof value[1] === "string" && value[1].trim() ? value[1] : "Better",
-    typeof value[2] === "string" && value[2].trim() ? value[2] : "Best",
+    typeof value[0] === "string" && value[0].trim() ? value[0] : fallback[0],
+    typeof value[1] === "string" && value[1].trim() ? value[1] : fallback[1],
+    typeof value[2] === "string" && value[2].trim() ? value[2] : fallback[2],
   ];
 }
 

@@ -28,29 +28,29 @@ const KINDS: Array<{
 }> = [
   {
     kind: "invoice",
-    title: "Invoice email",
-    description: "Sent when you email an invoice to a customer.",
+    title: "E-mail da fatura",
+    description: "Enviado quando uma fatura é encaminhada ao cliente.",
     subjectField: "invoiceEmailSubject",
     bodyField: "invoiceEmailBody",
   },
   {
     kind: "estimate",
-    title: "Estimate email",
-    description: "Sent when you email an estimate to a customer.",
+    title: "E-mail do orçamento",
+    description: "Enviado quando um orçamento é encaminhado ao cliente.",
     subjectField: "estimateEmailSubject",
     bodyField: "estimateEmailBody",
   },
   {
     kind: "portal_link",
-    title: "Portal link email",
-    description: "Sent when you email a customer their secure portal link.",
+    title: "E-mail do link do portal",
+    description: "Enviado ao compartilhar o link privado do portal com o cliente.",
     subjectField: "portalLinkSubject",
     bodyField: "portalLinkBody",
   },
   {
     kind: "review_request",
-    title: "Review request message",
-    description: "Sent when you ask a customer to leave a review.",
+    title: "Solicitação de avaliação",
+    description: "Enviada quando você solicita uma avaliação.",
     bodyField: "reviewRequestBody",
   },
 ];
@@ -132,14 +132,14 @@ function TemplateCard({
         ) : null}
 
         <div>
-          <p className="mb-1.5 text-xs font-medium text-fg-muted">Available variables</p>
+          <p className="mb-1.5 text-xs font-medium text-fg-muted">Variáveis disponíveis</p>
           <div className="flex flex-wrap gap-1.5">
             {available.map((name) => (
               <button
                 key={name}
                 type="button"
                 onClick={() => appendVariable(name)}
-                title={`Insert {{${name}}} at the end of the message`}
+                title={`Inserir {{${name}}} ao fim da mensagem`}
                 className="rounded-full border border-border bg-surface-100 px-2 py-0.5 font-mono text-xs text-accent hover:border-accent/60 hover:bg-accent/10"
               >
                 {`{{${name}}}`}
@@ -149,7 +149,7 @@ function TemplateCard({
         </div>
 
         <div>
-          <p className="mb-1.5 text-xs font-medium text-fg-muted">Live preview</p>
+          <p className="mb-1.5 text-xs font-medium text-fg-muted">Prévia em tempo real</p>
           <div className="rounded-lg border border-border bg-surface-100 p-3">
             <p className="text-sm font-semibold text-fg">{renderMessageTemplate(subject, sample)}</p>
             <pre className="mt-2 whitespace-pre-wrap text-sm text-fg">{renderMessageTemplate(body, sample)}</pre>

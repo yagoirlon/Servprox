@@ -16,16 +16,16 @@ interface MessageSendDialogProps {
 }
 
 function logState(log: MessageLogDTO): { label: string; className: string } {
-  if (log.status === "sent") return { label: "Delivered", className: "bg-green/10 text-green" };
-  if (log.status === "failed") return { label: "Failed", className: "bg-red/10 text-red" };
-  return { label: "Pending", className: "bg-yellow/10 text-yellow" };
+  if (log.status === "sent") return { label: "Entregue", className: "bg-green/10 text-green" };
+  if (log.status === "failed") return { label: "Falhou", className: "bg-red/10 text-red" };
+  return { label: "Pendente", className: "bg-yellow/10 text-yellow" };
 }
 
 function formatWhen(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
+  return date.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 }
 
 export function MessageSendDialog({ open, onOpenChange, kind, documentId, title, description }: MessageSendDialogProps) {
@@ -40,6 +40,8 @@ export function MessageSendDialog({ open, onOpenChange, kind, documentId, title,
   const load = useCallback(async () => {
     if (!open) return;
     setLoading(true);
+    setPreview(null);
+    setLogs([]);
     setLoadError(null);
     try {
       const [previewResult, logRows] = await Promise.all([
@@ -49,7 +51,7 @@ export function MessageSendDialog({ open, onOpenChange, kind, documentId, title,
       setPreview(previewResult);
       setLogs(logRows);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Unable to prepare the email");
+      setLoadError(err instanceof Error ? err.message : "Não foi possível preparar o e-mail");
       setPreview(null);
     } finally {
       setLoading(false);
@@ -59,11 +61,10 @@ export function MessageSendDialog({ open, onOpenChange, kind, documentId, title,
   useEffect(() => {
     setSendNotice(null);
     if (open) void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, load]);
 
   async function send() {
-    if (!preview) return;
+    if (!preview || sending) return;
     setSending(true);
     setSendNotice(null);
     try {
@@ -71,12 +72,12 @@ export function MessageSendDialog({ open, onOpenChange, kind, documentId, title,
         kind === "invoice" ? await api.invoiceSendEmail(documentId) : await api.estimateSendEmail(documentId);
       setSendNotice(
         result.log.status === "sent"
-          ? `Email sent to ${result.draft.to}. PDF attached: ${result.attachment.filename} (${Math.max(1, Math.round(result.attachment.sizeBytes / 1024))} KB).`
-          : `Delivery failed: ${result.log.error ?? "SMTP rejected the message"}. You can retry from history.`,
+          ? `E-mail enviado para ${result.draft.to}. PDF anexado: ${result.attachment.filename} (${Math.max(1, Math.round(result.attachment.sizeBytes / 1024))} KB).`
+          : `Falha no envio: ${result.log.error ?? "SMTP rejeitou a mensagem"}. Você pode tentar novamente pelo histórico.`,
       );
       setLogs(await api.messageLogs({ kind, documentId }));
     } catch (err) {
-      setSendNotice(`Email not sent: ${err instanceof Error ? err.message : "unexpected error"}`);
+      setSendNotice(`E-mail não enviado: ${err instanceof Error ? err.message : "erro inesperado"}`);
     } finally {
       setSending(false);
     }
@@ -86,10 +87,10 @@ export function MessageSendDialog({ open, onOpenChange, kind, documentId, title,
     setRetryingId(logId);
     try {
       await api.retryMessage(logId);
-      setSendNotice("Retried the failed message.");
+      setSendNotice("Nova tentativa registrada.");
       setLogs(await api.messageLogs({ kind, documentId }));
     } catch (err) {
-      setSendNotice(`Retry failed: ${err instanceof Error ? err.message : "unexpected error"}`);
+      setSendNotice(`Falha na nova tentativa: ${err instanceof Error ? err.message : "erro inesperado"}`);
     } finally {
       setRetryingId(null);
     }
@@ -112,29 +113,29 @@ export function MessageSendDialog({ open, onOpenChange, kind, documentId, title,
         ) : preview ? (
           <div className="grid gap-4">
             {sendNotice ? (
-              <div className={`rounded-lg border p-3 text-sm ${sendNotice.startsWith("Email sent") || sendNotice.startsWith("Retried") ? "border-green/30 bg-green/10 text-green" : "border-red/30 bg-red/5 text-red"}`}>
+              <div className={`rounded-lg border p-3 text-sm ${sendNotice.startsWith("E-mail enviado") || sendNotice.startsWith("Nova tentativa") ? "border-green/30 bg-green/10 text-green" : "border-red/30 bg-red/5 text-red"}`}>
                 {sendNotice}
               </div>
             ) : null}
             <div className="grid gap-1">
-              <p className="text-xs font-medium text-fg-muted">To</p>
+              <p className="text-xs font-medium text-fg-muted">Destinatário</p>
               <p className="text-sm text-fg">
                 {preview.recipientName} &lt;{preview.to}&gt;
               </p>
             </div>
             <div className="grid gap-1">
-              <p className="text-xs font-medium text-fg-muted">Subject</p>
+              <p className="text-xs font-medium text-fg-muted">Assunto</p>
               <p className="text-sm font-semibold text-fg">{preview.subject}</p>
             </div>
             <div className="grid gap-1">
-              <p className="text-xs font-medium text-fg-muted">Message</p>
+              <p className="text-xs font-medium text-fg-muted">Mensagem</p>
               <pre className="whitespace-pre-wrap rounded-lg border border-border bg-surface-100 p-3 text-sm text-fg">{preview.body}</pre>
             </div>
 
             <div className="grid gap-2">
-              <p className="text-xs font-medium text-fg-muted">Delivery history</p>
+              <p className="text-xs font-medium text-fg-muted">Histórico de envios</p>
               {logs.length === 0 ? (
-                <p className="text-sm text-fg-muted">No emails sent for this {kind} yet.</p>
+                <p className="text-sm text-fg-muted">Nenhum e-mail enviado para este documento.</p>
               ) : (
                 logs.map((log) => (
                   <div key={log.id} className="rounded-lg border border-border bg-surface-100 p-3">
@@ -147,12 +148,12 @@ export function MessageSendDialog({ open, onOpenChange, kind, documentId, title,
                       </div>
                       {log.status === "failed" ? (
                         <Button size="sm" variant="secondary" disabled={retryingId === log.id} onClick={() => void retry(log.id)}>
-                          {retryingId === log.id ? "Retrying…" : "Retry"}
+                          {retryingId === log.id ? "Tentando novamente…" : "Tentar novamente"}
                         </Button>
                       ) : null}
                     </div>
                     <p className="mt-1 text-xs text-fg-muted">
-                      To {log.recipient} · attempt {log.attempts} · {formatWhen(log.lastAttemptAt)}
+                      Para {log.recipient} · tentativa {log.attempts} · {formatWhen(log.lastAttemptAt)}
                     </p>
                     {log.error ? <p className="mt-1 text-xs text-red">{log.error}</p> : null}
                   </div>
@@ -164,10 +165,10 @@ export function MessageSendDialog({ open, onOpenChange, kind, documentId, title,
       </DialogContent>
       <DialogFooter>
         <Button variant="secondary" onClick={() => onOpenChange(false)}>
-          Close
+          Fechar
         </Button>
         <Button disabled={!preview || sending} onClick={() => void send()}>
-          {sending ? "Sending…" : "Send email"}
+          {sending ? "Enviando…" : "Enviar e-mail"}
         </Button>
       </DialogFooter>
     </Dialog>

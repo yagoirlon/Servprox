@@ -22,7 +22,7 @@ export function validateBusinessHours(hours: {
   endTime: string;
 }): { workDays?: string; endTime?: string } {
   const errors: { workDays?: string; endTime?: string } = {};
-  if (hours.workDays.length === 0) errors.workDays = "Choose at least one work day.";
-  if (hours.endTime <= hours.startTime) errors.endTime = "Closing time must be later than opening time.";
+  if (hours.workDays.length === 0) errors.workDays = "Escolha pelo menos um dia útil.";
+  if (hours.endTime <= hours.startTime) errors.endTime = "O horário de fechamento deve ser posterior ao de abertura.";
   return errors;
 }

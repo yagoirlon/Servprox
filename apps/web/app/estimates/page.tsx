@@ -395,7 +395,7 @@ export default function EstimatesPage() {
                           <Link href={`/estimates/${e.id}`} className="text-sm font-medium text-fg-link hover:text-fg transition-colors no-underline">
                             {e.number}
                           </Link>
-                          {e.expiresAt ? <p className="text-[11px] text-fg-dim">Expira em {new Date(e.expiresAt).toLocaleDateString()}</p> : null}
+                          {e.expiresAt ? <p className="text-[11px] text-fg-dim">Expira em {new Date(e.expiresAt).toLocaleDateString("pt-BR")}</p> : null}
                         </td>
                         <td className="px-3 py-3">
                           <Link
@@ -426,7 +426,7 @@ export default function EstimatesPage() {
                           {e.acceptedByName ? <p className="mt-1 text-[11px] text-fg-dim">by {e.acceptedByName}</p> : null}
                         </td>
                         <td className="px-3 py-3 text-sm text-fg-muted">
-                          {new Date(e.createdAt).toLocaleDateString()}
+                          {new Date(e.createdAt).toLocaleDateString("pt-BR")}
                         </td>
                       </TableRow>
                     );
@@ -483,7 +483,7 @@ export default function EstimatesPage() {
                               {e.status === "approved" ? "Aprovado" : expired ? "Expirado" : e.status}
                             </span>
                             <span className="text-xs text-fg-dim">
-                              {new Date(e.createdAt).toLocaleDateString()}
+                              {new Date(e.createdAt).toLocaleDateString("pt-BR")}
                             </span>
                           </div>
                         </div>

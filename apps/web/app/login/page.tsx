@@ -17,12 +17,13 @@ export default function LoginPage() {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     setError(null);
     setSubmitting(true);
     try {
       await login(email.trim(), password);
       let session;
-      try { session = await currentUser(); } catch { throw new Error("Login recebido, mas a sessão não foi confirmada. Use http://localhost:3000 e tente novamente."); }
+      try { session = await currentUser(); } catch { throw new Error("Login recebido, mas a sessão não foi confirmada. Use o mesmo endereço de servidor para o site e a API (não misture localhost com 127.0.0.1) e tente novamente."); }
       router.replace(session.role === "owner" ? "/marketplace" : "/");
       router.refresh();
     } catch (err) {
@@ -79,7 +80,8 @@ export default function LoginPage() {
               </p>
             )}
           </form>
-          <div className="mt-5 flex justify-between text-sm"><Link href="/servicos">Buscar serviços</Link><Link href="/cadastro">Criar conta</Link></div>
+          <div className="mt-5 flex justify-between text-sm"><Link href="/servicos">Buscar serviços</Link><Link href="/cadastro">Criar conta de prestador</Link></div>
+          <p className="mt-3 text-center text-sm">É cliente? <Link href="/cliente" className="font-semibold">Acesse sua conta</Link>.</p>
           <p className="mt-4 text-center text-xs leading-5 text-fg-muted">
             O cadastro de novas empresas é controlado pelo administrador e está desativado por padrão em produção.
           </p>
