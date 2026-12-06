@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import { ServProxLogo } from "@/components/servprox-logo";
 import {MarketplaceChat} from "@/components/marketplace-chat";
 import {CustomerPhotoGallery} from "@/components/customer-photo-gallery";
 import {formatBillingMoney,type BillingCurrency} from "@ofp/shared";
@@ -24,7 +25,7 @@ export default function TrackingPage(){
  useEffect(()=>{const value=window.location.hash.slice(1);const id=new URLSearchParams(window.location.search).get("pedido")??"";setToken(value);setLeadId(id);if(!id&&!/^[a-f0-9]{64}$/.test(value)){setError("Abra o link privado recebido do profissional.");setLoading(false);}},[]);
  useEffect(()=>{if(!leadId&&!/^[a-f0-9]{64}$/.test(token))return;let active=true;setLoading(true);setError("");marketplaceRequest<Tracking>("/marketplace/tracking","POST",leadId?{leadId}:{token}).then(value=>{if(active)setData(value)}).catch(e=>{if(active){setData(null);setError(e instanceof Error?e.message:"Não foi possível consultar.")}}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[token,leadId,revision]);
  async function decide(){if(!confirm||busy)return;setBusy(true);setError("");try{await marketplaceRequest("/marketplace/tracking/decision","POST",{...access,decision:confirm,...(leadId?{revision:data?.revision}:{})});setConfirm(null);setRevision(v=>v+1);}catch(e){setError(e instanceof Error?e.message:"Não foi possível registrar a decisão.");}finally{setBusy(false)}}
- return <main className="min-h-screen bg-slate-50 px-5 py-10 text-slate-900"><div className="mx-auto max-w-2xl space-y-5"><header><Link href="/servicos" className="text-xl font-black text-teal-800">Servprox</Link><h1 className="mt-4 text-3xl font-bold">Acompanhar serviço</h1><p className="mt-2 text-sm text-slate-600">Acompanhe sua proposta ou serviço de forma privada. Não compartilhe links de acesso.</p></header>
+ return <main className="min-h-screen bg-slate-50 px-5 py-10 text-slate-900"><div className="mx-auto max-w-2xl space-y-5"><header><Link href="/servicos" className="inline-flex no-underline hover:no-underline"><ServProxLogo variant="light" /></Link><h1 className="mt-4 text-3xl font-bold">Acompanhar serviço</h1><p className="mt-2 text-sm text-slate-600">Acompanhe sua proposta ou serviço de forma privada. Não compartilhe links de acesso.</p></header>
  <Link href="/cliente" className="inline-block text-sm font-semibold text-teal-800">← Minha conta e meus serviços</Link>
  {token&&!leadId&&data&&<div className="rounded-lg border bg-white p-4"><p className="text-sm">Guarde este serviço na sua conta para acessar mesmo quando o link for renovado.</p><button className="mt-2 rounded border px-3 py-2 text-sm" disabled={busy||saved} onClick={async()=>{setBusy(true);setError("");try{await marketplaceRequest("/marketplace/consumer/claim","POST",{token});setSaved(true);}catch(e){setError(e instanceof Error?e.message:"Não foi possível vincular.");}finally{setBusy(false);}}}>{saved?"Serviço vinculado":"Vincular à minha conta (faça login primeiro)"}</button></div>}
  {error&&<p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">{error}</p>}

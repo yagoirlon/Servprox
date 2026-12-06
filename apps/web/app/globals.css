@@ -160,3 +160,19 @@
 @media (prefers-reduced-motion: reduce) {
   .sp-public * { transition: none !important; }
 }
+
+/* ServProx brand: vector assets preserve the same lettering on every device. */
+.sp-logo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.sp-logo--compact { width: 132px; }
+.sp-logo--medium { width: 160px; }
+.sp-logo--large { width: 190px; }
+.sp-logo img { display: block; width: 100%; height: auto; }
+.sp-logo--auto .sp-logo-dark { display: none; }
+[data-theme="dark"] .sp-logo--auto .sp-logo-light { display: none; }
+[data-theme="dark"] .sp-logo--auto .sp-logo-dark { display: block; }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ServProxLogo } from "@/components/servprox-logo";
 import { useRouter } from "next/navigation";
 import { login, currentUser, ApiError } from "@/lib/api";
 import { Input } from "@/components/ui/input";
@@ -39,9 +40,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-surface-100 p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-sm font-black text-white">
-            SP
-          </div>
+          <Link href="/servicos" className="mb-2 inline-flex self-start no-underline"><ServProxLogo size="large" /></Link>
           <CardTitle>Entrar na ServProx</CardTitle>
           <CardDescription>Acesse seu painel de gestão de serviços.</CardDescription>
         </CardHeader>

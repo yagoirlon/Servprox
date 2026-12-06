@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ServProxLogo } from "@/components/servprox-logo";
 import {MarketplaceAvatar} from "@/components/marketplace-avatar";
 import { useEffect, useRef, useState } from "react";
 import { categories, categoryGroups, popularCategories, marketplaceStates } from "@ofp/shared";
@@ -110,8 +111,7 @@ export default function PublicServicesPage() {
         </div>
         <header className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 md:py-7">
           <Link href="/servicos" className="flex shrink-0 items-center gap-3 text-white no-underline hover:no-underline">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#b8f1c9] text-lg font-black tracking-tighter text-[#123b31]">SP</span>
-            <span className="text-2xl font-black tracking-tight">Serv<span className="text-[#b8f1c9]">Prox</span></span>
+            <ServProxLogo variant="dark" size="large" />
           </Link>
           <nav aria-label="Navegação principal" className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold">
             <a href="#categorias" className="text-white/90 hover:text-white">Serviços</a>

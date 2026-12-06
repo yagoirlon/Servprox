@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ServProxLogo } from "@/components/servprox-logo";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { NAV_SECTIONS, activeNavHref } from "@/lib/nav";
@@ -17,12 +18,9 @@ export function Sidebar() {
   return (
     <aside className="fixed bottom-0 left-0 top-0 z-40 hidden w-64 flex-col border-r border-border bg-surface-50 md:flex">
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-5">
-        <Link href="/" className="flex items-center gap-2.5 no-underline">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-xs font-black text-white">SP</span>
-          <div>
-            <span className="block text-sm font-semibold text-fg">ServProx</span>
-            <span className="block text-[10px] text-fg-dim">Gestão de serviços</span>
-          </div>
+        <Link href="/" className="flex flex-col items-start justify-center no-underline hover:no-underline">
+          <ServProxLogo size="compact" />
+          <span className="pl-10 text-[10px] leading-3 text-fg-dim">Gestão de serviços</span>
         </Link>
         <NotificationsPopover />
       </div>

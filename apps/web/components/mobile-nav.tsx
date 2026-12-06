@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ServProxLogo } from "@/components/servprox-logo";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { NAV_SECTIONS, activeNavHref } from "@/lib/nav";
@@ -62,12 +63,9 @@ export function MobileNav() {
         aria-hidden={!open}
       >
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-xs font-black text-white">SP</span>
-            <div>
-              <span className="block text-sm font-semibold text-fg">ServProx</span>
-              <span className="block text-[10px] text-fg-dim">Gestão de serviços</span>
-            </div>
+          <div className="flex flex-col items-start justify-center">
+            <ServProxLogo size="compact" />
+            <span className="pl-10 text-[10px] leading-3 text-fg-dim">Gestão de serviços</span>
           </div>
           <button onClick={() => setOpen(false)} className="p-1 text-fg-muted hover:text-fg" aria-label="Fechar menu de navegação">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
