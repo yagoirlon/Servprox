@@ -11,6 +11,13 @@
 Sem novas migrações nesta etapa. Atualize API e web juntas. Com as dependências instaladas, execute as verificações do repositório e o teste de integração Servprox com SERVPROX_TEST_DATABASE_URL apontando exclusivamente para uma base de teste isolada e migrada. Não use a base de produção.
 O teste cobre busca em pedidos de páginas diferentes, resumo, filtros, conta e troca de senha, isolamento de consumidores e empresas, histórico anônimo e avaliações, além do fluxo anterior de proposta, chat e fotos.
 
+Testes unitários (sem banco de dados):
+```sh
+pnpm --filter @ofp/api test
+pnpm --filter @ofp/web test:unit
+```
+A suíte da API pula somente o cenário de integração Servprox se a URL de teste não estiver configurada. Os testes unitários verificam hash de senhas, limite de tentativas, parâmetros de busca, sessões, aprovação, tratamento de erros e valores em reais. As respostas HTTP dos testes do cliente web são simuladas; não substituem um teste com a API e PostgreSQL reais.
+
 Roteiro manual:
 1. Entre em /cliente, edite o nome, altere a senha e verifique a invalidação de outro navegador autenticado.
 2. Solicite orçamento em /servicos, com e sem conta, confira a autorização de compartilhamento e o link de acompanhamento.
