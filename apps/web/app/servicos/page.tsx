@@ -2,11 +2,23 @@
 
 import Link from "next/link";
 import {MarketplaceAvatar} from "@/components/marketplace-avatar";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { categories, categoryGroups, popularCategories, marketplaceStates } from "@ofp/shared";
 import { marketplaceRequest, type PublicProfile } from "@/lib/marketplace-api";
 
+const heroSlides = [
+  { image: "/servprox-hero-tecnica.svg", label: "Profissional de reformas sorrindo", position: "72% 25%", duration: 6500 },
+  { image: "/servprox-hero-oficina.svg", label: "Técnico sorrindo na oficina", position: "64% 35%", duration: 6500 },
+  { image: "/servprox-hero-equipe.svg", label: "Profissionais da construção sorrindo", position: "60% 25%", duration: 6500 },
+  { image: "/servprox-hero-poster.svg?v=2", label: "Profissional trabalhando na oficina", position: "center 42%", duration: 11000 },
+];
+const videoSlide = heroSlides.length - 1;
+
 export default function PublicServicesPage() {
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [videoMounted, setVideoMounted] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [motionEnabled, setMotionEnabled] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoFallback, setVideoFallback] = useState(false);
@@ -14,6 +26,7 @@ export default function PublicServicesPage() {
     ? "https://videos.pexels.com/video-files/8986894/8986894-hd_1280_720_30fps.mp4"
     : "https://videos.pexels.com/video-files/8986894/8986894-hd_1920_1080_30fps.mp4");
   function handleVideoError() {
+    setVideoReady(false);
     if (!process.env.NEXT_PUBLIC_SERVPROX_HERO_VIDEO && !videoFallback) setVideoFallback(true);
     else setVideoFailed(true);
   }
@@ -24,6 +37,20 @@ export default function PublicServicesPage() {
     preference.addEventListener("change", update);
     return () => preference.removeEventListener("change", update);
   }, []);
+  useEffect(() => {
+    if (!motionEnabled) return;
+    const timer = window.setTimeout(() => setActiveSlide(value => (value + 1) % heroSlides.length), heroSlides[activeSlide].duration);
+    return () => window.clearTimeout(timer);
+  }, [activeSlide, motionEnabled]);
+  useEffect(() => {
+    if (motionEnabled && activeSlide === videoSlide && !videoFailed) setVideoMounted(true);
+  }, [activeSlide, motionEnabled, videoFailed]);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (motionEnabled && activeSlide === videoSlide) void video.play().catch(() => {});
+    else video.pause();
+  }, [activeSlide, motionEnabled, videoMounted, heroVideo, videoFailed]);
   const [category, setCategory] = useState("");
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [city, setCity] = useState("Teresina");
@@ -76,7 +103,10 @@ export default function PublicServicesPage() {
     <main className="sp-public min-h-screen bg-[#f7f9f7] text-slate-900">
       <section className="sp-hero relative isolate overflow-hidden bg-[#102c2a] text-white">
         <div aria-hidden="true" className="sp-hero-photo absolute inset-0 -z-10">
-          {motionEnabled && !videoFailed && <video className="sp-hero-video" key={heroVideo} src={heroVideo} autoPlay loop muted playsInline preload="metadata" poster="/servprox-hero-poster.svg?v=2" onError={handleVideoError}/>} 
+          {heroSlides.map((slide, index) => (
+            <div key={slide.image} className={"sp-hero-slide" + (activeSlide === index ? " sp-hero-slide-active" : "")} style={{backgroundImage: `url("${slide.image}")`, backgroundPosition: slide.position}}/>
+          ))}
+          {videoMounted && !videoFailed && <video ref={videoRef} className={"sp-hero-video sp-hero-slide" + (activeSlide === videoSlide && videoReady ? " sp-hero-slide-active" : "")} key={heroVideo} src={heroVideo} loop muted playsInline preload="metadata" poster="/servprox-hero-poster.svg?v=2" onLoadedData={() => setVideoReady(true)} onError={handleVideoError}/>} 
         </div>
         <header className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 md:py-7">
           <Link href="/servicos" className="flex shrink-0 items-center gap-3 text-white no-underline hover:no-underline">
@@ -102,7 +132,12 @@ export default function PublicServicesPage() {
             </div>
           </div>
         </div>
-        {!videoFailed && <button type="button" onClick={() => setMotionEnabled(v => !v)} aria-label={motionEnabled ? "Pausar vídeo de fundo" : "Reproduzir vídeo de fundo"} className="absolute right-5 bottom-16 rounded-full border border-white/50 bg-black/40 px-4 py-2 text-xs font-semibold text-white hover:bg-black/70">{motionEnabled ? "Ⅱ  Pausar vídeo" : "▷  Reproduzir vídeo"}</button>}
+        <div className="absolute right-5 bottom-16 flex items-center gap-3 rounded-full border border-white/35 bg-black/40 px-3 py-1.5 text-white" aria-label="Controle de imagens de fundo">
+          <div className="flex items-center gap-1">
+            {heroSlides.map((slide, index) => <button key={slide.image} type="button" onClick={() => setActiveSlide(index)} aria-label={slide.label} aria-pressed={activeSlide === index} className="grid h-7 w-7 place-items-center rounded-full"><span aria-hidden="true" className={"block h-2.5 rounded-full transition-all " + (activeSlide === index ? "w-5 bg-[#b8f1c9]" : "w-2.5 bg-white/65")}/></button>)}
+          </div>
+          <button type="button" onClick={() => setMotionEnabled(v => !v)} aria-label={motionEnabled ? "Pausar rotação de fundo" : "Reproduzir rotação de fundo"} className="rounded-full px-2 py-1 text-xs font-semibold hover:bg-white/15">{motionEnabled ? "Ⅱ Pausar" : "▷ Reproduzir"}</button>
+        </div>
       </section>
       <div id="buscar" className="relative z-10 mx-auto -mt-12 max-w-7xl scroll-mt-5 px-5">
         <section aria-label="Busca de profissionais" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10 md:p-7">
@@ -203,7 +238,7 @@ export default function PublicServicesPage() {
           {feedback && <p role="alert" className="text-sm text-red-700">{feedback}</p>}
           <button disabled={sending||!consent} className="w-full rounded-lg bg-teal-700 p-3 font-bold text-white disabled:opacity-50">{sending?"Enviando...":"Enviar solicitação"}</button>
         </form></section></div>}
-      <footer className="border-t border-slate-200 bg-white px-5 py-8 text-center text-xs text-slate-600">ServProx · Versão de testes · Base OpenFieldPro · <a className="underline" href="https://github.com/yagoirlon/Servprox">Código-fonte (AGPL-3.0)</a><p className="mt-2">Vídeo e imagem ilustrativos: <a className="underline" href="https://www.pexels.com/video/mechanic-working-on-an-engine-in-a-smokey-garage-8986894/">Artem Podrez / Pexels</a>. Não representam prestadores cadastrados na plataforma.</p></footer>
+      <footer className="border-t border-slate-200 bg-white px-5 py-8 text-center text-xs text-slate-600">ServProx · Versão de testes · Base OpenFieldPro · <a className="underline" href="https://github.com/yagoirlon/Servprox">Código-fonte (AGPL-3.0)</a><p className="mt-2">Fotos e vídeo ilustrativos: <a className="underline" href="https://www.pexels.com/photo/handywoman-holding-a-drill-8487400/">Kindel Media</a>, <a className="underline" href="https://www.pexels.com/photo/happy-elderly-worker-smiling-in-workshop-3846508/">Andrea Piacquadio</a>, <a className="underline" href="https://www.pexels.com/photo/a-man-with-yellow-hardhat-smiling-at-a-woman-with-ppe-8961068/">Mikael Blomkvist</a> e <a className="underline" href="https://www.pexels.com/video/mechanic-working-on-an-engine-in-a-smokey-garage-8986894/">Artem Podrez</a> / Pexels. Não representam prestadores cadastrados na plataforma.</p></footer>
     </main>
   );
 }

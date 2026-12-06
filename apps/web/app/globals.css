@@ -123,7 +123,20 @@
   outline-color: #b8f1c9;
 }
 .sp-hero-photo {
-  background: #102c2a url("/servprox-hero-poster.svg?v=2") center 42% / cover no-repeat;
+  background: #102c2a url("/servprox-hero-tecnica.svg") 72% 25% / cover no-repeat;
+}
+.sp-hero-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity 1.1s ease-in-out;
+}
+.sp-hero-slide-active {
+  opacity: 1;
 }
 .sp-hero-photo::after {
   position: absolute;
