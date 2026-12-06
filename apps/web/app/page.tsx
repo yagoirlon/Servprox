@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { serverApi } from "@/lib/server-api";
+import { serverApi, ServerApiError } from "@/lib/server-api";
+import { redirect } from "next/navigation";
 import type { DiagnosticSessionListItem } from "@/lib/diagnostics-api";
 import { formatMoney } from "@ofp/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +25,11 @@ export default async function TodayPage() {
       serverApi.customers(),
       serverApi.diagnosticSessions(),
     ]);
+
+  // Visitors enter the public marketplace; authenticated users keep the dashboard.
+  if (jobsResult.status === "rejected" && jobsResult.reason instanceof ServerApiError && jobsResult.reason.status === 401) {
+    redirect("/servicos");
+  }
 
   const jobs = jobsResult.status === "fulfilled" ? jobsResult.value : [];
   const appointments = appointmentsResult.status === "fulfilled" ? appointmentsResult.value : [];

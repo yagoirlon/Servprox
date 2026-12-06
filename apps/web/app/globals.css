@@ -110,3 +110,40 @@
     line-height: 1.35;
   }
 }
+
+/* ServProx public landing — independent from the operational dashboard. */
+.sp-public {
+  color-scheme: light;
+}
+.sp-public :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid #0d9488;
+  outline-offset: 3px;
+}
+.sp-hero :is(a, button):focus-visible {
+  outline-color: #b8f1c9;
+}
+.sp-hero-photo {
+  background: #102c2a url("/servprox-hero-poster.svg") center 42% / cover no-repeat;
+}
+.sp-hero-photo::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, rgba(8, 28, 26, .96) 0%, rgba(8, 28, 26, .85) 32%, rgba(8, 28, 26, .48) 65%, rgba(8, 28, 26, .12) 100%), linear-gradient(180deg, rgba(8, 28, 26, .68), transparent 30%, rgba(8, 28, 26, .46));
+}
+.sp-hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+@media (max-width: 640px) {
+  .sp-hero-photo::after {
+    background: linear-gradient(90deg, rgba(8, 28, 26, .93), rgba(8, 28, 26, .72)), linear-gradient(180deg, rgba(8, 28, 26, .48), transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-public * { transition: none !important; }
+}
