@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import multipart from "@fastify/multipart";
 import { and, eq } from "drizzle-orm";
-import { db, jobs, photos } from "@ofp/db";
+import { db, jobs, photos, users } from "@ofp/db";
 import { verifiedClaims } from "../operational-authorization.js";
 import type { FastifyReply } from "fastify";
 import { z } from "zod";
@@ -86,6 +86,20 @@ export async function photoRoutes(app: FastifyInstance) {
       }
     },
   );
+
+  app.patch<{ Params: PhotoIdParams }>("/:photoId/share", {preHandler:uploadRateLimit}, async(req,reply)=>{
+    const claims=await verifiedClaims(req,reply);
+    if(!claims||reply.sent)return;
+    if(!["owner","dispatcher"].includes(claims.role)||!z.string().uuid().safeParse(claims.orgId).success||!z.string().uuid().safeParse(claims.userId).success)
+      return reply.code(403).send({error:"Somente responsáveis autorizados podem compartilhar fotos."});
+    const [active]=await db.select({id:users.id,role:users.role}).from(users).where(and(eq(users.id,claims.userId),eq(users.orgId,claims.orgId),eq(users.active,true))).limit(1);
+    if(!active||active.role!==claims.role)return reply.code(403).send({error:"Acesso restrito."});
+    const p=z.object({shared:z.boolean()}).strict().safeParse(req.body);
+    if(!p.success||!z.string().uuid().safeParse(req.params.photoId).success)return reply.code(400).send({error:"Dados inválidos."});
+    const [photo]=await db.update(photos).set({sharedWithCustomer:p.data.shared}).where(and(eq(photos.id,req.params.photoId),eq(photos.orgId,claims.orgId))).returning({id:photos.id,sharedWithCustomer:photos.sharedWithCustomer});
+    if(!photo)return reply.code(404).send({error:"Foto não encontrada."});
+    return photo;
+  });
 
   app.get<{ Params: PhotoIdParams }>(
     "/:photoId/file",

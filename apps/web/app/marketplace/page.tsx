@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {MarketplaceChat} from "@/components/marketplace-chat";
 import {useCallback,useEffect,useState} from "react";
 import {categoryGroups,marketplaceStates,marketplacePlans} from "@ofp/shared";
 import {marketplaceRequest,MarketplaceError,money,type MarketplaceAccount,type ProfileInput,type Profile,type Lead} from "@/lib/marketplace-api";
@@ -16,6 +17,7 @@ export default function MarketplaceDashboard(){
  const [admin,setAdmin]=useState<AdminData|null>(null);
  const [tab,setTab]=useState("profile");
  const [proposal,setProposal]=useState<{id:string;title:string;description:string;price:string;date:string}|null>(null);
+ const [chatId,setChatId]=useState<string|null>(null);
  const [share,setShare]=useState<{id:string;url:string}|null>(null);
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
@@ -61,11 +63,13 @@ export default function MarketplaceDashboard(){
     <p className="whitespace-pre-wrap break-words text-sm">{l.message}</p>
     {l.proposalCents!=null&&<p className="text-sm font-semibold">Proposta: {money(l.proposalCents)} · {l.proposalTitle}</p>}
     <div className="flex flex-wrap gap-2">
+      <button type="button" className={secondary} onClick={()=>setChatId(previous=>previous===l.id?null:l.id)}>{chatId===l.id?"Fechar conversa":"Conversar com cliente"}</button>
       {l.status==="new"&&<><button disabled={busy} className={primary} onClick={()=>void action(()=>marketplaceRequest("/marketplace/me/leads/"+l.id,"PATCH",{status:"contacted"}),"Solicitação aceita. Prepare a proposta.")}>Aceitar solicitação</button><button disabled={busy} className={secondary} onClick={()=>void action(()=>marketplaceRequest("/marketplace/me/leads/"+l.id,"PATCH",{status:"closed"}),"Solicitação recusada.")}>Recusar</button></>}
       {(l.status==="contacted"||l.status==="quoted")&&<button disabled={busy} className={primary} onClick={()=>{setProposal({id:l.id,title:l.proposalTitle??l.message.slice(0,150),description:l.proposalDescription??l.message,price:l.proposalCents!=null?(l.proposalCents/100).toFixed(2).replace(".",","):"",date:l.proposalDate??""});setShare(null);}}>{l.status==="quoted"?"Revisar proposta / gerar novo link":"Preparar proposta"}</button>}
       {(l.status==="approved"||l.status==="quoted")&&<button className={secondary} disabled={busy} onClick={()=>void action(async()=>{const result=await marketplaceRequest<{token:string}>("/marketplace/me/leads/"+l.id+"/tracking-link","POST");setShare({id:l.id,url:window.location.origin+"/acompanhar#"+result.token});},"Novo link gerado. O link anterior foi invalidado.")}>Renovar link do cliente</button>}
       {l.status==="approved"&&l.jobId&&<Link className={primary} href={"/jobs/"+l.jobId}>Abrir ordem de serviço</Link>}
     </div>
+    {chatId===l.id&&<MarketplaceChat key={l.id} providerLeadId={l.id}/>}
     {proposal?.id===l.id&&<form className="space-y-3 rounded-xl border border-border p-4" onSubmit={e=>{e.preventDefault();const p=proposal;if(!p)return;const raw=p.price.trim().replace(",",".");if(!/^\d{1,7}(\.\d{1,2})?$/.test(raw)||Number(raw)<=0){setError("Informe um valor positivo com até duas casas decimais.");return;}void action(async()=>{const result=await marketplaceRequest<{token:string}>("/marketplace/me/leads/"+l.id+"/proposal","POST",{title:p.title,description:p.description,priceCents:Math.round(Number(raw)*100),...(p.date?{date:p.date}:{})});setShare({id:l.id,url:window.location.origin+"/acompanhar#"+result.token});setProposal(null);},"Proposta registrada. Compartilhe o link privado com o cliente.");}}>
       <label className="block text-sm font-semibold">Título<input className={field} required minLength={3} maxLength={150} value={proposal.title} onChange={e=>setProposal({...proposal,title:e.target.value})}/></label>
       <label className="block text-sm font-semibold">Descrição<textarea className={field} required minLength={3} maxLength={1500} value={proposal.description} onChange={e=>setProposal({...proposal,description:e.target.value})}/></label>

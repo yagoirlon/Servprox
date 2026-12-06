@@ -16,6 +16,7 @@ export interface PhotoRecord {
   contentType: string;
   fileName: string | null;
   fileSize: number | null;
+  sharedWithCustomer?: boolean;
   uploadedAt: Date;
   createdAt: Date;
 }

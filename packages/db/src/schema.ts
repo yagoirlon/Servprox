@@ -361,6 +361,7 @@ export const photos = pgTable(
     contentType: text("content_type").notNull(),
     fileName: text("file_name"),
     fileSize: integer("file_size"),
+    sharedWithCustomer: boolean("shared_with_customer").notNull().default(false),
     uploadedAt: timestamp("uploaded_at", { withTimezone: true }).defaultNow().notNull(),
     createdAt: ts(),
   },
@@ -647,6 +648,15 @@ export const marketplaceLeads = pgTable("marketplace_leads", {
   jobId: uuid("job_id").references(()=>jobs.id,{onDelete:"set null"}),
   createdAt: ts(),
 }, (t) => ({ orgLookup: index("marketplace_leads_org_idx").on(t.orgId, t.createdAt), trackingUnique: uniqueIndex("marketplace_leads_tracking_uq").on(t.trackingHash), consumerLookup: index("marketplace_leads_consumer_idx").on(t.consumerId, t.createdAt) }));
+
+export const marketplaceMessages = pgTable("marketplace_messages", {
+  id: id(),
+  leadId: uuid("lead_id").notNull().references(() => marketplaceLeads.id, { onDelete: "cascade" }),
+  orgId: orgId(),
+  sender: text("sender").notNull(),
+  body: text("body").notNull(),
+  createdAt: ts(),
+}, (t) => ({ conversation: index("marketplace_messages_conversation_idx").on(t.orgId,t.leadId,t.createdAt) }));
 
 export const marketplaceCampaigns = pgTable("marketplace_campaigns", {
   id: id(),

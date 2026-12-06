@@ -85,6 +85,7 @@ export function JobPhotoGallery({ jobId }: { jobId: string }) {
   const [notice, setNotice] = useState("");
   const [reload, setReload] = useState(0);
   const [reportBusy, setReportBusy] = useState(false);
+  const [sharing,setSharing]=useState<string|null>(null);
   const input = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -117,6 +118,14 @@ export function JobPhotoGallery({ jobId }: { jobId: string }) {
       if (camera.current) camera.current.value = "";
     }
   }
+  async function toggleShare(photo:Photo){
+    if(sharing)return;
+    const next=!photo.sharedWithCustomer;
+    if(next&&!window.confirm("Confirma que esta foto pode ser compartilhada com o cliente desta ordem? Confira pessoas, documentos, dados privados e autorização antes de continuar."))return;
+    setSharing(photo.id);setError("");setNotice("");
+    try{const updated=await api.shareJobPhoto(photo.id,next);setPhotos(old=>old.map(p=>p.id===updated.id?{...p,sharedWithCustomer:updated.sharedWithCustomer}:p));setNotice(next?"Foto autorizada para o cliente.":"Compartilhamento removido.");}
+    catch{setError("Não foi possível alterar o compartilhamento. Verifique sua permissão.");}finally{setSharing(null);}
+  }
   return <Card>
     <CardHeader><CardTitle>Registro fotográfico</CardTitle><CardDescription>Documente o serviço e mantenha as evidências organizadas nesta ordem.</CardDescription></CardHeader>
     <CardContent className="space-y-4">
@@ -136,7 +145,7 @@ export function JobPhotoGallery({ jobId }: { jobId: string }) {
       {busy && <p role="status" className="text-sm">Enviando fotografias…</p>}
       {notice && <p role="status" className="text-sm text-green">{notice}</p>}
       {error && <p role="alert" className="text-sm text-red">{error}</p>}
-      {loading ? <p role="status" className="text-sm text-fg-muted">Carregando galeria…</p> : photos.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{photos.map(photo => <PhotoPreview key={photo.id} photo={photo} />)}</div> : !error ? <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-fg-muted">Nenhuma foto registrada. Adicione as primeiras evidências do atendimento.</p> : null}
+      {loading ? <p role="status" className="text-sm text-fg-muted">Carregando galeria…</p> : photos.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{photos.map(photo => <div key={photo.id} className="space-y-2"><PhotoPreview photo={photo}/><div className="flex flex-wrap items-center justify-between gap-2 print:hidden"><span className="text-xs text-fg-muted">{photo.sharedWithCustomer?"Visível ao cliente":"Foto privada"}</span><Button size="sm" variant="secondary" disabled={!!sharing} onClick={()=>void toggleShare(photo)}>{sharing===photo.id?"Salvando…":photo.sharedWithCustomer?"Tornar privada":"Compartilhar com cliente"}</Button></div></div>)}</div> : !error ? <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-fg-muted">Nenhuma foto registrada. Adicione as primeiras evidências do atendimento.</p> : null}
     </CardContent>
   </Card>;
 }

@@ -2,9 +2,10 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { z } from "zod";
 import { randomBytes, createHash } from "node:crypto";
 import { and, eq, desc, sql } from "drizzle-orm";
-import { db, users, jobs, customers, reviews, invoices, payments, marketplaceProfiles as profiles, marketplaceLeads as leads, marketplaceCampaigns as campaigns } from "@ofp/db";
+import { db, users, jobs, customers, reviews, invoices, payments, photos, marketplaceMessages as messages, marketplaceProfiles as profiles, marketplaceLeads as leads, marketplaceCampaigns as campaigns } from "@ofp/db";
 import { billingCurrency, categories, marketplaceStates, marketplacePlans, normalizeMarketplace } from "@ofp/shared";
 import { createFixedWindowRateLimit, requestIpKey } from "../rate-limit.js";
+import { getPhotoFile } from "../uploads.js";
 import { consumerRoutes, currentConsumer } from "../marketplace-consumer.js";
 
 const cat = z.string().refine(v => categories.some(c => c.name === v));
@@ -149,6 +150,82 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     const [row]=await db.update(leads).set({trackingHash:tokenHash(token),trackingExpiresAt:new Date(Date.now()+30*86400000)}).where(and(eq(leads.id,i.data.id),eq(leads.orgId,u.orgId),sql`${leads.status} in ('quoted','approved')`)).returning({id:leads.id});
     if(!row)return reply.code(404).send({error:"Pedido indisponível."});
     return {token};
+  });
+  // Client access uses the same ownership/token predicate as proposal approval.
+  app.post("/tracking/photos", {preHandler:browseLimit},async(req,reply)=>{
+    const p=z.union([trackingInput.strict(),accountTrackingInput.strict()]).safeParse(req.body);
+    if(!p.success)return reply.code(400).send({error:"Acesso inválido."});
+    const access=await trackingAccess(req,p.data);
+    const rows=await db.select({id:photos.id,uploadedAt:photos.uploadedAt,contentType:photos.contentType})
+      .from(photos).innerJoin(leads,and(eq(leads.jobId,photos.jobId),eq(leads.orgId,photos.orgId)))
+      .innerJoin(profiles,and(eq(profiles.id,leads.profileId),eq(profiles.orgId,leads.orgId)))
+      .where(and(access,eq(leads.status,"approved"),eq(profiles.blocked,false),eq(photos.sharedWithCustomer,true))).orderBy(desc(photos.uploadedAt),photos.id).limit(100);
+    return {items:rows};
+  });
+  app.post("/tracking/photos/file",{preHandler:browseLimit},async(req,reply)=>{
+    const fields={photoId:z.string().uuid()};
+    const p=z.union([trackingInput.extend(fields).strict(),accountTrackingInput.extend(fields).strict()]).safeParse(req.body);
+    if(!p.success)return reply.code(400).send({error:"Acesso inválido."});
+    const access=await trackingAccess(req,p.data);
+    const [photo]=await db.select({id:photos.id,orgId:photos.orgId}).from(photos)
+      .innerJoin(leads,and(eq(leads.jobId,photos.jobId),eq(leads.orgId,photos.orgId)))
+      .innerJoin(profiles,and(eq(profiles.id,leads.profileId),eq(profiles.orgId,leads.orgId)))
+      .where(and(access,eq(leads.status,"approved"),eq(profiles.blocked,false),eq(photos.sharedWithCustomer,true),eq(photos.id,p.data.photoId))).limit(1);
+    if(!photo)return reply.code(404).send({error:"Foto indisponível."});
+    const file=await getPhotoFile(photo.id,photo.orgId);
+    if(!file?.record.sharedWithCustomer)return reply.code(404).send({error:"Foto indisponível."});
+    reply.header("X-Content-Type-Options","nosniff");
+    reply.header("Cache-Control","private, no-store");
+    return reply.type(file.record.contentType).send(file.buffer);
+  });
+  const messageBody=z.object({body:z.string().trim().min(1).max(2000)});
+  const chatWritable=(status:string)=>["new","contacted","quoted","approved"].includes(status);
+  app.post("/tracking/messages",{preHandler:browseLimit},async(req,reply)=>{
+    const p=z.union([trackingInput.strict(),accountTrackingInput.strict()]).safeParse(req.body);
+    if(!p.success)return reply.code(400).send({error:"Acesso inválido."});
+    const access=await trackingAccess(req,p.data);
+    const [lead]=await db.select({id:leads.id,orgId:leads.orgId,status:leads.status}).from(leads).innerJoin(profiles,and(eq(profiles.id,leads.profileId),eq(profiles.orgId,leads.orgId))).where(and(access,eq(profiles.blocked,false))).limit(1);
+    if(!lead)return reply.code(404).send({error:"Conversa indisponível."});
+    const rows=await db.select({id:messages.id,sender:messages.sender,body:messages.body,createdAt:messages.createdAt}).from(messages).where(and(eq(messages.leadId,lead.id),eq(messages.orgId,lead.orgId))).orderBy(desc(messages.createdAt),desc(messages.id)).limit(100);
+    return {items:rows.reverse(),writable:chatWritable(lead.status)};
+  });
+  app.post("/tracking/messages/send",{preHandler:writeLimit},async(req,reply)=>{
+    const p=z.union([trackingInput.merge(messageBody).strict(),accountTrackingInput.merge(messageBody).strict()]).safeParse(req.body);
+    if(!p.success)return reply.code(400).send({error:"Mensagem inválida (até 2.000 caracteres)."});
+    const access=await trackingAccess(req,p.data);
+    const result=await db.transaction(async tx=>{
+      const [lead]=await tx.select({id:leads.id,orgId:leads.orgId,status:leads.status,profileId:leads.profileId}).from(leads).where(access).limit(1).for("update");
+      if(!lead||!chatWritable(lead.status))return false;
+      const [profile]=await tx.select({id:profiles.id}).from(profiles).where(and(eq(profiles.id,lead.profileId),eq(profiles.orgId,lead.orgId),eq(profiles.blocked,false))).limit(1);
+      if(!profile)return false;
+      await tx.insert(messages).values({leadId:lead.id,orgId:lead.orgId,sender:"customer",body:p.data.body});
+      return true;
+    });
+    if(!result)return reply.code(409).send({error:"Conversa indisponível ou encerrada."});
+    return reply.code(201).send({ok:true});
+  });
+  app.get("/me/leads/:id/messages",{preHandler:browseLimit},async(req,reply)=>{
+    const u=await owner(req,reply);if(!u)return;
+    const p=idInput.safeParse(req.params);if(!p.success)return reply.code(400).send({error:"Pedido inválido."});
+    const [lead]=await db.select({id:leads.id,status:leads.status}).from(leads).innerJoin(profiles,and(eq(profiles.id,leads.profileId),eq(profiles.orgId,leads.orgId))).where(and(eq(leads.id,p.data.id),eq(leads.orgId,u.orgId),eq(profiles.blocked,false))).limit(1);
+    if(!lead)return reply.code(404).send({error:"Conversa indisponível."});
+    const rows=await db.select({id:messages.id,sender:messages.sender,body:messages.body,createdAt:messages.createdAt}).from(messages).where(and(eq(messages.leadId,lead.id),eq(messages.orgId,u.orgId))).orderBy(desc(messages.createdAt),desc(messages.id)).limit(100);
+    return {items:rows.reverse(),writable:chatWritable(lead.status)};
+  });
+  app.post("/me/leads/:id/messages",{preHandler:writeLimit},async(req,reply)=>{
+    const u=await owner(req,reply);if(!u)return;
+    const i=idInput.safeParse(req.params),p=messageBody.strict().safeParse(req.body);
+    if(!i.success||!p.success)return reply.code(400).send({error:"Mensagem inválida (até 2.000 caracteres)."});
+    const result=await db.transaction(async tx=>{
+      const [lead]=await tx.select({id:leads.id,status:leads.status,profileId:leads.profileId}).from(leads).where(and(eq(leads.id,i.data.id),eq(leads.orgId,u.orgId))).limit(1).for("update");
+      if(!lead||!chatWritable(lead.status))return false;
+      const [profile]=await tx.select({id:profiles.id}).from(profiles).where(and(eq(profiles.id,lead.profileId),eq(profiles.orgId,u.orgId),eq(profiles.blocked,false))).limit(1);
+      if(!profile)return false;
+      await tx.insert(messages).values({leadId:lead.id,orgId:u.orgId,sender:"provider",body:p.data.body});
+      return true;
+    });
+    if(!result)return reply.code(409).send({error:"Conversa indisponível ou encerrada."});
+    return reply.code(201).send({ok:true});
   });
   app.post("/tracking/review",{preHandler:writeLimit},async(req,reply)=>{
     const fields={rating:z.number().int().min(1).max(5),comment:z.string().trim().max(1000)};

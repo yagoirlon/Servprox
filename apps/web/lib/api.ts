@@ -236,6 +236,7 @@ interface PhotoRecord {
   contentType: string;
   fileName: string | null;
   fileSize: number | null;
+  sharedWithCustomer?: boolean;
   uploadedAt: string;
   createdAt: string;
 }
@@ -552,6 +553,7 @@ export const api = {
   patchReview: (id: string, body: { reply?: string }) =>
     request<{ id: string; reply: string | null }>(`/api/reviews/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
 
+  shareJobPhoto: (photoId:string,shared:boolean) => request<{id:string;sharedWithCustomer:boolean}>(`/api/photos/${photoId}/share`, {method:"PATCH",body:JSON.stringify({shared})}),
   jobPhotos: (jobId: string) => request<PhotoRecord[]>(`/api/photos/job/${jobId}`),
   uploadJobPhoto: async (jobId: string, file: File) => {
     const fd = new FormData();
