@@ -9,6 +9,14 @@ import { marketplaceRequest, type PublicProfile } from "@/lib/marketplace-api";
 export default function PublicServicesPage() {
   const [motionEnabled, setMotionEnabled] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [videoFallback, setVideoFallback] = useState(false);
+  const heroVideo = process.env.NEXT_PUBLIC_SERVPROX_HERO_VIDEO || (videoFallback
+    ? "https://videos.pexels.com/video-files/8986894/8986894-hd_1280_720_30fps.mp4"
+    : "https://videos.pexels.com/video-files/8986894/8986894-hd_1920_1080_30fps.mp4");
+  function handleVideoError() {
+    if (!process.env.NEXT_PUBLIC_SERVPROX_HERO_VIDEO && !videoFallback) setVideoFallback(true);
+    else setVideoFailed(true);
+  }
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setMotionEnabled(!preference.matches);
@@ -68,7 +76,7 @@ export default function PublicServicesPage() {
     <main className="sp-public min-h-screen bg-[#f7f9f7] text-slate-900">
       <section className="sp-hero relative isolate overflow-hidden bg-[#102c2a] text-white">
         <div aria-hidden="true" className="sp-hero-photo absolute inset-0 -z-10">
-          {motionEnabled && !videoFailed && <video className="sp-hero-video" src={process.env.NEXT_PUBLIC_SERVPROX_HERO_VIDEO || "https://videos.pexels.com/video-files/8986894/8986894-hd_1280_720_30fps.mp4"} autoPlay loop muted playsInline preload="metadata" poster="/servprox-hero-poster.svg" onError={() => setVideoFailed(true)}/>} 
+          {motionEnabled && !videoFailed && <video className="sp-hero-video" key={heroVideo} src={heroVideo} autoPlay loop muted playsInline preload="metadata" poster="/servprox-hero-poster.svg?v=2" onError={handleVideoError}/>} 
         </div>
         <header className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 md:py-7">
           <Link href="/servicos" className="flex shrink-0 items-center gap-3 text-white no-underline hover:no-underline">

@@ -123,7 +123,7 @@
   outline-color: #b8f1c9;
 }
 .sp-hero-photo {
-  background: #102c2a url("/servprox-hero-poster.svg") center 42% / cover no-repeat;
+  background: #102c2a url("/servprox-hero-poster.svg?v=2") center 42% / cover no-repeat;
 }
 .sp-hero-photo::after {
   position: absolute;
