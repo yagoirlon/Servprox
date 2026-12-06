@@ -89,7 +89,7 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     const [stats]=await db.select({
       completed:sql<number>`count(*) filter (where ${jobs.status} = 'completed')::int`,
       inProgress:sql<number>`count(*) filter (where ${jobs.status} = 'in_progress')::int`,
-    }).from(jobs).where(eq(jobs.orgId,profile.orgId));
+    }).from(jobs).innerJoin(leads,and(eq(leads.jobId,jobs.id),eq(leads.orgId,jobs.orgId))).where(and(eq(leads.profileId,p.data.id),eq(leads.orgId,profile.orgId),eq(leads.status,"approved")));
     const [rating]=await db.select({average:sql<number>`coalesce(avg(${reviews.rating}),0)::float`,count:sql<number>`count(*)::int`}).from(reviews)
       .innerJoin(leads,and(eq(leads.jobId,reviews.jobId),eq(leads.orgId,reviews.orgId)))
       .where(and(eq(leads.profileId,p.data.id),eq(leads.orgId,profile.orgId),eq(leads.status,"approved")));
@@ -117,7 +117,25 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     const token=randomBytes(32).toString("hex");
     const consumer=await currentConsumer(req);
     await db.insert(leads).values({profileId:profile.id,orgId:profile.orgId,consumerId:consumer?.id,customerName,contact,message,trackingHash:tokenHash(token),trackingExpiresAt:new Date(Date.now()+30*86400000)});
-    return reply.code(201).send({ok:true,token});
+    return reply.code(201).send({ok:true,token,linked:!!consumer});
+  });
+  app.get("/me/leads/:id/customer",{preHandler:browseLimit},async(req,reply)=>{
+    const u=await owner(req,reply);if(!u)return;
+    const i=idInput.safeParse(req.params);
+    if(!i.success)return reply.code(400).send({error:"Solicitação inválida."});
+    const [lead]=await db.select({id:leads.id,customerName:leads.customerName,contact:leads.contact,consumerId:leads.consumerId}).from(leads).where(and(eq(leads.id,i.data.id),eq(leads.orgId,u.orgId))).limit(1);
+    if(!lead)return reply.code(404).send({error:"Solicitação não encontrada."});
+    // Only the authenticated provider's own history; never disclose other providers or match by unverified contact.
+    const scope=and(eq(leads.orgId,u.orgId),lead.consumerId?eq(leads.consumerId,lead.consumerId):eq(leads.id,lead.id));
+    const [summary]=await db.select({
+      total:sql<number>`count(*)::int`,
+      active:sql<number>`count(*) filter (where ${leads.status} = 'approved' and (${jobs.status} is null or ${jobs.status} not in ('completed','canceled')))::int`,
+      completed:sql<number>`count(*) filter (where ${jobs.status} = 'completed')::int`,
+    }).from(leads).leftJoin(jobs,and(eq(jobs.id,leads.jobId),eq(jobs.orgId,leads.orgId))).where(scope);
+    const history=await db.select({id:leads.id,title:leads.proposalTitle,status:leads.status,jobStatus:jobs.status,createdAt:leads.createdAt,
+      rating:sql<number|null>`(select ${reviews.rating} from ${reviews} where ${reviews.orgId}=${leads.orgId} and ${reviews.jobId}=${leads.jobId} order by ${reviews.id} limit 1)`,
+    }).from(leads).leftJoin(jobs,and(eq(jobs.id,leads.jobId),eq(jobs.orgId,leads.orgId))).where(scope).orderBy(desc(leads.createdAt),leads.id).limit(50);
+    return {name:lead.customerName,contact:lead.contact,linked:!!lead.consumerId,summary,history};
   });
   app.patch("/me/leads/:id",{preHandler:writeLimit},async(req,reply)=>{
     const u=await owner(req,reply);if(!u)return;

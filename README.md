@@ -1,4 +1,4 @@
-# Servprox — V0.7 (estabilidade e nacionalização)
+# Servprox — V0.8 (portal do cliente e histórico de atendimento)
 
 > Servprox é uma adaptação do OpenFieldPro. A base e a licença AGPL permanecem preservadas. O marketplace ainda é um beta local; não está liberado para produção.
 
@@ -11,6 +11,7 @@
 - Execute `pnpm db:migrate` após autorizar a migração (`ALLOW_SCHEMA_PUSH=true`) e depois `pnpm db:parity`.
 - Execute `pnpm dev`; o comando agora carrega o `.env` da raiz antes de iniciar os workspaces.
 - Acesse `http://localhost:3000/servicos` e `http://localhost:3000/cliente`. Não misture `localhost` e `127.0.0.1` entre o site e a API.
+- Leia [as notas V0.8](docs/features/servprox-v08-portal.md) para as melhorias do portal e o roteiro de validação.
 - Leia [as notas V0.7](docs/features/servprox-v07-stability.md) para os testes e limites.
 
 ## Base OpenFieldPro

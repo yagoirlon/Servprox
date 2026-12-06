@@ -27,6 +27,8 @@ export default function PublicServicesPage() {
     marketplaceRequest<{completed:number;inProgress:number;average:number;reviewCount:number}>("/marketplace/profiles/"+encodeURIComponent(viewProfile.id)+"/statistics").then(value=>{if(active)setStats(value);}).catch(()=>{if(active)setStatsError(true);});
     return ()=>{active=false;};
   },[viewProfile]);
+  const [consumer,setConsumer]=useState<{name:string;email:string}|null>(null);
+  useEffect(()=>{let active=true;marketplaceRequest<{name:string;email:string}>("/marketplace/consumer/me").then(v=>{if(active)setConsumer(v);}).catch(()=>{});return()=>{active=false};},[]);
   const [customerName,setCustomerName]=useState("");
   const [contact,setContact]=useState("");
   const [message,setMessage]=useState("");
@@ -34,6 +36,7 @@ export default function PublicServicesPage() {
   const [sending,setSending]=useState(false);
   const [feedback,setFeedback]=useState("");
   const [trackingToken,setTrackingToken]=useState("");
+  const [linked,setLinked]=useState(false);
   useEffect(()=>{
     let cancelled=false;
     setLoading(true);setError("");setResults([]);
@@ -47,7 +50,7 @@ export default function PublicServicesPage() {
   async function sendQuote(event:React.FormEvent){
     event.preventDefault();if(!selected||sending)return;
     setSending(true);setFeedback("");setTrackingToken("");
-    try{const result=await marketplaceRequest<{token:string}>("/marketplace/leads","POST",{profileId:selected.id,customerName,contact,message,consent});setTrackingToken(result.token);setSelected(null);setCustomerName("");setContact("");setMessage("");setConsent(false);setFeedback("Pedido enviado! O profissional poderá entrar em contato pelos dados fornecidos.");}
+    try{const result=await marketplaceRequest<{token:string;linked:boolean}>("/marketplace/leads","POST",{profileId:selected.id,customerName,contact,message,consent});setTrackingToken(result.token);setLinked(result.linked);setSelected(null);setCustomerName("");setContact("");setMessage("");setConsent(false);setFeedback("Pedido enviado! O profissional poderá entrar em contato pelos dados fornecidos.");}
     catch(e){setFeedback(e instanceof Error?e.message:"Não foi possível enviar.");}
     finally{setSending(false);}
   }
@@ -65,7 +68,7 @@ export default function PublicServicesPage() {
           <Link href="/cadastro" className="rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white no-underline">Cadastrar meu serviço</Link>
         </div>
       </header>
-      {trackingToken&&<section role="status" className="mx-auto my-4 max-w-6xl rounded-xl border border-teal-200 bg-teal-50 p-4"><p className="font-bold">Solicitação enviada!</p><p className="text-sm">Guarde o acompanhamento ou consulte sua conta de cliente.</p><div className="mt-2 flex flex-wrap gap-4"><Link className="font-semibold underline" href={"/acompanhar#"+trackingToken}>Acompanhar solicitação</Link><Link className="font-semibold underline" href="/cliente">Meus serviços</Link></div></section>}
+      {trackingToken&&<section role="status" className="mx-auto my-4 max-w-6xl rounded-xl border border-teal-200 bg-teal-50 p-4"><p className="font-bold">Solicitação enviada!</p><p className="text-sm">{linked?"Seu pedido foi vinculado à sua conta e está disponível em Meus serviços.":"Guarde o link privado de acompanhamento ou vincule o pedido à sua conta de cliente."}</p><div className="mt-2 flex flex-wrap gap-4"><Link className="font-semibold underline" href={"/acompanhar#"+trackingToken}>Acompanhar solicitação</Link><Link className="font-semibold underline" href="/cliente">Meus serviços</Link></div></section>}
       <section className="bg-slate-900 text-white">
         <div className="mx-auto max-w-6xl px-5 py-12 md:py-20">
           <p className="mb-4 text-xs font-bold uppercase tracking-widest text-teal-300">Serviços perto de você</p>
@@ -147,6 +150,7 @@ export default function PublicServicesPage() {
       {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"><section role="dialog" aria-modal="true" aria-label="Solicitar orçamento" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 text-slate-900 shadow-xl">
         <div className="flex items-start justify-between gap-3"><h2 className="text-xl font-bold">Orçamento para {selected.displayName}</h2><button type="button" disabled={sending} onClick={()=>{setSelected(null);setFeedback("");}} className="rounded border px-3 py-1">Fechar</button></div>
         <form onSubmit={sendQuote} className="mt-4 space-y-4">
+          {consumer?<div className="rounded-lg bg-teal-50 p-3 text-sm text-teal-900"><p>Você está conectado como {consumer.name}. O pedido será vinculado à sua conta se a sessão estiver ativa.</p><button type="button" className="mt-2 font-semibold underline" onClick={()=>{setCustomerName(consumer.name);setContact(consumer.email);}}>Usar meu nome e e-mail</button></div>:<p className="text-sm text-slate-600">Você pode solicitar sem conta ou <Link href="/cliente" className="font-semibold underline">entrar na área do cliente</Link> para acompanhar seus pedidos.</p>}
           <label className="block text-sm font-semibold">Seu nome<input required minLength={2} maxLength={100} value={customerName} onChange={e=>setCustomerName(e.target.value)} className="mt-1 block w-full rounded-lg border p-3"/></label>
           <label className="block text-sm font-semibold">Telefone ou e-mail<input required minLength={5} maxLength={120} value={contact} onChange={e=>setContact(e.target.value)} className="mt-1 block w-full rounded-lg border p-3"/></label>
           <label className="block text-sm font-semibold">O que você precisa?<textarea required minLength={10} maxLength={1500} value={message} onChange={e=>setMessage(e.target.value)} className="mt-1 block w-full rounded-lg border p-3" rows={4}/></label>
