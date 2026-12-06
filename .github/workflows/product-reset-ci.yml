@@ -94,6 +94,8 @@ jobs:
           exit $code
       - name: Run API tests
         run: pnpm --filter @ofp/api test
+        env:
+          SERVPROX_TEST_DATABASE_URL: postgres://ofp:ofp-ci-only@127.0.0.1:5432/ofp
       - name: Upload API compiler log
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
