@@ -14,4 +14,4 @@ Esta versão entrega análise **manual dos dados comerciais publicados**, não v
 
 O perfil antigo permanece publicado, quando já publicado, mas não analisado; nenhum selo é concedido automaticamente. A migração adiciona status, revisão e tabela de histórico com referência ao operador. Decisões são transacionais e rejeitam revisões antigas. A consulta administrativa é paginada.
 
-A configuração do operador é independente de SERVPROX_TEST_ADMIN_EMAIL, que continua sendo a autorização legada de moderação/anúncios no beta. A V0.11 (administração geral) não foi implementada nesta branch; a V0.12 inclui sua própria fila restrita. 
+A configuração do revisor é independente de SERVPROX_PLATFORM_ADMIN_USER_ID. A V0.11 foi concluída depois desta versão; a antiga autorização por e-mail foi retirada. Consulte [Central administrativa](servprox-v011-admin.md).

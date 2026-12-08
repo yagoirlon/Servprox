@@ -4,22 +4,21 @@ import {api} from "@/lib/api";
 import {MarketplaceAvatar,organizationLogoUrl} from "@/components/marketplace-avatar";
 import {MarketplaceCustomerHistory} from "@/components/marketplace-customer-history";
 import {MarketplaceChat} from "@/components/marketplace-chat";
+import {MarketplacePlatformAdmin} from "@/components/marketplace-platform-admin";
 import {MarketplaceVerificationPanel,MarketplaceVerificationAdmin} from "@/components/marketplace-verification";
 import {useCallback,useEffect,useState} from "react";
 import {categoryGroups,marketplaceStates,marketplacePlans} from "@ofp/shared";
-import {marketplaceRequest,MarketplaceError,money,type MarketplaceAccount,type ProfileInput,type Profile,type Lead} from "@/lib/marketplace-api";
+import {marketplaceRequest,MarketplaceError,money,type MarketplaceAccount,type ProfileInput,type Lead} from "@/lib/marketplace-api";
 
 const initial:ProfileInput={displayName:"",category:"Ar-condicionado",city:"Teresina",state:"PI",description:"",whatsapp:"",published:false};
 const field="mt-1 block w-full rounded-lg border border-border bg-surface-50 p-3 text-sm text-fg";
 const primary="rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
 const secondary="rounded-lg border border-border bg-surface-50 px-3 py-2 text-sm font-semibold text-fg disabled:opacity-50";
 const statusLabels:Record<string,string>={new:"Novo",contacted:"Em negociação",closed:"Recusado / encerrado",quoted:"Aguardando aprovação",approved:"Aprovado",declined:"Recusado pelo cliente",pending:"Aguardando análise",test_active:"Destaque de teste",cancelled:"Cancelado"};
-type AdminData={profiles:Profile[];campaigns:{id:string;displayName:string;category:string;days:number;priceCents:number;status:string}[]};
 export default function MarketplaceDashboard(){
  const [logo,setLogo]=useState<string|null>(null);
  const [account,setAccount]=useState<MarketplaceAccount|null>(null);
  const [profile,setProfile]=useState<ProfileInput>(initial);
- const [admin,setAdmin]=useState<AdminData|null>(null);
  const [tab,setTab]=useState("profile");
  const [proposal,setProposal]=useState<{id:string;title:string;description:string;price:string;date:string}|null>(null);
  const [chatId,setChatId]=useState<string|null>(null);
@@ -35,7 +34,6 @@ export default function MarketplaceDashboard(){
    setAccount(data);setUnauthorized(false);
    if(resetForm){try{const org=await api.org();setLogo(org.logoUrl?organizationLogoUrl(org.id,org.logoUrl):null);}catch{setLogo(null);}}
    if(resetForm&&data.profile){const {displayName,category,city,state,description,whatsapp,published}=data.profile;setProfile({displayName,category,city,state,description,whatsapp,published});}
-   if(data.isTestAdmin)setAdmin(await marketplaceRequest<AdminData>("/marketplace/test-admin"));else setAdmin(null);
  },[]);
  useEffect(()=>{load(true).catch(e=>{setUnauthorized(e instanceof MarketplaceError&&e.status===401);setError(e instanceof Error?e.message:"Não foi possível carregar.");}).finally(()=>setLoading(false));},[load]);
  function change<K extends keyof ProfileInput>(key:K,value:ProfileInput[K]){setProfile(previous=>({...previous,[key]:value}));}
@@ -51,7 +49,7 @@ export default function MarketplaceDashboard(){
   <div className="grid gap-3 sm:grid-cols-3">{[["Perfil",current?.blocked?"Bloqueado":isPublic?"Publicado":"Não publicado"],["Novos pedidos",String(newLeads)],["Campanhas",String(account.campaigns.length)]].map(([label,value])=><div key={label} className="rounded-xl border border-border bg-surface-50 p-5"><p className="text-xs font-semibold text-fg-muted">{label}</p><p className="mt-2 text-xl font-black">{value}</p></div>)}</div>
   <p className="rounded-lg border border-amber-400/40 bg-amber-500/10 p-3 text-sm">Beta local: use dados fictícios. A análise comercial não equivale a verificação de identidade. Não há cobrança real nem garantia de contratação.</p>
   {account.currency==="USD"&&<p role="alert" className="rounded-lg border border-amber-400/40 bg-amber-500/10 p-3 text-sm">A moeda contábil desta instalação é USD. Propostas em reais não podem ser aprovadas até o administrador configurar BRL no servidor. Não altere a moeda de um banco financeiro sem conferir os valores históricos.</p>}
-  <nav aria-label="Marketplace" className="flex flex-wrap gap-2">{[["profile","Meu perfil"],["leads","Pedidos de orçamento ("+newLeads+")"],["verification","Verificação profissional"],["ads","ServProx Ads"],...(account.isVerificationAdmin?[["verification-admin","Fila de verificação"]]:[]),...(account.isTestAdmin?[["admin","Admin de testes"]]:[])].map(([key,label])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)} className={tab===key?primary:secondary}>{label}</button>)}<button disabled={busy} className={secondary} onClick={()=>void action(()=>Promise.resolve(),"Dados atualizados.")}>Atualizar</button></nav>
+  <nav aria-label="Marketplace" className="flex flex-wrap gap-2">{[["profile","Meu perfil"],["leads","Pedidos de orçamento ("+newLeads+")"],["verification","Verificação profissional"],["ads","ServProx Ads"],...(account.isVerificationAdmin?[["verification-admin","Fila de verificação"]]:[]),...(account.isPlatformAdmin?[["admin","Central administrativa"]]:[])].map(([key,label])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)} className={tab===key?primary:secondary}>{label}</button>)}<button disabled={busy} className={secondary} onClick={()=>void action(()=>Promise.resolve(),"Dados atualizados.")}>Atualizar</button></nav>
   {notice&&<p role="status" className="rounded-lg bg-teal-500/10 p-3 text-sm text-fg">{notice}</p>}
   {error&&<p role="alert" className="rounded-lg border border-red/30 bg-red/5 p-3 text-sm text-red">{error}</p>}
   {tab==="profile"&&<section className="rounded-xl border border-border bg-surface-50 p-5 sm:p-7"><h2 className="text-xl font-bold">Perfil público</h2><p className="mt-2 text-sm text-fg-muted">Os campos abaixo serão exibidos publicamente quando você publicar. Não informe endereço residencial ou outros dados privados.</p>
@@ -97,6 +95,6 @@ export default function MarketplaceDashboard(){
   <div className="grid gap-3 md:grid-cols-3">{marketplacePlans.map(plan=><article key={plan.id} className="rounded-xl border border-border bg-surface-50 p-5"><p className="text-sm font-bold">Destaque por {plan.days} {plan.days===1?"dia":"dias"}</p><p className="my-3 text-3xl font-black">{money(plan.priceCents)}</p><p className="mb-4 text-sm text-fg-muted">Posição patrocinada nas buscas compatíveis com sua categoria e cidade.</p><button disabled={busy||active||!isPublic} className={primary+" w-full"} onClick={()=>void action(()=>marketplaceRequest("/marketplace/me/campaigns","POST",{plan:plan.id}),"Solicitação de destaque registrada. Nenhum valor foi cobrado.")}>Solicitar destaque</button></article>)}</div>
   {!isPublic&&<p className="text-sm">Publique seu perfil para solicitar publicidade.</p>}{active&&<p className="text-sm">Já existe uma campanha pendente ou em andamento.</p>}
   <h3 className="font-bold">Histórico de campanhas</h3>{!account.campaigns.length&&<p className="text-sm text-fg-muted">Nenhuma campanha registrada.</p>}{account.campaigns.map(c=><div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-50 p-4"><div><p className="font-bold">{c.days} dias · {money(c.priceCents)}</p><p className="text-sm text-fg-muted">{c.status==="test_active"&&c.endsAt&&new Date(c.endsAt)<=new Date()?"Encerrado":statusLabels[c.status]??c.status}{c.endsAt?" · Até "+new Date(c.endsAt).toLocaleString("pt-BR"):""}</p></div>{c.status==="pending"&&<button disabled={busy} className={secondary} onClick={()=>void action(()=>marketplaceRequest("/marketplace/me/campaigns/"+c.id+"/cancel","PATCH"),"Solicitação cancelada.")}>Cancelar</button>}</div>)}</section>}
-  {tab==="admin"&&admin&&<section className="space-y-4"><h2 className="text-xl font-bold">Operação de testes</h2><p className="text-sm text-fg-muted">Acesso restrito ao operador configurado. Ativações são gratuitas e não comprovam pagamento.</p><h3 className="font-bold">Perfis</h3>{admin.profiles.map(p=><div key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-50 p-4"><div><p className="font-bold">{p.displayName}</p><p className="text-sm">{p.city} · {p.category} · {p.blocked?"Bloqueado":p.published?"Publicado":"Privado"}</p></div><button disabled={busy} className={secondary} onClick={()=>void action(()=>marketplaceRequest("/marketplace/test-admin/profiles/"+p.id,"PATCH",{blocked:!p.blocked}),"Moderação atualizada.")}>{p.blocked?"Desbloquear":"Bloquear"}</button></div>)}<h3 className="font-bold">Campanhas pendentes</h3>{!admin.campaigns.length&&<p className="text-sm">Nenhuma campanha pendente.</p>}{admin.campaigns.map(c=><div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-50 p-4"><div><p className="font-bold">{c.displayName} · {c.category}</p><p className="text-sm">{c.days} dias · {money(c.priceCents)} (valor ilustrativo)</p></div><div className="flex gap-2"><button disabled={busy} className={primary} onClick={()=>void action(()=>marketplaceRequest("/marketplace/test-admin/campaigns/"+c.id,"PATCH",{action:"activate_test"}),"Destaque de teste ativado, sem cobrança.")}>Ativar teste</button><button disabled={busy} className={secondary} onClick={()=>void action(()=>marketplaceRequest("/marketplace/test-admin/campaigns/"+c.id,"PATCH",{action:"reject"}),"Campanha recusada.")}>Recusar</button></div></div>)}</section>}
+  {tab==="admin"&&account.isPlatformAdmin&&<MarketplacePlatformAdmin/>}
  </div>;
 }

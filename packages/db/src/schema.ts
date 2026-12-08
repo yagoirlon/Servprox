@@ -703,3 +703,16 @@ export const marketplaceCampaigns = pgTable("marketplace_campaigns", {
   createdAt: ts(),
 }, (t) => ({ orgLookup: index("marketplace_campaigns_org_idx").on(t.orgId, t.createdAt) }));
 
+
+/** Platform-only moderation log; no customer contact, credentials or payment data. */
+export const marketplaceAdminEvents = pgTable("marketplace_admin_events", {
+  id: id(),
+  actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+  targetId: uuid("target_id").notNull(),
+  targetType: text("target_type").notNull(),
+  action: text("action").notNull(),
+  previousState: text("previous_state").notNull(),
+  nextState: text("next_state").notNull(),
+  reason: text("reason").notNull(),
+  createdAt: ts(),
+}, (t) => ({ chronological: index("marketplace_admin_events_created_idx").on(t.createdAt, t.id) }));

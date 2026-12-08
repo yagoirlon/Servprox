@@ -9,6 +9,7 @@ import { getOrgLogo, getPhotoFile } from "../uploads.js";
 import { consumerRoutes, currentConsumer } from "../marketplace-consumer.js";
 import { validSessionVersion } from "../account-security-primitives.js";
 import { verificationRoutes, isVerificationAdmin, transitionVerification } from "../marketplace-verification.js";
+import { platformAdminRoutes, isPlatformAdmin } from "../marketplace-admin.js";
 import { reviewFieldsChanged } from "../marketplace-verification-policy.js";
 
 const cat = z.string().refine(v => categories.some(c => c.name === v));
@@ -44,19 +45,11 @@ async function owner(req: FastifyRequest, reply: FastifyReply) {
   try { await req.jwtVerify(); } catch { reply.code(401).send({error:"Entre na sua conta."}); return null; }
   const u = req.user;
   if (!u || !z.string().uuid().safeParse(u.userId).success || !z.string().uuid().safeParse(u.orgId).success) { reply.code(401).send({error:"Sessão inválida."}); return null; }
-  const [row] = await db.select({id: users.id, orgId: users.orgId, email: users.email, role: users.role, sessionVersion: users.sessionVersion}).from(users).where(and(eq(users.id,u.userId),eq(users.orgId,u.orgId),eq(users.active,true))).limit(1);
+  const [row] = await db.select({id: users.id, orgId: users.orgId, email: users.email, emailVerifiedAt: users.emailVerifiedAt, role: users.role, sessionVersion: users.sessionVersion}).from(users).where(and(eq(users.id,u.userId),eq(users.orgId,u.orgId),eq(users.active,true))).limit(1);
   if (!row || !validSessionVersion(u.sessionVersion, row.sessionVersion)) { reply.code(401).send({error:"Sessão expirada. Entre novamente."}); return null; }
   if (row.role !== "owner" || u.role !== "owner") { reply.code(403).send({error:"Apenas o responsável da empresa pode acessar esta área."}); return null; }
   return row;
 }
-async function operator(req: FastifyRequest, reply: FastifyReply) {
-  const row = await owner(req,reply);
-  if (!row) return null;
-  const email = process.env.SERVPROX_TEST_ADMIN_EMAIL?.trim().toLowerCase();
-  if (!email || row.email.toLowerCase() !== email) { reply.code(403).send({error:"Acesso restrito ao operador de testes."}); return null; }
-  return row;
-}
-
 export async function marketplaceRoutes(app: FastifyInstance) {
   // Local beta only. Deliberate production gate until identity verification,
   // moderation, privacy notices, anti-abuse and payment reconciliation are ready.
@@ -66,6 +59,7 @@ export async function marketplaceRoutes(app: FastifyInstance) {
   });
   await consumerRoutes(app);
   await verificationRoutes(app, owner);
+  await platformAdminRoutes(app, owner);
   app.get("/profiles", {preHandler:browseLimit}, async (req,reply) => {
     const q=searchInput.safeParse(req.query);
     if (!q.success) return reply.code(400).send({error:"Filtro inválido."});
@@ -106,7 +100,7 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     const [profile]=await db.select().from(profiles).where(eq(profiles.orgId,u.orgId)).limit(1);
     const inbox=await db.select().from(leads).where(eq(leads.orgId,u.orgId)).orderBy(desc(leads.createdAt)).limit(100);
     const ads=await db.select().from(campaigns).where(eq(campaigns.orgId,u.orgId)).orderBy(desc(campaigns.createdAt)).limit(100);
-    return {currency:billingCurrency(),profile:profile??null,leads:inbox.map(({trackingHash, consumerId, ...lead})=>lead),campaigns:ads,isVerificationAdmin:isVerificationAdmin(u),isTestAdmin:!!process.env.SERVPROX_TEST_ADMIN_EMAIL && u.email.toLowerCase()===process.env.SERVPROX_TEST_ADMIN_EMAIL.trim().toLowerCase()};
+    return {currency:billingCurrency(),profile:profile??null,leads:inbox.map(({trackingHash, consumerId, ...lead})=>lead),campaigns:ads,isVerificationAdmin:isVerificationAdmin(u),isPlatformAdmin:isPlatformAdmin(u)};
   });
   app.put("/me/profile",{preHandler:writeLimit},async(req,reply)=>{
     const u=await owner(req,reply); if(!u)return;
@@ -340,33 +334,8 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     const [row]=await db.update(campaigns).set({status:"cancelled"}).where(and(eq(campaigns.id,i.data.id),eq(campaigns.orgId,u.orgId),eq(campaigns.status,"pending"))).returning();
     if(!row)return reply.code(404).send({error:"Campanha pendente não encontrada."}); return row;
   });
-  app.get("/test-admin",async(req,reply)=>{
-    if(!await operator(req,reply))return;
-    const listings=await db.select({ ...publicProfile, orgId:profiles.orgId, published:profiles.published, blocked:profiles.blocked, createdAt:profiles.createdAt, updatedAt:profiles.updatedAt }).from(profiles).orderBy(desc(profiles.createdAt)).limit(100);
-    const pending=await db.select({id:campaigns.id,displayName:profiles.displayName,category:profiles.category,days:campaigns.days,priceCents:campaigns.priceCents,status:campaigns.status}).from(campaigns).innerJoin(profiles,eq(campaigns.profileId,profiles.id)).where(eq(campaigns.status,"pending")).orderBy(desc(campaigns.createdAt)).limit(100);
-    return {profiles:listings,campaigns:pending};
-  });
-  app.patch("/test-admin/profiles/:id",{preHandler:writeLimit},async(req,reply)=>{
-    const actor=await operator(req,reply);if(!actor)return;
-    const i=idInput.safeParse(req.params);const p=z.object({blocked:z.boolean()}).strict().safeParse(req.body);
-    if(!i.success||!p.success)return reply.code(400).send({error:"Dados inválidos."});
-    const row=await db.transaction(async tx=>{
-      const [previous]=await tx.select().from(profiles).where(eq(profiles.id,i.data.id)).limit(1).for("update");
-      if(!previous)return null;
-      if(p.data.blocked&&previous.verificationStatus!=="unverified"){
-        if(!await transitionVerification(tx,previous,actor.id,"invalidate","Perfil bloqueado pela moderação."))throw new Error("Verification revision conflict");
-      }
-      const [updated]=await tx.update(profiles).set({blocked:p.data.blocked,updatedAt:new Date()}).where(eq(profiles.id,i.data.id)).returning({id:profiles.id});
-      return updated;
-    });
-    if(!row)return reply.code(404).send({error:"Perfil não encontrado."});return row;
-  });
-  app.patch("/test-admin/campaigns/:id",{preHandler:writeLimit},async(req,reply)=>{
-    if(!await operator(req,reply))return;
-    const i=idInput.safeParse(req.params);const p=z.object({action:z.enum(["activate_test","reject"])}).strict().safeParse(req.body);
-    if(!i.success||!p.success)return reply.code(400).send({error:"Dados inválidos."});
-    const [row]=await db.update(campaigns).set(p.data.action==="activate_test"?{status:"test_active",startsAt:new Date(),endsAt:sql`now() + ${campaigns.days} * interval '1 day'`}:{status:"cancelled"}).where(and(eq(campaigns.id,i.data.id),eq(campaigns.status,"pending"))).returning();
-    if(!row)return reply.code(404).send({error:"Campanha pendente não encontrada."});return row;
-  });
+  // Retire the email-authorized legacy operator routes; there is no bypass.
+  app.get("/test-admin",async(_req,reply)=>reply.code(410).send({error:"Use a Central administrativa."}));
+  app.patch("/test-admin/profiles/:id",async(_req,reply)=>reply.code(410).send({error:"Use a Central administrativa."}));
+  app.patch("/test-admin/campaigns/:id",async(_req,reply)=>reply.code(410).send({error:"Use a Central administrativa."}));
 }
-

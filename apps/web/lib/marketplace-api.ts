@@ -13,7 +13,7 @@ export type ProfileInput=Omit<PublicProfile,"id"|"sponsored"|"verified">&{publis
 export type Profile=ProfileInput&{id:string;blocked:boolean;verificationStatus?:VerificationStatus};
 export type Lead={id:string;customerName:string;contact:string;message:string;status:"new"|"contacted"|"closed"|"quoted"|"approved"|"declined";proposalTitle?:string|null;proposalDescription?:string|null;proposalCents?:number|null;proposalDate?:string|null;jobId?:string|null;createdAt:string};
 export type Campaign={id:string;plan:string;days:number;priceCents:number;status:string;endsAt:string|null;createdAt:string};
-export type MarketplaceAccount={currency:"BRL"|"USD";profile:Profile|null;leads:Lead[];campaigns:Campaign[];isTestAdmin:boolean;isVerificationAdmin?:boolean};
+export type MarketplaceAccount={currency:"BRL"|"USD";profile:Profile|null;leads:Lead[];campaigns:Campaign[];isPlatformAdmin?:boolean;isVerificationAdmin?:boolean};
 export const money=(cents:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(cents/100);
 
 export type VerificationStatus="unverified"|"pending"|"approved"|"rejected"|"revoked";

@@ -15,7 +15,7 @@ test("marketplace verification authorization, decisions, public badge and invali
  await app.ready();
  const orgIds:string[]=[];
  const previousAdmin=process.env.SERVPROX_VERIFICATION_ADMIN_USER_ID;
- const previousLegacy=process.env.SERVPROX_TEST_ADMIN_EMAIL;
+ const previousLegacy=process.env.SERVPROX_PLATFORM_ADMIN_USER_ID;
  delete process.env.SERVPROX_VERIFICATION_ADMIN_USER_ID;
  try{
   const tag=randomUUID().slice(0,8);
@@ -39,7 +39,7 @@ test("marketplace verification authorization, decisions, public badge and invali
   assert.equal((await submit(0)).statusCode,403);
   await db.update(users).set({emailVerifiedAt:new Date()}).where(eq(users.id,a.user.id));
   process.env.SERVPROX_VERIFICATION_ADMIN_USER_ID=b.user.id;
-  process.env.SERVPROX_TEST_ADMIN_EMAIL=b.user.email;
+  process.env.SERVPROX_PLATFORM_ADMIN_USER_ID=b.user.id;
   assert.equal((await request("/verification-admin","GET",undefined,a.headers)).statusCode,403);
   assert.equal((await submit(0)).statusCode,200);
   assert.equal((await state(a.headers)).profile.status,"pending");
@@ -78,16 +78,16 @@ test("marketplace verification authorization, decisions, public badge and invali
   rev=(await state(a.headers)).profile.revision;
   assert.equal((await submit(rev)).statusCode,200);
   assert.equal((await decide("approve",rev+1)).statusCode,200);
-  assert.equal((await request("/test-admin/profiles/"+a.profile.id,"PATCH",{blocked:true},b.headers)).statusCode,200);
+  assert.equal((await request("/admin/profiles/"+a.profile.id,"PATCH",{blocked:true,expectedBlocked:false,reason:"Bloqueio de teste controlado."},b.headers)).statusCode,200);
   assert.equal(await listing(),undefined);
-  assert.equal((await request("/test-admin/profiles/"+a.profile.id,"PATCH",{blocked:false},b.headers)).statusCode,200);
+  assert.equal((await request("/admin/profiles/"+a.profile.id,"PATCH",{blocked:false,expectedBlocked:true,reason:"Desbloqueio de teste controlado."},b.headers)).statusCode,200);
   assert.equal((await listing()).verified,false);
   const history=await db.select().from(events).where(eq(events.profileId,a.profile.id));
   assert.ok(history.some(e=>e.action==="approve"&&e.actorId===b.user.id));
   assert.ok(history.some(e=>e.action==="invalidate"));
  }finally{
   if(previousAdmin===undefined)delete process.env.SERVPROX_VERIFICATION_ADMIN_USER_ID;else process.env.SERVPROX_VERIFICATION_ADMIN_USER_ID=previousAdmin;
-  if(previousLegacy===undefined)delete process.env.SERVPROX_TEST_ADMIN_EMAIL;else process.env.SERVPROX_TEST_ADMIN_EMAIL=previousLegacy;
+  if(previousLegacy===undefined)delete process.env.SERVPROX_PLATFORM_ADMIN_USER_ID;else process.env.SERVPROX_PLATFORM_ADMIN_USER_ID=previousLegacy;
   for(const id of orgIds)await db.delete(orgs).where(eq(orgs.id,id));
   await app.close();
  }
