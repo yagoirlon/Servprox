@@ -50,6 +50,10 @@ export function createSmtpTransport(config: SmtpConfig): Transporter {
     host: config.host,
     port: config.port,
     secure: config.secure,
+    requireTLS: process.env.NODE_ENV === "production" && !config.secure,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
     auth: { user: config.user, pass: config.pass },
   });
 }
@@ -79,3 +83,4 @@ export async function sendEmail(
   });
   return { messageId: info.messageId ?? "", accepted: info.accepted ?? [] };
 }
+

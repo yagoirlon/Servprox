@@ -89,9 +89,15 @@ export const users = pgTable(
     role: userRole("role").default("technician").notNull(),
     passwordHash: text("password_hash"),
     active: boolean("active").default(true).notNull(),
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    emailVerificationHash: text("email_verification_hash"),
+    emailVerificationExpiresAt: timestamp("email_verification_expires_at", { withTimezone: true }),
+    passwordResetHash: text("password_reset_hash"),
+    passwordResetExpiresAt: timestamp("password_reset_expires_at", { withTimezone: true }),
+    sessionVersion: integer("session_version").default(0).notNull(),
     createdAt: ts(),
   },
-  (t) => ({ orgEmail: index("users_org_email_idx").on(t.orgId, t.email) }),
+  (t) => ({ orgEmail: index("users_org_email_idx").on(t.orgId, t.email), verificationToken: uniqueIndex("users_verification_token_uq").on(t.emailVerificationHash), resetToken: uniqueIndex("users_reset_token_uq").on(t.passwordResetHash) }),
 );
 
 export const customers = pgTable(
@@ -621,8 +627,13 @@ export const marketplaceConsumers = pgTable("marketplace_consumers", {
   name: text("name").notNull(),
   email: text("email").notNull(),
   passwordHash: text("password_hash").notNull(),
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  emailVerificationHash: text("email_verification_hash"),
+  emailVerificationExpiresAt: timestamp("email_verification_expires_at", { withTimezone: true }),
+  passwordResetHash: text("password_reset_hash"),
+  passwordResetExpiresAt: timestamp("password_reset_expires_at", { withTimezone: true }),
   createdAt: ts(),
-}, (t) => ({ emailUnique: uniqueIndex("marketplace_consumers_email_uq").on(t.email) }));
+}, (t) => ({ emailUnique: uniqueIndex("marketplace_consumers_email_uq").on(t.email), verificationToken: uniqueIndex("consumer_verification_token_uq").on(t.emailVerificationHash), resetToken: uniqueIndex("consumer_reset_token_uq").on(t.passwordResetHash) }));
 
 export const marketplaceConsumerSessions = pgTable("marketplace_consumer_sessions", {
   tokenHash: text("token_hash").primaryKey(),
@@ -670,3 +681,4 @@ export const marketplaceCampaigns = pgTable("marketplace_campaigns", {
   endsAt: timestamp("ends_at", { withTimezone: true }),
   createdAt: ts(),
 }, (t) => ({ orgLookup: index("marketplace_campaigns_org_idx").on(t.orgId, t.createdAt) }));
+

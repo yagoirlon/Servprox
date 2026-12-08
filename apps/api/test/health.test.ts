@@ -128,6 +128,7 @@ test("health details require an owner and never serialize probe errors", async (
 
   const sentinel = "redis://user:details-secret@private-host:6379";
   const app = buildServer({
+    providerSessionVerifier: async () => true, // Synthetic signed identities in this isolated route test.
     healthProbes: {
       ...passingProbes,
       migrations: async () => { throw new Error(sentinel); },
@@ -160,3 +161,4 @@ test("health details require an owner and never serialize probe errors", async (
   process.env.JWT_SECRET = previous.jwtSecret;
   process.env.CORS_ORIGIN = previous.corsOrigin;
 });
+

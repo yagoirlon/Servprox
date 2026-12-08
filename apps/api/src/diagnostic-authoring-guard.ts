@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { devAuthBypassAllowed } from "./account-security-primitives.js";
 
 const AUTHORING_PATHS = [
   /^\/api\/diagnostics\/workflows(?:\/[^/]+\/steps)?$/,
@@ -29,7 +30,8 @@ export async function diagnosticAuthoringGuard(
   } catch {
     // Preserve the repository's explicit development fallback, but never allow
     // unauthenticated authoring in production.
-    if (process.env.NODE_ENV !== "production" && !req.headers.authorization) return;
+    if (devAuthBypassAllowed() && !req.headers.authorization) return;
     await reply.code(401).send({ error: "authentication required for diagnostic authoring" });
   }
 }
+

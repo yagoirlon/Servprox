@@ -3,8 +3,9 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, eq, desc, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, marketplaceConsumers as consumers, marketplaceConsumerSessions as sessions, marketplaceLeads as leads, marketplaceProfiles as profiles, jobs, reviews } from "@ofp/db";
-import { hashPassword, verifyPassword } from "./auth.js";
+import { hashPassword, verifyPassword, verifyLoginPassword } from "./auth.js";
 import { createFixedWindowRateLimit, requestIpKey } from "./rate-limit.js";
+import { registerAccountSecurityRoutes } from "./account-security.js";
 
 const cookie = "servprox_consumer";
 const ttl = 12 * 60 * 60;
@@ -46,6 +47,7 @@ async function createSession(req:FastifyRequest,reply:FastifyReply,consumerId:st
   return created;
 }
 export async function consumerRoutes(app: FastifyInstance) {
+  registerAccountSecurityRoutes(app, "consumer", "/consumer/security", currentConsumer);
   app.post("/consumer/register",{preHandler:limit},async(req,reply)=>{
     const p=credentials.extend({name:z.string().trim().min(2).max(100)}).strict().safeParse(req.body);
     if(!p.success)return reply.code(400).send({error:"Confira nome, e-mail e senha (mínimo 12 caracteres)."});
@@ -59,7 +61,8 @@ export async function consumerRoutes(app: FastifyInstance) {
     const p=credentials.strict().safeParse(req.body);
     if(!p.success)return reply.code(401).send({error:"E-mail ou senha inválidos."});
     const [user]=await db.select().from(consumers).where(eq(consumers.email,p.data.email)).limit(1);
-    if(!user||!await verifyPassword(p.data.password,user.passwordHash))return reply.code(401).send({error:"E-mail ou senha inválidos."});
+    const passwordMatches=await verifyLoginPassword(p.data.password,user?.passwordHash);
+    if(!user||!passwordMatches)return reply.code(401).send({error:"E-mail ou senha inválidos."});
     if(!await createSession(req,reply,user.id,user.passwordHash))return reply.code(401).send({error:"E-mail ou senha inválidos."});
     return {id:user.id,name:user.name,email:user.email};
   });
@@ -97,7 +100,7 @@ export async function consumerRoutes(app: FastifyInstance) {
       if(locked?.passwordHash!==row.passwordHash)return false;
       const [valid]=await tx.select({tokenHash:sessions.tokenHash}).from(sessions).where(and(eq(sessions.consumerId,user.id),eq(sessions.tokenHash,hashConsumerToken(prior)),sql`${sessions.expiresAt} > now()`)).for("update");
       if(!valid)return false;
-      await tx.update(consumers).set({passwordHash}).where(eq(consumers.id,user.id));
+      await tx.update(consumers).set({passwordHash,passwordResetHash:null,passwordResetExpiresAt:null}).where(eq(consumers.id,user.id));
       await tx.delete(sessions).where(eq(sessions.consumerId,user.id));
       await tx.insert(sessions).values({tokenHash:hashConsumerToken(token),consumerId:user.id,expiresAt:new Date(Date.now()+ttl*1000)});
       return true;
@@ -143,3 +146,4 @@ export async function consumerRoutes(app: FastifyInstance) {
     return row;
   });
 }
+

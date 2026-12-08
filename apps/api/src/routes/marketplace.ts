@@ -7,6 +7,7 @@ import { billingCurrency, categories, marketplaceStates, marketplacePlans, norma
 import { createFixedWindowRateLimit, requestIpKey } from "../rate-limit.js";
 import { getOrgLogo, getPhotoFile } from "../uploads.js";
 import { consumerRoutes, currentConsumer } from "../marketplace-consumer.js";
+import { validSessionVersion } from "../account-security-primitives.js";
 
 const cat = z.string().refine(v => categories.some(c => c.name === v));
 const state = z.string().refine(v => marketplaceStates.includes(v));
@@ -41,8 +42,9 @@ async function owner(req: FastifyRequest, reply: FastifyReply) {
   try { await req.jwtVerify(); } catch { reply.code(401).send({error:"Entre na sua conta."}); return null; }
   const u = req.user;
   if (!u || !z.string().uuid().safeParse(u.userId).success || !z.string().uuid().safeParse(u.orgId).success) { reply.code(401).send({error:"Sessão inválida."}); return null; }
-  const [row] = await db.select({id: users.id, orgId: users.orgId, email: users.email, role: users.role}).from(users).where(and(eq(users.id,u.userId),eq(users.orgId,u.orgId),eq(users.active,true))).limit(1);
-  if (!row || row.role !== "owner" || u.role !== "owner") { reply.code(403).send({error:"Apenas o responsável da empresa pode acessar esta área."}); return null; }
+  const [row] = await db.select({id: users.id, orgId: users.orgId, email: users.email, role: users.role, sessionVersion: users.sessionVersion}).from(users).where(and(eq(users.id,u.userId),eq(users.orgId,u.orgId),eq(users.active,true))).limit(1);
+  if (!row || !validSessionVersion(u.sessionVersion, row.sessionVersion)) { reply.code(401).send({error:"Sessão expirada. Entre novamente."}); return null; }
+  if (row.role !== "owner" || u.role !== "owner") { reply.code(403).send({error:"Apenas o responsável da empresa pode acessar esta área."}); return null; }
   return row;
 }
 async function operator(req: FastifyRequest, reply: FastifyReply) {
@@ -347,3 +349,4 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     if(!row)return reply.code(404).send({error:"Campanha pendente não encontrada."});return row;
   });
 }
+

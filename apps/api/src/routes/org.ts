@@ -6,6 +6,7 @@
 import type { FastifyRequest } from "fastify";
 import { db, orgs } from "@ofp/db";
 import type { JwtClaims } from "../auth.js";
+import { devAuthBypassAllowed } from "../account-security-primitives.js";
 
 export async function resolveOrgId(req: FastifyRequest): Promise<string> {
   // 1. Verified JWT (the real path once a client logs in).
@@ -17,7 +18,7 @@ export async function resolveOrgId(req: FastifyRequest): Promise<string> {
     /* no/invalid token — fall through to dev fallbacks */
   }
 
-  if (process.env.NODE_ENV === "production") {
+  if (!devAuthBypassAllowed() || req.headers.authorization) {
     throw Object.assign(new Error("unauthorized"), { statusCode: 401 });
   }
 
@@ -28,3 +29,4 @@ export async function resolveOrgId(req: FastifyRequest): Promise<string> {
   if (!first) throw new Error("no org found — run `pnpm db:seed`");
   return first.id;
 }
+

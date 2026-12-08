@@ -79,6 +79,7 @@ export default function LoginPage() {
               </p>
             )}
           </form>
+          <p className="mt-4 text-sm"><Link href="/seguranca?tipo=prestador" className="font-semibold">Esqueci minha senha</Link></p>
           <div className="mt-5 flex justify-between text-sm"><Link href="/servicos">Buscar serviços</Link><Link href="/cadastro">Criar conta de prestador</Link></div>
           <p className="mt-3 text-center text-sm">É cliente? <Link href="/cliente" className="font-semibold">Acesse sua conta</Link>.</p>
           <p className="mt-4 text-center text-xs leading-5 text-fg-muted">
@@ -89,3 +90,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

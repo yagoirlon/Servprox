@@ -134,6 +134,7 @@ export function MobileNav() {
                   <span className="block text-[10px] capitalize text-fg-dim">{user.role || "membro da equipe"}</span>
                 </div>
               </div>
+            <Link href="/seguranca?tipo=prestador&modo=conta" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-fg-muted no-underline hover:bg-surface-300 hover:text-fg"><span aria-hidden="true" className="w-5 text-center">◈</span>Segurança da conta</Link>
               <button
                 type="button"
                 onClick={() => void signOut()}
@@ -155,3 +156,4 @@ export function MobileNav() {
     </>
   );
 }
+

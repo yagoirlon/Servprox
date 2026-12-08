@@ -35,19 +35,19 @@ export function resolveJwtSecret(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export function resolveCorsOrigin(env: NodeJS.ProcessEnv = process.env): true | string | string[] {
-  if (env.NODE_ENV !== "production") return true;
-
+  const production = env.NODE_ENV === "production";
   const configured = env.CORS_ORIGIN?.split(",")
     .map((origin) => origin.trim())
     .filter(Boolean) ?? [];
   if (configured.length === 0) {
+    if (!production) return ["http://localhost:3000", "http://127.0.0.1:3000"];
     throw new Error("CORS_ORIGIN is required in production");
   }
   if (configured.includes("*")) {
     throw new Error("CORS_ORIGIN cannot use a wildcard in production");
   }
 
-  const validated = configured.map((origin) => validateOrigin(origin, "CORS_ORIGIN", true));
+  const validated = configured.map((origin) => validateOrigin(origin, "CORS_ORIGIN", production));
   return validated.length === 1 ? validated[0] : validated;
 }
 
@@ -62,3 +62,4 @@ export function publicRegistrationEnabled(env: NodeJS.ProcessEnv = process.env) 
   if (env.NODE_ENV !== "production") return env.OFP_ALLOW_PUBLIC_REGISTRATION !== "false";
   return env.OFP_ALLOW_PUBLIC_REGISTRATION === "true";
 }
+

@@ -78,7 +78,7 @@ export async function userRoutes(app: FastifyInstance) {
 
       const [row] = await tx
         .update(users)
-        .set(parsed.data)
+        .set({ ...parsed.data, ...((parsed.data.role !== undefined && parsed.data.role !== target.role) || (parsed.data.active !== undefined && parsed.data.active !== target.active) ? { sessionVersion: sql`${users.sessionVersion} + 1`, passwordResetHash: null, passwordResetExpiresAt: null, emailVerificationHash: null, emailVerificationExpiresAt: null } : {}) })
         .where(and(eq(users.orgId, orgId), eq(users.id, id)))
         .returning({ id: users.id, email: users.email, name: users.name, role: users.role, active: users.active });
       return { status: 200 as const, body: row };
@@ -123,7 +123,7 @@ export async function userRoutes(app: FastifyInstance) {
 
       await tx
         .update(users)
-        .set({ active: false })
+        .set({ active: false, sessionVersion: sql`${users.sessionVersion} + 1`, passwordResetHash: null, passwordResetExpiresAt: null, emailVerificationHash: null, emailVerificationExpiresAt: null })
         .where(and(eq(users.orgId, orgId), eq(users.id, id)));
       return { status: 204 as const, body: undefined };
     });
@@ -132,3 +132,4 @@ export async function userRoutes(app: FastifyInstance) {
     return reply.code(result.status).send(result.body);
   });
 }
+

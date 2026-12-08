@@ -15,13 +15,21 @@ export async function hashPassword(password: string): Promise<string> {
 }
 
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  if (!/^[a-f0-9]{32}:[a-f0-9]{128}$/.test(stored)) return false;
   const [saltHex, hashHex] = stored.split(":");
-  if (!saltHex || !hashHex) return false;
   const salt = Buffer.from(saltHex, "hex");
   const expected = Buffer.from(hashHex, "hex");
   const derived = (await scryptAsync(password, salt, KEYLEN)) as Buffer;
   // Lengths must match before timingSafeEqual or it throws.
   return derived.length === expected.length && timingSafeEqual(derived, expected);
+}
+
+// One scrypt operation for an unknown account as well as an existing account.
+const DUMMY_HASH = "00".repeat(16) + ":" + "00".repeat(64);
+export async function verifyLoginPassword(password: string, stored?: string | null) {
+  const valid = typeof stored === "string" && /^[a-f0-9]{32}:[a-f0-9]{128}$/.test(stored);
+  const matches = await verifyPassword(password, valid ? stored! : DUMMY_HASH);
+  return valid && matches;
 }
 
 export interface JwtClaims {
@@ -30,6 +38,7 @@ export interface JwtClaims {
   role: string;
   name?: string;
   email?: string;
+  sessionVersion?: number;
 }
 
 // Type the JWT payload/user across the app so req.user is JwtClaims, not `any`.
@@ -39,3 +48,4 @@ declare module "@fastify/jwt" {
     user: JwtClaims;
   }
 }
+

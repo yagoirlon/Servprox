@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { JwtClaims } from "./auth.js";
+import { devAuthBypassAllowed } from "./account-security-primitives.js";
 
 export type UserRole = "owner" | "dispatcher" | "technician";
 
@@ -51,7 +52,7 @@ export async function verifiedClaims(
     }
     return claims;
   } catch {
-    if (process.env.NODE_ENV !== "production" && !request.headers.authorization) {
+    if (devAuthBypassAllowed() && !request.headers.authorization) {
       return { userId: "development-owner", orgId: "development", role: "owner" };
     }
     await reply.code(401).send({ error: "authentication required" });
@@ -100,3 +101,4 @@ export function roleCanSyncOperation(
   }
   return operation.table === "line_items" && ["create", "update", "delete"].includes(operation.type);
 }
+

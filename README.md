@@ -1,4 +1,4 @@
-# Servprox — V0.8 (portal do cliente e histórico de atendimento)
+# Servprox — V0.10 (segurança e estabilidade)
 
 > Servprox é uma adaptação do OpenFieldPro. A base e a licença AGPL permanecem preservadas. O marketplace ainda é um beta local; não está liberado para produção.
 
@@ -12,6 +12,7 @@
 - Execute `pnpm dev`; o comando agora carrega o `.env` da raiz antes de iniciar os workspaces.
 - Acesse `http://localhost:3000/servicos` e `http://localhost:3000/cliente`. Não misture `localhost` e `127.0.0.1` entre o site e a API.
 - Se a instalação de testes estiver em USD, confira a variável de moeda no `.env` e reinicie API e web após ativar BRL. Para atualizar uma fatura PDF já armazenada, use **Atualizar PDF** na tela da fatura.
+- Leia [as notas V0.10](docs/features/servprox-v010-security.md) para a segurança das contas, backup e testes.
 - Leia [as notas V0.8](docs/features/servprox-v08-portal.md) para as melhorias do portal e o roteiro de validação.
 - Leia [as notas V0.7](docs/features/servprox-v07-stability.md) para os testes e limites.
 
@@ -169,3 +170,4 @@ After the GitHub Sponsors profile is approved, enable the repository Sponsor but
 Use the repository deployment and self-hosting scripts under `scripts/` together with the compose configuration. Production deployments must validate migrations, backups, restore procedures, secrets, storage, TLS, CORS, payment webhooks, outbound communication adapters, and the complete release checklist before serving real customers.
 
 Production uploads are stored on the mounted filesystem volume. S3-compatible storage is optional off-site backup replication, not the live upload path.
+

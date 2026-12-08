@@ -162,6 +162,14 @@
       "when": 1787419000004,
       "tag": "0022_marketplace_communication",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1787419000005,
+      "tag": "0023_servprox_account_security",
+      "breakpoints": true
     }
   ]
 }
+

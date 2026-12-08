@@ -40,6 +40,8 @@ import { operationalAuthorizationGuard } from "./operational-authorization.js";
 import { resolveCorsOrigin, resolveJwtSecret } from "./runtime-security.js";
 import { applyApiSecurityHeaders } from "./security-headers.js";
 import { sessionCookieAuthenticationHook } from "./session-cookie.js";
+import { providerSessionTrusted } from "./account-security.js";
+import type { JwtClaims } from "./auth.js";
 import type { HealthProbes } from "./health.js";
 import {
   createOperationsClient,
@@ -59,6 +61,7 @@ export function buildServer(
     healthProbeTimeoutMs?: number;
     operationsClient?: OperationsClient;
     maintenanceReader?: MaintenanceReader;
+    providerSessionVerifier?: typeof providerSessionTrusted;
   } = {},
 ) {
   const app = Fastify({
@@ -75,6 +78,10 @@ export function buildServer(
   app.register(jwt, {
     secret: resolveJwtSecret(),
     sign: { expiresIn: process.env.JWT_EXPIRES_IN ?? "12h" },
+    trusted: async (request, decodedToken) => {
+      try { return await (options.providerSessionVerifier ?? providerSessionTrusted)(request, decodedToken as JwtClaims); }
+      catch { return false; }
+    },
   });
   app.addHook("onRequest", sessionCookieAuthenticationHook);
   app.addHook("onSend", async (_request, reply, payload) => {
@@ -168,3 +175,4 @@ if (isMain) {
       process.exit(1);
     });
 }
+

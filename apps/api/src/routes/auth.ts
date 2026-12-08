@@ -3,10 +3,12 @@ import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { db, orgs, users } from "@ofp/db";
 import { billingCurrency, businessSettingsDefaults } from "@ofp/shared";
-import { hashPassword, verifyPassword, type JwtClaims } from "../auth.js";
+import { hashPassword, verifyLoginPassword, type JwtClaims } from "../auth.js";
 import { createFixedWindowRateLimit, requestIpKey } from "../rate-limit.js";
 import { publicRegistrationEnabled } from "../runtime-security.js";
 import { clearSessionCookie, setSessionCookie } from "../session-cookie.js";
+import { registerAccountSecurityRoutes } from "../account-security.js";
+import { validSessionVersion } from "../account-security-primitives.js";
 
 const registerBody = z.object({
   orgName: z.string().trim().min(1).max(200),
@@ -26,6 +28,8 @@ const registerRateLimit = createFixedWindowRateLimit({
   key: requestIpKey,
 });
 
+const loginIpLimit = createFixedWindowRateLimit({ max: 40, windowMs: 15 * 60 * 1000, key: requestIpKey });
+
 const loginRateLimit = createFixedWindowRateLimit({
   max: 10,
   windowMs: 15 * 60 * 1000,
@@ -43,6 +47,7 @@ function signUserToken(app: FastifyInstance, user: {
   role: string;
   name: string;
   email: string;
+  sessionVersion: number;
 }) {
   return app.jwt.sign({
     userId: user.id,
@@ -50,6 +55,7 @@ function signUserToken(app: FastifyInstance, user: {
     role: user.role,
     name: user.name,
     email: user.email,
+    sessionVersion: user.sessionVersion,
   } as Parameters<typeof app.jwt.sign>[0]);
 }
 
@@ -58,6 +64,7 @@ function publicUser(user: { id: string; name: string; email: string; role: strin
 }
 
 export async function authRoutes(app: FastifyInstance) {
+  registerAccountSecurityRoutes(app, "provider", "/account");
   app.post("/register", { preHandler: registerRateLimit }, async (req, reply) => {
     reply.header("Cache-Control", "no-store");
     if (!publicRegistrationEnabled()) {
@@ -74,7 +81,7 @@ export async function authRoutes(app: FastifyInstance) {
 
     const result = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${email}))`);
-      const [existing] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+      const [existing] = await tx.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${email}`).limit(1);
       if (existing) return { conflict: true as const };
 
       const [org] = await tx.insert(orgs).values({ name: orgName, ...(billingCurrency()==="BRL"?{timezone:"America/Sao_Paulo",businessSettings:{...businessSettingsDefaults(true)}}:{}) }).returning();
@@ -104,14 +111,16 @@ export async function authRoutes(app: FastifyInstance) {
     });
   });
 
-  app.post("/login", { preHandler: loginRateLimit }, async (req, reply) => {
+  app.post("/login", { preHandler: [loginIpLimit, loginRateLimit] }, async (req, reply) => {
     reply.header("Cache-Control", "no-store");
     const parsed = loginBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     const email = parsed.data.email.toLowerCase();
 
-    const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
-    if (!user || !user.active || !user.passwordHash || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
+    const matches = await db.select().from(users).where(sql`lower(${users.email}) = ${email}`).limit(2);
+    const user = matches.length === 1 ? matches[0] : undefined;
+    const passwordMatches = await verifyLoginPassword(parsed.data.password, user?.active ? user.passwordHash : undefined);
+    if (!user || !user.active || !passwordMatches) {
       return reply.code(401).send({ error: "invalid credentials" });
     }
     const token = signUserToken(app, user);
@@ -134,9 +143,10 @@ export async function authRoutes(app: FastifyInstance) {
     try { await req.jwtVerify(); } catch { return reply.code(401).send({ error: "unauthorized" }); }
     const claims = req.user as JwtClaims;
     if (!z.string().uuid().safeParse(claims.userId).success || !z.string().uuid().safeParse(claims.orgId).success) return reply.code(401).send({error:"unauthorized"});
-    const [user] = await db.select({id:users.id,name:users.name,email:users.email,role:users.role}).from(users)
+    const [user] = await db.select({id:users.id,name:users.name,email:users.email,role:users.role,sessionVersion:users.sessionVersion}).from(users)
       .where(and(eq(users.id,claims.userId),eq(users.orgId,claims.orgId),eq(users.active,true))).limit(1);
-    if (!user || user.role!==claims.role) return reply.code(401).send({error:"unauthorized"});
+    if (!user || user.role!==claims.role || !validSessionVersion(claims.sessionVersion,user.sessionVersion)) return reply.code(401).send({error:"unauthorized"});
     return publicUser(user);
   });
 }
+

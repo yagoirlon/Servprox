@@ -14,6 +14,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     pathname === "/acompanhar" ||
     pathname === "/cliente" ||
     pathname === "/login" ||
+    pathname === "/seguranca" ||
     pathname === "/welcome" ||
     pathname.startsWith("/welcome/") ||
     pathname === "/portal" ||
@@ -34,3 +35,4 @@ export function AppShell({ children }: { children: ReactNode }) {
     </>
   );
 }
+
