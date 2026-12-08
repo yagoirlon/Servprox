@@ -1,4 +1,4 @@
-# Servprox — V0.10 (segurança e estabilidade)
+# Servprox — V0.12 (análise de perfis profissionais)
 
 > Servprox é uma adaptação do OpenFieldPro. A base e a licença AGPL permanecem preservadas. O marketplace ainda é um beta local; não está liberado para produção.
 
@@ -12,6 +12,7 @@
 - Execute `pnpm dev`; o comando agora carrega o `.env` da raiz antes de iniciar os workspaces.
 - Acesse `http://localhost:3000/servicos` e `http://localhost:3000/cliente`. Não misture `localhost` e `127.0.0.1` entre o site e a API.
 - Se a instalação de testes estiver em USD, confira a variável de moeda no `.env` e reinicie API e web após ativar BRL. Para atualizar uma fatura PDF já armazenada, use **Atualizar PDF** na tela da fatura.
+- Leia [as notas V0.12](docs/features/servprox-v012-verification.md) para a análise comercial e a fila de verificação.
 - Leia [as notas V0.10](docs/features/servprox-v010-security.md) para a segurança das contas, backup e testes.
 - Leia [as notas V0.8](docs/features/servprox-v08-portal.md) para as melhorias do portal e o roteiro de validação.
 - Leia [as notas V0.7](docs/features/servprox-v07-stability.md) para os testes e limites.

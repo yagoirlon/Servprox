@@ -4,6 +4,7 @@ import {api} from "@/lib/api";
 import {MarketplaceAvatar,organizationLogoUrl} from "@/components/marketplace-avatar";
 import {MarketplaceCustomerHistory} from "@/components/marketplace-customer-history";
 import {MarketplaceChat} from "@/components/marketplace-chat";
+import {MarketplaceVerificationPanel,MarketplaceVerificationAdmin} from "@/components/marketplace-verification";
 import {useCallback,useEffect,useState} from "react";
 import {categoryGroups,marketplaceStates,marketplacePlans} from "@ofp/shared";
 import {marketplaceRequest,MarketplaceError,money,type MarketplaceAccount,type ProfileInput,type Profile,type Lead} from "@/lib/marketplace-api";
@@ -48,9 +49,9 @@ export default function MarketplaceDashboard(){
  return <div className="space-y-6">
   <header className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-teal-700">ServProx Marketplace</p><h1 className="mt-1 text-3xl font-black tracking-tight">Meu negócio</h1><p className="mt-2 text-sm text-fg-muted">Encontre novos clientes, publique seu serviço e gerencie suas oportunidades.</p></div><Link href="/servicos" className={secondary}>Ver marketplace público →</Link></header>
   <div className="grid gap-3 sm:grid-cols-3">{[["Perfil",current?.blocked?"Bloqueado":isPublic?"Publicado":"Não publicado"],["Novos pedidos",String(newLeads)],["Campanhas",String(account.campaigns.length)]].map(([label,value])=><div key={label} className="rounded-xl border border-border bg-surface-50 p-5"><p className="text-xs font-semibold text-fg-muted">{label}</p><p className="mt-2 text-xl font-black">{value}</p></div>)}</div>
-  <p className="rounded-lg border border-amber-400/40 bg-amber-500/10 p-3 text-sm">Beta local: use dados fictícios. Não há cobrança real, verificação de identidade ou garantia de contratação.</p>
+  <p className="rounded-lg border border-amber-400/40 bg-amber-500/10 p-3 text-sm">Beta local: use dados fictícios. A análise comercial não equivale a verificação de identidade. Não há cobrança real nem garantia de contratação.</p>
   {account.currency==="USD"&&<p role="alert" className="rounded-lg border border-amber-400/40 bg-amber-500/10 p-3 text-sm">A moeda contábil desta instalação é USD. Propostas em reais não podem ser aprovadas até o administrador configurar BRL no servidor. Não altere a moeda de um banco financeiro sem conferir os valores históricos.</p>}
-  <nav aria-label="Marketplace" className="flex flex-wrap gap-2">{[["profile","Meu perfil"],["leads","Pedidos de orçamento ("+newLeads+")"],["ads","ServProx Ads"],...(account.isTestAdmin?[["admin","Admin de testes"]]:[])].map(([key,label])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)} className={tab===key?primary:secondary}>{label}</button>)}<button disabled={busy} className={secondary} onClick={()=>void action(()=>Promise.resolve(),"Dados atualizados.")}>Atualizar</button></nav>
+  <nav aria-label="Marketplace" className="flex flex-wrap gap-2">{[["profile","Meu perfil"],["leads","Pedidos de orçamento ("+newLeads+")"],["verification","Verificação profissional"],["ads","ServProx Ads"],...(account.isVerificationAdmin?[["verification-admin","Fila de verificação"]]:[]),...(account.isTestAdmin?[["admin","Admin de testes"]]:[])].map(([key,label])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)} className={tab===key?primary:secondary}>{label}</button>)}<button disabled={busy} className={secondary} onClick={()=>void action(()=>Promise.resolve(),"Dados atualizados.")}>Atualizar</button></nav>
   {notice&&<p role="status" className="rounded-lg bg-teal-500/10 p-3 text-sm text-fg">{notice}</p>}
   {error&&<p role="alert" className="rounded-lg border border-red/30 bg-red/5 p-3 text-sm text-red">{error}</p>}
   {tab==="profile"&&<section className="rounded-xl border border-border bg-surface-50 p-5 sm:p-7"><h2 className="text-xl font-bold">Perfil público</h2><p className="mt-2 text-sm text-fg-muted">Os campos abaixo serão exibidos publicamente quando você publicar. Não informe endereço residencial ou outros dados privados.</p>
@@ -65,6 +66,8 @@ export default function MarketplaceDashboard(){
    <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={profile.published} onChange={e=>change("published",e.target.checked)}/> Quero tornar este perfil público e autorizo a exibição dos dados comerciais informados.</label>
    <div className="sm:col-span-2"><button disabled={busy} className={primary}>{busy?"Salvando...":"Salvar perfil"}</button></div>
   </form></section>}
+  {tab==="verification"&&<MarketplaceVerificationPanel/>}
+  {tab==="verification-admin"&&account.isVerificationAdmin&&<MarketplaceVerificationAdmin/>}
   {tab==="leads"&&<section className="space-y-3"><h2 className="text-xl font-bold">Solicitações de orçamento</h2><p className="text-sm text-fg-muted">Últimos 100 pedidos recebidos. Use os contatos apenas para responder à solicitação.</p>{!account.leads.length&&<p className="rounded-xl border border-border bg-surface-50 p-6">Nenhum orçamento recebido.</p>}
   {account.leads.map(l=><article key={l.id} className="space-y-4 rounded-xl border border-border bg-surface-50 p-5">
     <div className="flex flex-wrap justify-between gap-3"><div><h3 className="font-bold">{l.customerName}</h3><p className="text-sm text-fg-muted">{l.contact} · {new Date(l.createdAt).toLocaleString("pt-BR")}</p></div><span className="text-sm font-semibold">{statusLabels[l.status]??l.status}</span></div>

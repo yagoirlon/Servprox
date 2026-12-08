@@ -8,6 +8,8 @@ import { createFixedWindowRateLimit, requestIpKey } from "../rate-limit.js";
 import { getOrgLogo, getPhotoFile } from "../uploads.js";
 import { consumerRoutes, currentConsumer } from "../marketplace-consumer.js";
 import { validSessionVersion } from "../account-security-primitives.js";
+import { verificationRoutes, isVerificationAdmin, transitionVerification } from "../marketplace-verification.js";
+import { reviewFieldsChanged } from "../marketplace-verification-policy.js";
 
 const cat = z.string().refine(v => categories.some(c => c.name === v));
 const state = z.string().refine(v => marketplaceStates.includes(v));
@@ -63,13 +65,15 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     if (process.env.NODE_ENV === "production") return reply.code(503).send({error:"Marketplace ainda em beta local."});
   });
   await consumerRoutes(app);
+  await verificationRoutes(app, owner);
   app.get("/profiles", {preHandler:browseLimit}, async (req,reply) => {
     const q=searchInput.safeParse(req.query);
     if (!q.success) return reply.code(400).send({error:"Filtro inválido."});
     const {category,city,state:uf,offset}=q.data;
     const now=new Date();
     const sponsored=sql<boolean>`exists (select 1 from ${campaigns} where ${campaigns.profileId} = ${profiles.id} and ${campaigns.status} = 'test_active' and ${campaigns.startsAt} <= ${now.toISOString()}::timestamptz and ${campaigns.endsAt} > ${now.toISOString()}::timestamptz)`;
-    const rows=await db.select({...publicProfile,sponsored}).from(profiles).where(and(eq(profiles.published,true),eq(profiles.blocked,false),category?eq(profiles.category,category):undefined,city?eq(profiles.cityKey,normalizeMarketplace(city)):undefined,uf?eq(profiles.state,uf):undefined)).orderBy(desc(sponsored),desc(profiles.updatedAt),profiles.id).limit(25).offset(offset);
+    const verified=sql<boolean>`${profiles.verificationStatus} = 'approved'`;
+    const rows=await db.select({...publicProfile,sponsored,verified}).from(profiles).where(and(eq(profiles.published,true),eq(profiles.blocked,false),category?eq(profiles.category,category):undefined,city?eq(profiles.cityKey,normalizeMarketplace(city)):undefined,uf?eq(profiles.state,uf):undefined)).orderBy(desc(sponsored),desc(profiles.updatedAt),profiles.id).limit(25).offset(offset);
     return {items:rows.slice(0,24),hasMore:rows.length>24};
   });
   app.get("/profiles/:id/avatar",{preHandler:browseLimit},async(req,reply)=>{
@@ -86,7 +90,7 @@ export async function marketplaceRoutes(app: FastifyInstance) {
   app.get("/profiles/:id/statistics", {preHandler:browseLimit}, async (req,reply) => {
     const p=idInput.safeParse(req.params);
     if(!p.success)return reply.code(400).send({error:"Perfil inválido."});
-    const [profile]=await db.select({orgId:profiles.orgId}).from(profiles).where(and(eq(profiles.id,p.data.id),eq(profiles.published,true),eq(profiles.blocked,false))).limit(1);
+    const [profile]=await db.select({orgId:profiles.orgId,verificationStatus:profiles.verificationStatus}).from(profiles).where(and(eq(profiles.id,p.data.id),eq(profiles.published,true),eq(profiles.blocked,false))).limit(1);
     if(!profile)return reply.code(404).send({error:"Perfil indisponível."});
     const [stats]=await db.select({
       completed:sql<number>`count(*) filter (where ${jobs.status} = 'completed')::int`,
@@ -95,21 +99,29 @@ export async function marketplaceRoutes(app: FastifyInstance) {
     const [rating]=await db.select({average:sql<number>`coalesce(avg(${reviews.rating}),0)::float`,count:sql<number>`count(*)::int`}).from(reviews)
       .innerJoin(leads,and(eq(leads.jobId,reviews.jobId),eq(leads.orgId,reviews.orgId)))
       .where(and(eq(leads.profileId,p.data.id),eq(leads.orgId,profile.orgId),eq(leads.status,"approved")));
-    return {completed:stats?.completed??0,inProgress:stats?.inProgress??0,average:rating?.average??0,reviewCount:rating?.count??0};
+    return {completed:stats?.completed??0,inProgress:stats?.inProgress??0,average:rating?.average??0,reviewCount:rating?.count??0,verified:profile.verificationStatus==="approved"};
   });
   app.get("/me", async (req,reply) => {
     const u=await owner(req,reply); if(!u)return;
     const [profile]=await db.select().from(profiles).where(eq(profiles.orgId,u.orgId)).limit(1);
     const inbox=await db.select().from(leads).where(eq(leads.orgId,u.orgId)).orderBy(desc(leads.createdAt)).limit(100);
     const ads=await db.select().from(campaigns).where(eq(campaigns.orgId,u.orgId)).orderBy(desc(campaigns.createdAt)).limit(100);
-    return {currency:billingCurrency(),profile:profile??null,leads:inbox.map(({trackingHash, consumerId, ...lead})=>lead),campaigns:ads,isTestAdmin:!!process.env.SERVPROX_TEST_ADMIN_EMAIL && u.email.toLowerCase()===process.env.SERVPROX_TEST_ADMIN_EMAIL.trim().toLowerCase()};
+    return {currency:billingCurrency(),profile:profile??null,leads:inbox.map(({trackingHash, consumerId, ...lead})=>lead),campaigns:ads,isVerificationAdmin:isVerificationAdmin(u),isTestAdmin:!!process.env.SERVPROX_TEST_ADMIN_EMAIL && u.email.toLowerCase()===process.env.SERVPROX_TEST_ADMIN_EMAIL.trim().toLowerCase()};
   });
   app.put("/me/profile",{preHandler:writeLimit},async(req,reply)=>{
     const u=await owner(req,reply); if(!u)return;
     const p=profileInput.safeParse(req.body); if(!p.success)return reply.code(400).send({error:"Confira os dados do perfil. Descrição: mínimo 20 caracteres; WhatsApp: somente números com DDD."});
     const values={...p.data,cityKey:normalizeMarketplace(p.data.city),updatedAt:new Date()};
-    const [row]=await db.insert(profiles).values({...values,orgId:u.orgId}).onConflictDoUpdate({target:profiles.orgId,set:values}).returning();
-    return row;
+    return db.transaction(async tx=>{
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${u.orgId}))`);
+      const [previous]=await tx.select().from(profiles).where(eq(profiles.orgId,u.orgId)).limit(1).for("update");
+      if(!previous){const [created]=await tx.insert(profiles).values({...values,orgId:u.orgId}).returning();return created;}
+      if(reviewFieldsChanged(previous,values)&&previous.verificationStatus!=="unverified"){
+        if(!await transitionVerification(tx,previous,u.id,"invalidate","Dados comerciais alterados; nova análise necessária."))throw new Error("Verification revision conflict");
+      }
+      const [updated]=await tx.update(profiles).set(values).where(eq(profiles.id,previous.id)).returning();
+      return updated;
+    });
   });
   app.post("/leads",{preHandler:quoteLimit},async(req,reply)=>{
     const p=leadInput.safeParse(req.body);if(!p.success)return reply.code(400).send({error:"Preencha nome, contato, descrição e autorização de compartilhamento."});
@@ -330,15 +342,23 @@ export async function marketplaceRoutes(app: FastifyInstance) {
   });
   app.get("/test-admin",async(req,reply)=>{
     if(!await operator(req,reply))return;
-    const listings=await db.select().from(profiles).orderBy(desc(profiles.createdAt)).limit(100);
+    const listings=await db.select({ ...publicProfile, orgId:profiles.orgId, published:profiles.published, blocked:profiles.blocked, createdAt:profiles.createdAt, updatedAt:profiles.updatedAt }).from(profiles).orderBy(desc(profiles.createdAt)).limit(100);
     const pending=await db.select({id:campaigns.id,displayName:profiles.displayName,category:profiles.category,days:campaigns.days,priceCents:campaigns.priceCents,status:campaigns.status}).from(campaigns).innerJoin(profiles,eq(campaigns.profileId,profiles.id)).where(eq(campaigns.status,"pending")).orderBy(desc(campaigns.createdAt)).limit(100);
     return {profiles:listings,campaigns:pending};
   });
   app.patch("/test-admin/profiles/:id",{preHandler:writeLimit},async(req,reply)=>{
-    if(!await operator(req,reply))return;
+    const actor=await operator(req,reply);if(!actor)return;
     const i=idInput.safeParse(req.params);const p=z.object({blocked:z.boolean()}).strict().safeParse(req.body);
     if(!i.success||!p.success)return reply.code(400).send({error:"Dados inválidos."});
-    const [row]=await db.update(profiles).set({blocked:p.data.blocked,updatedAt:new Date()}).where(eq(profiles.id,i.data.id)).returning({id:profiles.id});
+    const row=await db.transaction(async tx=>{
+      const [previous]=await tx.select().from(profiles).where(eq(profiles.id,i.data.id)).limit(1).for("update");
+      if(!previous)return null;
+      if(p.data.blocked&&previous.verificationStatus!=="unverified"){
+        if(!await transitionVerification(tx,previous,actor.id,"invalidate","Perfil bloqueado pela moderação."))throw new Error("Verification revision conflict");
+      }
+      const [updated]=await tx.update(profiles).set({blocked:p.data.blocked,updatedAt:new Date()}).where(eq(profiles.id,i.data.id)).returning({id:profiles.id});
+      return updated;
+    });
     if(!row)return reply.code(404).send({error:"Perfil não encontrado."});return row;
   });
   app.patch("/test-admin/campaigns/:id",{preHandler:writeLimit},async(req,reply)=>{

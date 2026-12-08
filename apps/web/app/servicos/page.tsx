@@ -64,12 +64,12 @@ export default function PublicServicesPage() {
   const [error,setError]=useState("");
   const [selected,setSelected]=useState<PublicProfile|null>(null);
   const [viewProfile,setViewProfile]=useState<PublicProfile|null>(null);
-  const [stats,setStats]=useState<{completed:number;inProgress:number;average:number;reviewCount:number}|null>(null);
+  const [stats,setStats]=useState<{completed:number;inProgress:number;average:number;reviewCount:number;verified?:boolean}|null>(null);
   const [statsError,setStatsError]=useState(false);
   useEffect(()=>{
     if(!viewProfile)return;
     let active=true;
-    marketplaceRequest<{completed:number;inProgress:number;average:number;reviewCount:number}>("/marketplace/profiles/"+encodeURIComponent(viewProfile.id)+"/statistics").then(value=>{if(active)setStats(value);}).catch(()=>{if(active)setStatsError(true);});
+    marketplaceRequest<{completed:number;inProgress:number;average:number;reviewCount:number;verified?:boolean}>("/marketplace/profiles/"+encodeURIComponent(viewProfile.id)+"/statistics").then(value=>{if(active)setStats(value);}).catch(()=>{if(active)setStatsError(true);});
     return ()=>{active=false;};
   },[viewProfile]);
   const [consumer,setConsumer]=useState<{name:string;email:string}|null>(null);
@@ -178,12 +178,12 @@ export default function PublicServicesPage() {
             <div><p className="mb-2 text-xs font-bold uppercase tracking-widest text-teal-700">Perto de você</p><h2 id="results-heading" className="text-3xl font-black tracking-tight">Profissionais disponíveis</h2><p className="mt-1 text-sm text-slate-600" aria-live="polite">{results.length} {results.length === 1 ? "profissional" : "profissionais"} nesta página{search.city.trim() ? " em " + search.city : ""}</p></div>
             <button type="button" className="text-sm font-semibold text-teal-800 underline" onClick={() => { setCategory(""); setCity(""); setUf(""); setOffset(0); setSearch({category:"",city:"",state:""}); }}>Limpar filtros</button>
           </div>
-          <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Beta local: perfis cadastrados pelos próprios profissionais, sem verificação de identidade. Não há pagamentos nem contratação garantida. Use dados de teste.</p>
+          <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Beta local: o selo de perfil analisado indica revisão comercial, não verificação de identidade ou garantia de contratação. Não há pagamentos reais. Use dados de teste.</p>
           {feedback && !selected && <p role="status" className="mb-4 rounded-lg bg-teal-50 p-3 text-teal-900">{feedback}</p>}
           {loading ? <p>Buscando profissionais...</p> : error ? <p role="alert" className="text-red-700">{error}</p> : results.length === 0 ? <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-600">Nenhum profissional cadastrado nesta busca. Experimente outra cidade ou categoria.</p> :
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {results.map((item) => <article key={item.id} className={"flex min-w-0 flex-col rounded-2xl border bg-white p-6 shadow-sm transition hover:border-teal-600 hover:shadow-md " + (item.sponsored ? "border-teal-600" : "border-slate-200")}>
-                <p className="mb-4 self-start rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{item.sponsored ? "Patrocinado — teste" : "Perfil cadastrado"}</p>
+                <div className="mb-4 flex flex-wrap gap-2"><span className="self-start rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{item.sponsored ? "Patrocinado — teste" : "Perfil cadastrado"}</span>{item.verified===true&&<span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800" title="Perfil comercial analisado; identidade não verificada">✓ Perfil analisado</span>}</div>
                 <div className="flex items-center gap-3">
                   <MarketplaceAvatar profileId={item.id} name={item.displayName} size="h-14 w-14"/>
                   <div><h3 className="font-bold">{item.displayName}</h3><p className="text-sm text-slate-600">{item.category}</p></div>
@@ -216,7 +216,7 @@ export default function PublicServicesPage() {
       {viewProfile && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
         <section role="dialog" aria-modal="true" aria-label="Perfil profissional" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 text-slate-900 shadow-xl">
           <div className="flex items-start justify-between gap-3"><div className="flex items-center gap-3"><MarketplaceAvatar profileId={viewProfile.id} name={viewProfile.displayName}/><div><h2 className="text-2xl font-bold">{viewProfile.displayName}</h2><p className="text-sm text-slate-600">{viewProfile.category} · {viewProfile.city} / {viewProfile.state}</p></div></div><button type="button" onClick={()=>setViewProfile(null)} className="rounded border px-3 py-2">Fechar</button></div>
-          <p className="mt-4 text-xs text-slate-600">Perfil cadastrado pelo profissional. Identidade ainda não verificada.</p>
+          {stats?.verified===true&&<p className="mt-4 inline-block rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800">✓ Perfil comercial analisado</p>}<p className="mt-3 text-xs text-slate-600">{stats?.verified===true?"A equipe revisou os dados comerciais publicados. Não é verificação de identidade nem garantia de qualidade.":"Perfil cadastrado pelo profissional. Identidade ainda não verificada."}</p>
           {stats ? <div className="mt-5 grid grid-cols-2 gap-3"><div className="rounded-xl bg-teal-50 p-4"><p className="text-2xl font-bold text-teal-800">{stats.completed}</p><p className="text-sm">Serviços concluídos</p></div><div className="rounded-xl bg-slate-100 p-4"><p className="text-2xl font-bold">{stats.inProgress}</p><p className="text-sm">Em andamento</p></div><p className="col-span-2 text-xs text-slate-600">Registros da empresa no sistema; não representam contratações verificadas pelo marketplace.</p></div> : <p className="mt-4 text-sm text-slate-600" role="status">{statsError?"Indicadores indisponíveis.":"Carregando indicadores..."}</p>}
           <div className="mt-5 space-y-4">
             <section className="rounded-xl border border-slate-200 p-4"><h3 className="font-bold">Sobre o profissional</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm">{viewProfile.description}</p></section>

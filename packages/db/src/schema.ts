@@ -602,6 +602,8 @@ export const documents = pgTable(
 );
 
 /** ServProx marketplace: one public listing per organization. */
+export const marketplaceVerificationStatus = pgEnum("marketplace_verification_status", ["unverified", "pending", "approved", "rejected", "revoked"]);
+
 export const marketplaceProfiles = pgTable("marketplace_profiles", {
   id: id(),
   orgId: orgId(),
@@ -614,12 +616,31 @@ export const marketplaceProfiles = pgTable("marketplace_profiles", {
   whatsapp: text("whatsapp").notNull().default(""),
   published: boolean("published").notNull().default(false),
   blocked: boolean("blocked").notNull().default(false),
+  verificationStatus: marketplaceVerificationStatus("verification_status").notNull().default("unverified"),
+  verificationRevision: integer("verification_revision").notNull().default(0),
+  verificationRequestedAt: timestamp("verification_requested_at", { withTimezone: true }),
+  verificationReviewedAt: timestamp("verification_reviewed_at", { withTimezone: true }),
+  verificationReason: text("verification_reason"),
   createdAt: ts(),
   updatedAt: updatedAt(),
 }, (t) => ({
   orgUnique: uniqueIndex("marketplace_profile_org_uq").on(t.orgId),
   lookup: index("marketplace_profile_lookup_idx").on(t.published, t.blocked, t.category, t.cityKey, t.state),
+  verificationLookup: index("marketplace_profile_verification_idx").on(t.verificationStatus, t.verificationRequestedAt),
 }));
+
+// Audit history is private; public APIs expose only the review badge.
+export const marketplaceVerificationEvents = pgTable("marketplace_verification_events", {
+  id: id(),
+  profileId: uuid("profile_id").notNull().references(() => marketplaceProfiles.id, { onDelete: "cascade" }),
+  actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+  fromStatus: marketplaceVerificationStatus("from_status").notNull(),
+  toStatus: marketplaceVerificationStatus("to_status").notNull(),
+  action: text("action").notNull(),
+  revision: integer("revision").notNull(),
+  reason: text("reason"),
+  createdAt: ts(),
+}, (t) => ({ profileLookup: index("marketplace_verification_events_profile_idx").on(t.profileId, t.createdAt) }));
 
 // Independent consumer identities; these never receive an organization JWT.
 export const marketplaceConsumers = pgTable("marketplace_consumers", {
