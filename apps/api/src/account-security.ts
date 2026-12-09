@@ -4,7 +4,8 @@ import { db, users, marketplaceConsumers as consumers, marketplaceConsumerSessio
 import { z } from "zod";
 import { hashPassword, verifyLoginPassword, type JwtClaims } from "./auth.js";
 import { resolvePublicWebUrl } from "./runtime-security.js";
-import { resolveSmtpConfig, sendEmail } from "./mailer.js";
+import { accountMailAvailable, sendAccountEmail, verifyConfig } from "./account-delivery.js";
+import { registerAccountPhoneRoutes } from "./account-phone.js";
 import { createFixedWindowRateLimit, requestIpKey } from "./rate-limit.js";
 import { clearSessionCookie } from "./session-cookie.js";
 import { accountActionLink, accountTokenHash, newAccountToken, TOKEN_COOLDOWN_MS, TOKEN_TTL_MS, validSessionVersion, type AccountKind, type AccountPurpose } from "./account-security-primitives.js";
@@ -14,7 +15,6 @@ const passwordSchema = z.string().min(12).max(128);
 const emailSchema = z.string().trim().email().max(320).transform(v => v.toLowerCase());
 const uuid = z.string().uuid();
 const genericReset = "Se houver uma conta com esse e-mail confirmado, enviaremos um link de recuperação.";
-const genericVerify = "Se o e-mail ainda não estiver confirmado, enviaremos um link de confirmação.";
 const invalidLink = "Link inválido, expirado ou já utilizado. Solicite um novo.";
 const requestLimit = () => createFixedWindowRateLimit({ max: 5, windowMs: 60 * 60_000, key: requestIpKey });
 const completeLimit = () => createFixedWindowRateLimit({ max: 12, windowMs: 15 * 60_000, key: requestIpKey });
@@ -41,8 +41,7 @@ async function providerAccount(req: FastifyRequest) {
 }
 
 function mailOrigin() {
-  const config = resolveSmtpConfig();
-  if (!config || !Number.isInteger(config.port) || config.port < 1 || config.port > 65535) return null;
+  if (!accountMailAvailable()) return null;
   try {
     const origin = resolvePublicWebUrl();
     const url = new URL(origin);
@@ -91,16 +90,18 @@ async function issueAndDeliver(kind: AccountKind, purpose: AccountPurpose, accou
       : await db.update(consumers).set({ passwordResetHash: tokenHash, passwordResetExpiresAt: expiresAt })
         .where(and(base, eq(consumers.emailVerifiedAt, account.emailVerifiedAt!), or(isNull(consumers.passwordResetExpiresAt), lt(consumers.passwordResetExpiresAt, cooldownBoundary)))).returning({ id: consumers.id });
   }
-  if (!issued.length) return;
+  if (!issued.length) return "cooldown" as const;
   try {
     const link = accountActionLink(origin, kind, purpose, token);
     const action = purpose === "verify" ? "Confirmar seu e-mail" : "Redefinir sua senha";
-    const result = await sendEmail({ to: account.email, subject: "ServProx — " + action,
+    const result = await sendAccountEmail({ to: account.email, subject: "ServProx — " + action,
       text: action + " na ServProx:\n\n" + link + "\n\nEste link é de uso único e expira em " + (purpose === "verify" ? "24 horas" : "30 minutos") + ". Se não solicitou, ignore esta mensagem." });
-    if (!result?.accepted.length) req.log.warn("ServProx account email was not accepted");
+    if (!result) { req.log.warn("ServProx account email was not accepted"); return "failed" as const; }
+    return "sent" as const;
   } catch {
     // Never log a token, recipient, message body or SMTP exception containing credentials.
     req.log.warn("ServProx account email delivery failed");
+    return "failed" as const;
   }
 }
 
@@ -144,11 +145,19 @@ export function registerAccountSecurityRoutes(app: FastifyInstance, kind: Accoun
     const session = await resolveAccount(req);
     return session ? accountById(kind, session.id) : null;
   };
+  registerAccountPhoneRoutes(app, kind, prefix, accountFor);
   app.get(prefix + "/status", async (req, reply) => {
     reply.header("Cache-Control", "no-store");
     const account = await accountFor(req);
     if (!account) return reply.code(401).send({ error: "Entre na sua conta para acessar a segurança." });
-    return { email: account.email, emailVerified: Boolean(account.emailVerifiedAt), mailAvailable: Boolean(mailOrigin()) };
+    const table = kind === "provider" ? users : consumers;
+    const [phone] = await db.select({ phoneNumber:table.phoneNumber, phoneVerifiedAt:table.phoneVerifiedAt,
+      pendingPhone:table.pendingPhone, pendingSid:table.phoneVerificationSid, expiresAt:table.phoneVerificationExpiresAt,
+      attempts:table.phoneVerificationAttempts }).from(table).where(eq(table.id,account.id)).limit(1);
+    const pending = phone?.pendingSid && phone.expiresAt && phone.expiresAt > new Date() && phone.attempts < 5;
+    return { email: account.email, emailVerified: Boolean(account.emailVerifiedAt), mailAvailable: Boolean(mailOrigin()),
+      phoneNumber:phone?.phoneNumber ?? null, phoneVerified:Boolean(phone?.phoneVerifiedAt),
+      pendingPhone:pending ? phone.pendingPhone : null, smsAvailable:Boolean(verifyConfig()) };
   });
   app.post(prefix + "/request-verification", { preHandler: requestRate }, async (req, reply) => {
     reply.header("Cache-Control", "no-store");
@@ -156,8 +165,11 @@ export function registerAccountSecurityRoutes(app: FastifyInstance, kind: Accoun
     if (!account) return reply.code(401).send({ error: "Entre na sua conta." });
     const origin = mailOrigin();
     if (!origin) return reply.code(503).send({ error: "Envio de e-mail ainda não configurado. Fale com o administrador." });
-    if (!account.emailVerifiedAt) await issueAndDeliver(kind, "verify", account, origin, req);
-    return reply.code(202).send({ message: genericVerify });
+    if (account.emailVerifiedAt) return { message: "Seu e-mail já está confirmado." };
+    const result = await issueAndDeliver(kind, "verify", account, origin, req);
+    if (result === "failed") return reply.code(502).send({ error: "Não foi possível enviar a confirmação. Aguarde um minuto e tente novamente." });
+    if (result === "cooldown") return reply.code(429).send({ error: "Aguarde um minuto antes de solicitar outro link." });
+    return reply.code(202).send({ message: "E-mail aceito para envio. Confira sua caixa de entrada e a pasta de spam." });
   });
   app.post(prefix + "/request-reset", { preHandler: requestRate }, async (req, reply) => {
     reply.header("Cache-Control", "no-store");

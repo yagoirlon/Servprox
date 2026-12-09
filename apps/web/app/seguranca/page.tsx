@@ -7,7 +7,7 @@ import { marketplaceRequest } from "@/lib/marketplace-api";
 
 type Kind = "provider" | "consumer";
 type Mode = "request" | "account" | "reset" | "verify";
-type Status = { email: string; emailVerified: boolean; mailAvailable: boolean };
+type Status = { email: string; emailVerified: boolean; mailAvailable: boolean; phoneNumber: string | null; phoneVerified: boolean; pendingPhone: string | null; smsAvailable: boolean };
 const field = "mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-slate-900";
 const primary = "w-full rounded-xl bg-teal-700 px-4 py-3 font-bold text-white hover:bg-teal-800 disabled:opacity-50";
 
@@ -22,6 +22,8 @@ export default function SecurityPage() {
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [status, setStatus] = useState<Status | null>(null);
+  const [phone, setPhone] = useState("");
+  const [smsCode, setSmsCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [completed, setCompleted] = useState(false);
@@ -68,6 +70,12 @@ export default function SecurityPage() {
     try {
       const result = await marketplaceRequest<{ message: string }>(route + endpoint, "POST", body);
       setNotice(result.message);
+      if (endpoint === "/request-phone-verification" || endpoint === "/verify-phone") {
+        setSmsCode("");
+        const updated = await marketplaceRequest<Status>(route + "/status");
+        setStatus(updated);
+        if (endpoint === "/verify-phone") setPhone("");
+      }
       if (finish) { setCompleted(true); setToken(""); setPassword(""); setRepeat(""); setCurrentPassword(""); }
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível concluir. Tente novamente."); }
     finally { setBusy(false); }
@@ -109,6 +117,23 @@ export default function SecurityPage() {
             {mode === "account" && status && <div className="mt-6 rounded-xl border border-slate-200 p-4"><p className="text-sm font-semibold">E-mail de acesso</p><p className="break-all text-sm text-slate-600">{status.email}</p><p className={"mt-2 text-sm font-semibold " + (status.emailVerified ? "text-teal-700" : "text-amber-700")}>{status.emailVerified ? "E-mail confirmado" : "E-mail ainda não confirmado"}</p>
               {!status.emailVerified && <><p className="mt-2 text-xs text-slate-600">{status.mailAvailable ? "Confirme seu e-mail para habilitar a recuperação de senha." : "O serviço de e-mail ainda não está configurado pelo administrador."}</p><button type="button" disabled={busy || !status.mailAvailable} className={primary + " mt-3"} onClick={() => void action("/request-verification", {})}>Enviar confirmação de e-mail</button></>}
               {kind === "consumer" && <Link href="/cliente" className="mt-3 inline-block text-sm font-semibold underline">Alterar senha na área do cliente</Link>}
+            </div>}
+            {mode === "account" && status && <div className="mt-4 rounded-xl border border-slate-200 p-4 space-y-3">
+              <h2 className="font-bold">Confirmação de celular</h2>
+              <p className={"text-sm font-semibold " + (status.phoneVerified ? "text-teal-700" : "text-amber-700")}>{status.phoneVerified ? "Celular confirmado: " + status.phoneNumber : "Celular ainda não confirmado"}</p>
+              <p className="text-xs leading-5 text-slate-600">Confirme que você tem acesso ao número informado. Isso não substitui a verificação de identidade e não altera seu acesso por senha.</p>
+              {!status.smsAvailable ? <p className="text-xs text-slate-600">O envio de SMS ainda não foi configurado pelo administrador.</p> : !status.emailVerified ? <p className="text-xs text-slate-600">Confirme primeiro seu e-mail e depois volte a esta página.</p> : <>
+                <form className="space-y-3" onSubmit={event => { event.preventDefault(); void action("/request-phone-verification", { phone: phone || status.pendingPhone || "" }); }}>
+                  <label className="block text-sm font-semibold">{status.phoneVerified ? "Novo celular (opcional)" : "Celular com DDD"}<input type="tel" autoComplete="tel" required={!status.pendingPhone} maxLength={30} placeholder="(86) 99999-0000" className={field} value={phone} onChange={event => setPhone(event.target.value)}/></label>
+                  <button type="submit" disabled={busy || !(phone.trim() || status.pendingPhone)} className={primary}>{status.pendingPhone ? "Solicitar novo SMS" : "Enviar código por SMS"}</button>
+                </form>
+                {status.pendingPhone && <form className="space-y-3" onSubmit={event => { event.preventDefault(); void action("/verify-phone", {code:smsCode}); }}>
+                  <p className="text-sm text-slate-600">Código solicitado para {status.pendingPhone}. Válido por até 10 minutos.</p>
+                  <label className="block text-sm font-semibold">Código de seis dígitos<input required type="text" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} className={field} value={smsCode} onChange={event => setSmsCode(event.target.value.replace(/[^0-9]/g,""))}/></label>
+                  <button disabled={busy || smsCode.length !== 6} className={primary}>Confirmar celular</button>
+                </form>}
+                <p className="text-xs text-slate-500">Aguarde pelo menos um minuto entre envios. Após cinco tentativas incorretas, solicite outro código.</p>
+              </>}
             </div>}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm"><Link href={mode === "account" && kind === "provider" ? "/" : back} className="font-semibold text-teal-800">← Voltar</Link>{(mode === "verify" || mode === "reset") && <button type="button" className="font-semibold text-teal-800" onClick={() => { setMode("request"); setToken(""); setError(""); setNotice(""); setPassword(""); setRepeat(""); }}>Solicitar novo link</button>}</div>
           </>}
