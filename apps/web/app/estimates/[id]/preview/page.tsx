@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { serverApi } from "@/lib/server-api";
 import { estimateDocumentHtml } from "@/lib/document-data";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
@@ -14,18 +14,18 @@ export default async function EstimatePreviewPage({
 }) {
   const { id } = await params;
   const [estimate, jobs, customers, org] = await Promise.all([
-    api.estimate(id).catch(() => null),
-    api.jobs().catch(() => []),
-    api.customers().catch(() => []),
-    api.org().catch(() => null),
+    serverApi.estimate(id).catch(() => null),
+    serverApi.jobs().catch(() => []),
+    serverApi.customers().catch(() => []),
+    serverApi.org().catch(() => null),
   ]);
 
   if (!estimate) {
     return (
       <div>
-        <PageHeader title="Estimate preview unavailable" description={`Estimate ID: ${id}`} />
+        <PageHeader title="Prévia de orçamento indisponível" description={`Identificador: ${id}`} />
         <Card>
-          <EmptyState title="No estimate data" description="Verify the estimate ID or check your API connection." />
+          <EmptyState title="Nenhum dado de orçamento" description="Confira o identificador ou a conexão e entre novamente na sua conta." />
         </Card>
       </div>
     );
@@ -50,23 +50,23 @@ export default async function EstimatePreviewPage({
   return (
     <div>
       <PageHeader
-        title={`Preview ${estimateNumber}`}
-        description="Customer-facing estimate document preview."
+        title={`Prévia ${estimateNumber}`}
+        description="Prévia de orçamento para o cliente."
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href={`/estimates/${estimate.id}/document.html`} target="_blank">
-              <Button size="sm" variant="secondary">Open customer view</Button>
+              <Button size="sm" variant="secondary">Abrir visão do cliente</Button>
             </Link>
             {job && (
               <Link href={`/jobs/${job.id}`}>
-                <Button size="sm" variant="secondary">Back to job</Button>
+                <Button size="sm" variant="secondary">Voltar ao serviço</Button>
               </Link>
             )}
           </div>
         }
       />
       <DocumentPreviewWorkbench
-        documents={[{ id: "estimate", label: "Estimate", html, variants }]}
+        documents={[{ id: "estimate", label: "Orçamento", html, variants }]}
         fileName={`${estimateNumber}.html`}
       />
     </div>

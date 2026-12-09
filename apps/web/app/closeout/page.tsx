@@ -172,7 +172,7 @@ export default function CloseoutPage() {
                 size="sm"
                 onClick={() => updateStatus(job, "in_progress")}
                 disabled={busy?.jobId === job.id}
-                aria-label={`Start ${job.title}`}
+                aria-label={`Iniciar ${job.title}`}
               >
                 {busy?.jobId === job.id ? "Iniciando…" : "Iniciar serviço"}
               </Button>
@@ -187,7 +187,7 @@ export default function CloseoutPage() {
                 size="sm"
                 onClick={() => updateStatus(job, "completed")}
                 disabled={busy?.jobId === job.id}
-                aria-label={`Complete ${job.title}`}
+                aria-label={`Concluir ${job.title}`}
               >
                 {busy?.jobId === job.id ? "Concluindo…" : "Marcar como concluído"}
               </Button>
@@ -202,7 +202,7 @@ export default function CloseoutPage() {
                 size="sm"
                 onClick={() => createInvoice(job)}
                 disabled={busy?.jobId === job.id}
-                aria-label={`Create invoice for ${job.title}`}
+                aria-label={`Criar fatura para ${job.title}`}
               >
                 {busy?.jobId === job.id ? "Criando…" : "Criar fatura"}
               </Button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { diagnosticLabel } from "@/lib/diagnostic-label";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { diagnosticsApi, type DiagnosticSessionDetail, type DiagnosticStep } from "@/lib/diagnostics-api";
@@ -8,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 function humanize(value: string) {
-  return value.replaceAll("_", " ");
+  return diagnosticLabel(value);
 }
 
 function measurementFor(detail: DiagnosticSessionDetail, stepId: string) {
@@ -97,12 +98,12 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
         unit: activeStep.unit || undefined,
         result,
         note: note || undefined,
-        ...(result === "unable" ? { unableReason: note || "Meter point could not be accessed" } : {}),
+        ...(result === "unable" ? { unableReason: note || "Não foi possível acessar o ponto de medição" } : {}),
       });
       const next = await refresh();
       setValueText("");
       setNote("");
-      setMessage("Reading recorded. The session history now contains the actual field result.");
+      setMessage("Leitura registrada no histórico da sessão.");
       const currentIndex = availableSteps.findIndex((step) => step.id === activeStep.id);
       const nextStep = availableSteps[currentIndex + 1];
       if (nextStep && !measurementFor(next, nextStep.id)) setActiveStepId(nextStep.id);
@@ -120,11 +121,11 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
         status,
         disposition:
           status === "diagnosed"
-            ? "Repair recommendation supported by recorded diagnostic evidence"
+            ? "Recomendação de reparo sustentada pelas evidências registradas"
             : status === "inconclusive"
-              ? "Condition could not be isolated responsibly"
+              ? "Não foi possível isolar a condição com segurança"
               : status === "escalated"
-                ? "Technical escalation required"
+                ? "Encaminhamento técnico necessário"
                 : detail.session.disposition,
       });
       await refresh();
@@ -152,8 +153,8 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
       setCorrectionDescription("");
       setMessage(
         correctionSeverity === "safety_critical"
-          ? "Safety-critical correction reported. The affected workflow is suspended pending review."
-          : "Correction reported for technical review.",
+          ? "Correção crítica de segurança registrada. O procedimento afetado foi suspenso até a revisão."
+          : "Correção enviada para revisão técnica.",
       );
     } catch (caught) {
       setMessage(caught instanceof Error ? caught.message : String(caught));
@@ -165,16 +166,16 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
   if (!detail.workflow) {
     return (
       <Card className="border-yellow/30 bg-yellow/5">
-        <CardHeader><CardTitle>Coverage required</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Cobertura necessária</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-fg-muted">
-            This appliance is linked to the work order, but no validated workflow applies. OpenFieldPro will not generate an unreviewed field path or imply a part diagnosis.
+            O equipamento está vinculado à ordem, mas não há procedimento validado aplicável. A ServProx não gera procedimentos sem revisão nem indica diagnóstico de peça sem evidências.
           </p>
           <div className="rounded-xl border border-border bg-surface-200 p-4 text-sm">
-            <p className="font-semibold text-fg">Required fallback</p>
-            <p className="mt-1 text-fg-muted">Use the applicable OEM service information, document the tests performed, and submit this model family as a coverage request.</p>
+            <p className="font-semibold text-fg">Alternativa necessária</p>
+            <p className="mt-1 text-fg-muted">Consulte as informações técnicas do fabricante, documente os testes realizados e solicite cobertura para essa família de modelos.</p>
           </div>
-          <Button variant="secondary" onClick={() => setDisposition("escalated")}>Escalate unsupported case</Button>
+          <Button variant="secondary" onClick={() => setDisposition("escalated")}>Encaminhar caso sem cobertura</Button>
         </CardContent>
       </Card>
     );
@@ -197,17 +198,17 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
                 mode === item ? "bg-accent text-white" : "text-fg-muted hover:text-fg"
               }`}
             >
-              {item} mode
+              Modo {diagnosticLabel(item)}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" onClick={() => setCorrectionOpen((open) => !open)}>
-            Report workflow issue
+            Relatar problema no procedimento
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => setDisposition("inconclusive")}>Inconclusive</Button>
-          <Button variant="secondary" size="sm" onClick={() => setDisposition("escalated")}>Escalate</Button>
-          <Button size="sm" onClick={() => setDisposition("diagnosed")}>Mark diagnosed</Button>
+          <Button variant="secondary" size="sm" onClick={() => setDisposition("inconclusive")}>Inconclusivo</Button>
+          <Button variant="secondary" size="sm" onClick={() => setDisposition("escalated")}>Encaminhar</Button>
+          <Button size="sm" onClick={() => setDisposition("diagnosed")}>Marcar como diagnosticado</Button>
         </div>
       </div>
 
@@ -217,7 +218,7 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
 
       {correctionOpen && (
         <Card className="border-yellow/30">
-          <CardHeader><CardTitle>Report a workflow defect</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Relatar defeito no procedimento</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={reportCorrection} className="grid gap-3 md:grid-cols-[.7fr_.7fr_1.6fr_auto]">
               <select
@@ -225,31 +226,31 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
                 onChange={(event) => setCorrectionCategory(event.target.value)}
                 className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"
               >
-                <option value="endpoint_resolution">Endpoint resolution</option>
-                <option value="trace_route">Trace route</option>
-                <option value="expected_reading">Expected reading</option>
-                <option value="operating_condition">Operating condition</option>
-                <option value="branch_logic">Branch logic</option>
-                <option value="field_usability">Field usability</option>
-                <option value="part_recommendation">Part recommendation</option>
+                <option value="endpoint_resolution">Definição dos pontos</option>
+                <option value="trace_route">Traçado do percurso</option>
+                <option value="expected_reading">Leitura esperada</option>
+                <option value="operating_condition">Condição de operação</option>
+                <option value="branch_logic">Lógica de ramificação</option>
+                <option value="field_usability">Usabilidade em campo</option>
+                <option value="part_recommendation">Recomendação de peça</option>
               </select>
               <select
                 value={correctionSeverity}
                 onChange={(event) => setCorrectionSeverity(event.target.value as typeof correctionSeverity)}
                 className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"
               >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="safety_critical">Safety critical</option>
+                <option value="low">Baixa</option>
+                <option value="medium">Média</option>
+                <option value="high">Alta</option>
+                <option value="safety_critical">Crítica de segurança</option>
               </select>
               <Input
                 value={correctionDescription}
                 onChange={(event) => setCorrectionDescription(event.target.value)}
-                placeholder="Describe what is wrong and what the field evidence shows"
+                placeholder="Descreva o problema e as evidências encontradas em campo"
                 required
               />
-              <Button type="submit" disabled={saving}>Submit</Button>
+              <Button type="submit" disabled={saving}>Enviar</Button>
             </form>
           </CardContent>
         </Card>
@@ -258,11 +259,11 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
       <div className="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)_420px]">
         <Card className="h-fit xl:sticky xl:top-6">
           <CardHeader>
-            <CardTitle>{mode === "guided" ? "Diagnostic tree" : "Direct field checks"}</CardTitle>
+            <CardTitle>{mode === "guided" ? "Árvore de diagnóstico" : "Verificações diretas em campo"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {availableSteps.length === 0 ? (
-              <p className="text-sm text-fg-muted">No {mode} steps are published for this workflow.</p>
+              <p className="text-sm text-fg-muted">Não há etapas publicadas para o modo {diagnosticLabel(mode)} neste procedimento.</p>
             ) : (
               availableSteps.map((step) => (
                 <StepButton
@@ -283,19 +284,19 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
               <CardHeader>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-accent">Active check</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-accent">Verificação ativa</p>
                     <CardTitle className="mt-1">{activeStep.publicLabel}</CardTitle>
                     {activeStep.purpose && <p className="mt-2 text-sm text-fg-muted">{activeStep.purpose}</p>}
                   </div>
                   <span className="rounded-full border border-border bg-surface-300 px-2.5 py-1 text-[11px] font-semibold capitalize text-fg-muted">
-                    {activeStep.validationStatus}
+                    {diagnosticLabel(activeStep.validationStatus)}
                   </span>
                 </div>
               </CardHeader>
               <CardContent className="space-y-5">
                 {(activeStep.safetyState || activeStep.powerState) && (
                   <div className="rounded-xl border border-yellow/30 bg-yellow/5 p-4">
-                    <p className="text-xs font-bold uppercase tracking-wide text-yellow">Safety and power state</p>
+                    <p className="text-xs font-bold uppercase tracking-wide text-yellow">Segurança e estado da alimentação</p>
                     <p className="mt-2 text-sm text-fg">
                       {[activeStep.safetyState, activeStep.powerState].filter(Boolean).join(" · ")}
                     </p>
@@ -304,56 +305,56 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   {[
-                    ["Meter / tool", activeStep.meterMode],
-                    ["Operating condition", activeStep.operatingCondition],
-                    ["Point 1", activeStep.point1Label],
-                    ["Point 2", activeStep.point2Label],
-                    ["Connector / pin", [activeStep.connector, activeStep.pin].filter(Boolean).join(" · ")],
-                    ["Wire color", activeStep.wireColor],
-                    ["Expected", activeStep.expectedText],
-                    ["Accessibility", activeStep.accessibilityNote],
+                    ["Instrumento / ferramenta", activeStep.meterMode],
+                    ["Condição de operação", activeStep.operatingCondition],
+                    ["Ponto 1", activeStep.point1Label],
+                    ["Ponto 2", activeStep.point2Label],
+                    ["Conector / pino", [activeStep.connector, activeStep.pin].filter(Boolean).join(" · ")],
+                    ["Cor do fio", activeStep.wireColor],
+                    ["Resultado esperado", activeStep.expectedText],
+                    ["Acessibilidade", activeStep.accessibilityNote],
                   ].map(([label, value]) => (
                     <div key={label} className="rounded-xl border border-border bg-surface-200 p-3">
                       <p className="text-[10px] font-semibold uppercase tracking-wide text-fg-dim">{label}</p>
-                      <p className="mt-1 text-sm font-medium text-fg">{value || "Not specified"}</p>
+                      <p className="mt-1 text-sm font-medium text-fg">{value || "Não especificado"}</p>
                     </div>
                   ))}
                 </div>
 
                 <form onSubmit={recordMeasurement} className="rounded-xl border border-accent/30 bg-accent/5 p-4">
-                  <p className="font-semibold text-fg">Record actual result</p>
-                  <p className="mt-1 text-xs text-fg-muted">The workflow does not branch until a real field result is stored.</p>
+                  <p className="font-semibold text-fg">Registrar resultado real</p>
+                  <p className="mt-1 text-xs text-fg-muted">O procedimento só avança após o registro de um resultado real em campo.</p>
                   <div className="mt-4 grid gap-3 md:grid-cols-[1fr_.8fr_1.3fr_auto]">
                     <Input
                       value={valueText}
                       onChange={(event) => setValueText(event.target.value)}
-                      placeholder={activeStep.expectedText ? `Expected: ${activeStep.expectedText}` : "Measured value"}
+                      placeholder={activeStep.expectedText ? `Esperado: ${activeStep.expectedText}` : "Valor medido"}
                     />
                     <select
                       value={result}
                       onChange={(event) => setResult(event.target.value as typeof result)}
                       className="rounded-lg border border-border bg-surface-200 px-3 py-2 text-sm text-fg"
                     >
-                      <option value="pass">Pass</option>
-                      <option value="fail">Fail</option>
-                      <option value="within_range">Within range</option>
-                      <option value="out_of_range">Out of range</option>
-                      <option value="unable">Unable to access</option>
-                      <option value="not_reproduced">Condition not reproduced</option>
+                      <option value="pass">Aprovado</option>
+                      <option value="fail">Reprovado</option>
+                      <option value="within_range">Dentro da faixa</option>
+                      <option value="out_of_range">Fora da faixa</option>
+                      <option value="unable">Sem acesso</option>
+                      <option value="not_reproduced">Condição não reproduzida</option>
                     </select>
-                    <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Field note or access limitation" />
-                    <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Record"}</Button>
+                    <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Observação de campo ou limitação de acesso" />
+                    <Button type="submit" disabled={saving}>{saving ? "Salvando…" : "Registrar"}</Button>
                   </div>
                 </form>
 
                 {(activeStep.passInterpretation || activeStep.failInterpretation) && (
                   <div className="grid gap-3 md:grid-cols-2">
                     <div className="rounded-xl border border-green/30 bg-green/5 p-3">
-                      <p className="text-xs font-semibold uppercase text-green">Pass means</p>
+                      <p className="text-xs font-semibold uppercase text-green">Aprovação significa</p>
                       <p className="mt-1 text-sm text-fg-muted">{activeStep.passInterpretation || "Continue according to the branch rule."}</p>
                     </div>
                     <div className="rounded-xl border border-red/30 bg-red/5 p-3">
-                      <p className="text-xs font-semibold uppercase text-red">Fail means</p>
+                      <p className="text-xs font-semibold uppercase text-red">Reprovação significa</p>
                       <p className="mt-1 text-sm text-fg-muted">{activeStep.failInterpretation || "Isolate the failed portion before recommending a component."}</p>
                     </div>
                   </div>
@@ -367,11 +368,11 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
 
         <div className="space-y-5">
           <Card>
-            <CardHeader><CardTitle>Wiring evidence</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Evidências de fiação</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {!activeStep || activeStep.routes.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-fg-muted">
-                  No validated route is attached to this step.
+                  Nenhum trajeto validado está vinculado a esta etapa.
                 </div>
               ) : (
                 activeStep.routes.map((route) => (
@@ -386,18 +387,18 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
                           ? "bg-green/10 text-green"
                           : "bg-yellow/10 text-yellow"
                       }`}>
-                        {route.continuityValid && route.visualAuditStatus === "passed" ? "validated" : "review required"}
+                        {route.continuityValid && route.visualAuditStatus === "passed" ? "Validado" : "Exige revisão"}
                       </span>
                     </div>
                     <div className="mt-3 rounded-lg bg-surface-100 p-3 font-mono text-xs text-fg-muted">
-                      <p>{route.endpoint1 || activeStep.point1Label || "Point 1"}</p>
-                      <p className="my-1 text-accent">↓ {route.segmentIds.length} selectable segment(s)</p>
-                      <p>{route.endpoint2 || activeStep.point2Label || "Point 2"}</p>
+                      <p>{route.endpoint1 || activeStep.point1Label || "Ponto 1"}</p>
+                      <p className="my-1 text-accent">↓ {route.segmentIds.length} segmento(s) selecionável(is)</p>
+                      <p>{route.endpoint2 || activeStep.point2Label || "Ponto 2"}</p>
                     </div>
                     <div className="mt-3 grid grid-cols-3 gap-2 text-center text-[10px] text-fg-dim">
-                      <span>Islands: {route.disconnectedIslands}</span>
-                      <span>Branches: {route.unintendedBranches}</span>
-                      <span>Visual: {route.visualAuditStatus}</span>
+                      <span>Trechos isolados: {route.disconnectedIslands}</span>
+                      <span>Ramificações: {route.unintendedBranches}</span>
+                      <span>Auditoria visual: {diagnosticLabel(route.visualAuditStatus)}</span>
                     </div>
                   </div>
                 ))
@@ -406,17 +407,17 @@ export function DiagnosticSessionClient({ initialDetail }: { initialDetail: Diag
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>Recorded evidence</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Evidências registradas</CardTitle></CardHeader>
             <CardContent>
               {detail.measurements.length === 0 ? (
-                <p className="text-sm text-fg-muted">No readings recorded yet.</p>
+                <p className="text-sm text-fg-muted">Nenhuma leitura registrada.</p>
               ) : (
                 <div className="space-y-2">
                   {detail.measurements.map((measurement) => {
                     const step = detail.steps.find((item) => item.id === measurement.stepId);
                     return (
                       <div key={measurement.id} className="rounded-lg border border-border bg-surface-200 p-3">
-                        <p className="text-xs font-semibold text-fg">{step?.publicLabel || "Diagnostic check"}</p>
+                        <p className="text-xs font-semibold text-fg">{step?.publicLabel || "Verificação de diagnóstico"}</p>
                         <p className="mt-1 text-sm text-fg-muted">
                           {[measurement.valueText, measurement.unit].filter(Boolean).join(" ") || humanize(measurement.result)}
                           {measurement.valueText ? ` · ${humanize(measurement.result)}` : ""}

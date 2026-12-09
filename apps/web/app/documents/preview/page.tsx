@@ -7,13 +7,13 @@ export default function DocumentPreviewPage() {
     kind: "invoice",
     number: "INV-DEMO-1001",
     status: "draft",
-    issuedAt: new Date().toLocaleDateString(),
-    dueAt: new Date(Date.now() + 14 * 86400000).toLocaleDateString(),
+    issuedAt: new Date().toLocaleDateString("pt-BR"),
+    dueAt: new Date(Date.now() + 14 * 86400000).toLocaleDateString("pt-BR"),
     customerName: "Cliente exemplo",
     customerEmail: "customer@example.com",
-    customerPhone: "(555) 010-1234",
+    customerPhone: "(11) 99999-0101",
     jobTitle: "Manutenção de ar-condicionado",
-    notes: "Thank you for choosing this service business. This is a preview template and not a final PDF renderer yet.",
+    notes: "Obrigado por escolher nosso serviço. Este documento é um modelo demonstrativo.",
     lineItems: [
       { description: "Diagnóstico e manutenção", quantity: 1, unitPriceCents: 12900 },
       { description: "Troca de filtro", quantity: 2, unitPriceCents: 2400 },
@@ -23,7 +23,7 @@ export default function DocumentPreviewPage() {
     branding: {
       companyName: "Servprox — Empresa exemplo",
       brandColor: "#22C55E",
-      footerText: "Field service command center document preview",
+      footerText: "Prévia de documento da gestão de serviços",
       removeOpenFieldProAttribution: false,
     },
   });
@@ -40,7 +40,7 @@ export default function DocumentPreviewPage() {
         </p>
       </Card>
       <iframe
-        title="OpenFieldPro document preview"
+        title="Prévia de documento ServProx"
         srcDoc={html}
         className="h-[900px] w-full rounded-2xl border border-border bg-white"
       />

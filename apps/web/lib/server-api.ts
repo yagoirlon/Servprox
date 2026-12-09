@@ -1,4 +1,5 @@
 import "server-only";
+import type { api } from "@/lib/api";
 
 import { cookies } from "next/headers";
 import type { ActivityDTO, CustomerDTO, JobDTO } from "@ofp/shared";
@@ -70,6 +71,9 @@ export const serverApi = {
   job: (id: string) => serverRequest<JobDTO>(`/api/jobs/${id}`),
   customers: () => serverRequest<CustomerDTO[]>("/api/customers"),
   appointments: () => serverRequest<Appointment[]>("/api/appointments"),
+  invoice: (id: string) => serverRequest<Awaited<ReturnType<typeof api.invoice>>>(`/api/invoices/${encodeURIComponent(id)}`),
+  estimate: (id: string) => serverRequest<Awaited<ReturnType<typeof api.estimate>>>(`/api/estimates/${encodeURIComponent(id)}`),
+  org: () => serverRequest<Awaited<ReturnType<typeof api.org>>>("/api/org/me"),
   invoices: () => serverRequest<Invoice[]>("/api/invoices"),
   activities: (query?: { jobId?: string; customerId?: string }) => {
     const params = new URLSearchParams();

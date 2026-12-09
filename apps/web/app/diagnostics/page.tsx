@@ -1,3 +1,4 @@
+import { diagnosticLabel } from "@/lib/diagnostic-label";
 import Link from "next/link";
 import { serverRequest, serverApi } from "@/lib/server-api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,7 +20,7 @@ const EMPTY_OVERVIEW: DiagnosticOverview = {
 };
 
 function statusLabel(status: string) {
-  return status.replaceAll("_", " ");
+  return diagnosticLabel(status);
 }
 
 function statusTone(status: string) {

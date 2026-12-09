@@ -18,20 +18,20 @@ import {
   traceRoutes,
   users,
 } from "./index.js";
-import { eq } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { randomBytes, scryptSync } from "node:crypto";
 
 const NOTIFY_EVENTS = ["job.created", "invoice.created", "invoice.paid", "payment.received"];
 const FIRST_PARTY_PLUGINS = [
-  { slug: "slack-notifier", name: "Slack", description: "Post job, invoice, and payment alerts to a Slack channel.", events: NOTIFY_EVENTS, scopes: [], transform: "slack" },
-  { slug: "discord-notifier", name: "Discord", description: "Post job, invoice, and payment alerts to a Discord channel.", events: NOTIFY_EVENTS, scopes: [], transform: "discord" },
-  { slug: "ntfy-notifier", name: "ntfy", description: "Push job, invoice, and payment alerts to your phone via ntfy.", events: NOTIFY_EVENTS, scopes: [], transform: "ntfy" },
-  { slug: "google-maps", name: "Google Maps & Routing", description: "Geocode service addresses and optimize technician routes.", events: [], scopes: ["jobs:read", "customers:read"], transform: "generic" },
-  { slug: "twilio-sms", name: "Twilio SMS", description: "Text customers on job and payment events.", events: ["job.created", "invoice.created", "payment.received"], scopes: ["jobs:read", "customers:read"], transform: "generic" },
-  { slug: "resend-email", name: "Resend Email", description: "Send transactional email for invoices and estimates.", events: ["invoice.created", "estimate.accepted"], scopes: ["invoices:read", "customers:read"], transform: "generic" },
-  { slug: "mailchimp", name: "Mailchimp", description: "Sync customers into a marketing audience.", events: ["customer.created"], scopes: ["customers:read"], transform: "generic" },
-  { slug: "quickbooks", name: "QuickBooks Online", description: "Push paid invoices and payments into accounting.", events: ["invoice.paid", "payment.received"], scopes: ["invoices:read"], transform: "generic" },
-  { slug: "zapier", name: "Zapier", description: "Fan field-service events out to automation workflows.", events: ["job.created", "job.updated", "invoice.created", "invoice.paid", "payment.received", "customer.created", "estimate.accepted"], scopes: ["*"], transform: "generic" },
+  { slug: "slack-notifier", name: "Slack", description: "Envie alertas de serviços, faturas e pagamentos para um canal do Slack.", events: NOTIFY_EVENTS, scopes: [], transform: "slack" },
+  { slug: "discord-notifier", name: "Discord", description: "Envie alertas de serviços, faturas e pagamentos para um canal do Discord.", events: NOTIFY_EVENTS, scopes: [], transform: "discord" },
+  { slug: "ntfy-notifier", name: "ntfy", description: "Receba alertas de serviços, faturas e pagamentos no celular pelo ntfy.", events: NOTIFY_EVENTS, scopes: [], transform: "ntfy" },
+  { slug: "google-maps", name: "Google Maps e rotas", description: "Localize endereços de atendimento e otimize as rotas dos técnicos.", events: [], scopes: ["jobs:read", "customers:read"], transform: "generic" },
+  { slug: "twilio-sms", name: "Twilio SMS", description: "Envie SMS aos clientes sobre serviços e pagamentos.", events: ["job.created", "invoice.created", "payment.received"], scopes: ["jobs:read", "customers:read"], transform: "generic" },
+  { slug: "resend-email", name: "Resend Email", description: "Envie e-mails de faturas e orçamentos.", events: ["invoice.created", "estimate.accepted"], scopes: ["invoices:read", "customers:read"], transform: "generic" },
+  { slug: "mailchimp", name: "Mailchimp", description: "Sincronize clientes com uma lista de marketing.", events: ["customer.created"], scopes: ["customers:read"], transform: "generic" },
+  { slug: "quickbooks", name: "QuickBooks Online", description: "Envie faturas pagas e pagamentos para a contabilidade.", events: ["invoice.paid", "payment.received"], scopes: ["invoices:read"], transform: "generic" },
+  { slug: "zapier", name: "Zapier", description: "Envie eventos de serviços a fluxos de automação.", events: ["job.created", "job.updated", "invoice.created", "invoice.paid", "payment.received", "customer.created", "estimate.accepted"], scopes: ["*"], transform: "generic" },
 ] as const;
 
 async function seedPlugins(): Promise<void> {
@@ -60,16 +60,16 @@ async function main() {
   const existing = await db
     .select()
     .from(orgs)
-    .where(eq(orgs.name, "Demo Appliance Service"));
+    .where(inArray(orgs.name, ["Demo Appliance Service", "ServProx — Empresa demonstrativa"]));
   if (existing.length) {
-    console.log("seed: Demo Appliance Service already exists, skipping demo data");
+    console.log("seed: empresa demonstrativa já existe, ignorando dados de exemplo");
     process.exit(0);
   }
 
   await db.transaction(async (tx) => {
     const [org] = await tx
       .insert(orgs)
-      .values({ name: "Demo Appliance Service", timezone: "America/Denver" })
+      .values({ name: "ServProx — Empresa demonstrativa", timezone: "America/Fortaleza" })
       .returning();
 
     const [owner] = await tx
@@ -77,7 +77,7 @@ async function main() {
       .values({
         orgId: org.id,
         email: "owner@demo.test",
-        name: "Dana Owner",
+        name: "Dana — Responsável",
         role: "owner",
         passwordHash: seedHash("demo12345"),
       })
@@ -86,8 +86,8 @@ async function main() {
     const [alice, bob] = await tx
       .insert(customers)
       .values([
-        { orgId: org.id, name: "Alice Johnson", email: "alice@example.com", phone: "555-0101" },
-        { orgId: org.id, name: "Bob Smith", phone: "555-0102" },
+        { orgId: org.id, name: "Alice Silva", email: "alice@example.com", phone: "(11) 99999-0101" },
+        { orgId: org.id, name: "Bruno Santos", phone: "(11) 99999-0102" },
       ])
       .returning();
 
@@ -102,7 +102,7 @@ async function main() {
           model: "KRFF507HPS03",
           serialNumber: "KAD-DEMO-507",
           installDate: new Date("2023-11-15"),
-          notes: "Demo appliance for validated diagnostic workflow",
+          notes: "Equipamento demonstrativo para procedimento de diagnóstico",
         },
         {
           orgId: org.id,
@@ -126,8 +126,8 @@ async function main() {
           orgId: org.id,
           customerId: alice.id,
           assignedTo: owner.id,
-          title: "Refrigerator not cooling in fresh-food section",
-          description: "Customer reports warm fresh-food compartment while freezer remains cold.",
+          title: "Geladeira não resfria o compartimento de alimentos",
+          description: "Cliente relata que o compartimento de alimentos está quente enquanto o congelador permanece frio.",
           status: "scheduled",
           scheduledAt: appointmentStart,
           total: 0,
@@ -136,7 +136,7 @@ async function main() {
           orgId: org.id,
           customerId: bob.id,
           assignedTo: owner.id,
-          title: "Dryer no heat — completed repair",
+          title: "Secadora sem aquecimento — reparo concluído",
           status: "completed",
           scheduledAt: new Date(Date.now() - 86_400_000),
           total: 28900,
@@ -164,7 +164,7 @@ async function main() {
       .insert(diagnosticWorkflows)
       .values({
         orgId: org.id,
-        name: "Fresh-food warm / evaporator airflow verification",
+        name: "Compartimento quente / verificação do fluxo de ar do evaporador",
         productType: "refrigerator",
         make: "KitchenAid",
         modelFamily: "KRFF507HPS",
@@ -174,9 +174,9 @@ async function main() {
         sourceRevision: "DEMO-TECH-REV-A",
         applicability: {
           models: ["KRFF507HPS03"],
-          notes: ["Demonstration workflow; replace source references with authorized technical evidence."],
+          notes: ["Procedimento demonstrativo; substitua as referências por evidências técnicas autorizadas."],
         },
-        limitations: ["Demo values are illustrative and must not be used as real service data."],
+        limitations: ["Os valores de demonstração são ilustrativos e não devem ser usados em atendimentos reais."],
         publishedAt: new Date(),
       })
       .returning();
@@ -188,15 +188,15 @@ async function main() {
           orgId: org.id,
           workflowId: workflow.id,
           stepKey: "confirm-cooling-command",
-          publicLabel: "Confirm active cooling command and recorded fault state",
+          publicLabel: "Confirmar comando ativo de refrigeração e falha registrada",
           sequence: 0,
           mode: "guided",
           stepType: "decision",
-          purpose: "Establish that the evaporator fan is being commanded before electrical testing.",
-          operatingCondition: "Unit in active cooling operation",
-          expectedText: "Cooling demand active; document any stored error codes",
-          passInterpretation: "Continue to fan supply verification.",
-          failInterpretation: "Resolve command, control, or sensor conditions before condemning the fan circuit.",
+          purpose: "Confirmar que o ventilador do evaporador recebe comando antes dos testes elétricos.",
+          operatingCondition: "Unidade em operação de refrigeração",
+          expectedText: "Demanda de refrigeração ativa; documentar códigos de erro armazenados",
+          passInterpretation: "Continuar para a verificação da alimentação do ventilador.",
+          failInterpretation: "Resolver condições de comando, controle ou sensor antes de condenar o circuito do ventilador.",
           branchRules: { passStepKey: "verify-fan-supply", failStepKey: "stop-no-command" },
           sourceRefs: [{ document: "DEMO-TECH", revision: "A", page: 1 }],
           validationStatus: "validated",
@@ -205,55 +205,55 @@ async function main() {
           orgId: org.id,
           workflowId: workflow.id,
           stepKey: "verify-fan-supply",
-          publicLabel: "Verify evaporator fan supply under cooling command",
+          publicLabel: "Verificar alimentação do ventilador do evaporador sob comando de refrigeração",
           sequence: 1,
           mode: "both",
           stepType: "check",
-          purpose: "Determine whether the control and harness provide the expected fan supply.",
-          safetyState: "Qualified technician live-voltage check",
-          powerState: "Energized",
-          operatingCondition: "Cooling active and evaporator fan commanded on",
+          purpose: "Determinar se o controle e o chicote fornecem a alimentação esperada do ventilador.",
+          safetyState: "Verificação sob tensão por técnico qualificado",
+          powerState: "Energizado",
+          operatingCondition: "Refrigeração ativa e ventilador do evaporador comandado",
           meterMode: "VAC",
-          point1Label: "Main control fan output",
+          point1Label: "Saída do ventilador no controle principal",
           point1Endpoint: "P8-3",
-          point2Label: "Neutral reference",
+          point2Label: "Referência de neutro",
           point2Endpoint: "P8-1",
           connector: "P8",
-          pin: "3 to 1",
-          wireColor: "Demo only",
-          expectedText: "120 VAC (demonstration value only)",
+          pin: "3 a 1",
+          wireColor: "Somente demonstração",
+          expectedText: "120 VAC (valor exclusivamente demonstrativo)",
           unit: "VAC",
-          passInterpretation: "Supply path is present; continue to motor and connector verification.",
-          failInterpretation: "Verify control input, output, connector condition, and harness before recommending a control.",
+          passInterpretation: "Caminho da alimentação presente; continuar a verificação do motor e do conector.",
+          failInterpretation: "Verificar entrada, saída, condição do conector e chicote antes de recomendar o controle.",
           branchRules: { passStepKey: "verify-fan-motor", failStepKey: "isolate-control-output" },
           sourceRefs: [{ document: "DEMO-TECH", revision: "A", page: 2 }],
-          accessibilityNote: "Back-probe only with an appropriate insulated method.",
+          accessibilityNote: "Acessar o conector somente com método isolado apropriado.",
           validationStatus: "validated",
         },
         {
           orgId: org.id,
           workflowId: workflow.id,
           stepKey: "verify-fan-motor",
-          publicLabel: "Verify evaporator fan motor winding",
+          publicLabel: "Verificar enrolamento do motor do ventilador do evaporador",
           sequence: 2,
           mode: "both",
           stepType: "check",
-          purpose: "Verify the load after source and return availability are established.",
-          safetyState: "De-energized resistance check",
-          powerState: "Power removed and connector isolated",
-          operatingCondition: "Unit unplugged; motor connector disconnected",
-          meterMode: "Resistance",
-          point1Label: "Fan motor terminal 1",
+          purpose: "Verificar a carga após confirmar disponibilidade da fonte e do retorno.",
+          safetyState: "Verificação de resistência sem tensão",
+          powerState: "Alimentação desligada e conector isolado",
+          operatingCondition: "Unidade desconectada da tomada; conector do motor desconectado",
+          meterMode: "Resistência",
+          point1Label: "Terminal 1 do motor do ventilador",
           point1Endpoint: "EVAP-FAN-1",
-          point2Label: "Fan motor terminal 2",
+          point2Label: "Terminal 2 do motor do ventilador",
           point2Endpoint: "EVAP-FAN-2",
-          connector: "Evaporator fan",
-          pin: "1 to 2",
-          wireColor: "Demo only",
-          expectedText: "Within documented motor range",
+          connector: "Ventilador do evaporador",
+          pin: "1 a 2",
+          wireColor: "Somente demonstração",
+          expectedText: "Dentro da faixa documentada do motor",
           unit: "Ω",
-          passInterpretation: "Motor winding is not open; inspect mechanical operation and loaded performance.",
-          failInterpretation: "Open or out-of-range winding supports motor replacement after connector inspection.",
+          passInterpretation: "Enrolamento não está aberto; inspecionar funcionamento mecânico e desempenho sob carga.",
+          failInterpretation: "Enrolamento aberto ou fora da faixa sustenta substituição do motor após inspeção do conector.",
           sourceRefs: [{ document: "DEMO-TECH", revision: "A", page: 3 }],
           validationStatus: "validated",
         },
@@ -264,7 +264,7 @@ async function main() {
       {
         orgId: org.id,
         stepId: verifySupply.id,
-        label: "Control fan output to neutral reference",
+        label: "Saída do ventilador do controle até referência de neutro",
         routeKind: "controlled_output",
         endpoint1: "P8-3",
         endpoint2: "P8-1",
@@ -273,12 +273,12 @@ async function main() {
         disconnectedIslands: 0,
         unintendedBranches: 0,
         visualAuditStatus: "passed",
-        validationNotes: "Demonstration route only.",
+        validationNotes: "Trajeto exclusivamente demonstrativo.",
       },
       {
         orgId: org.id,
         stepId: verifyMotor.id,
-        label: "Across evaporator fan motor winding",
+        label: "Entre terminais do enrolamento do ventilador do evaporador",
         routeKind: "across_load",
         endpoint1: "EVAP-FAN-1",
         endpoint2: "EVAP-FAN-2",
@@ -287,7 +287,7 @@ async function main() {
         disconnectedIslands: 0,
         unintendedBranches: 0,
         visualAuditStatus: "passed",
-        validationNotes: "Demonstration route only.",
+        validationNotes: "Trajeto exclusivamente demonstrativo.",
       },
     ]);
 
@@ -305,8 +305,8 @@ async function main() {
       workflowId: workflow.id,
       workflowVersion: workflow.versionNumber,
       status: "workflow_ready",
-      customerComplaint: "Fresh-food section is warm while the freezer still appears cold.",
-      technicianObservation: "Diagnostic session created; physical observation pending arrival.",
+      customerComplaint: "Compartimento de alimentos quente enquanto o congelador parece frio.",
+      technicianObservation: "Sessão de diagnóstico criada; observação física pendente da chegada.",
       errorCodes: [],
       startedBy: owner.id,
     });
@@ -320,18 +320,18 @@ async function main() {
       reportedBy: owner.id,
       category: "seed_validation",
       severity: "low",
-      description: "Demo workflow seed reviewed during setup.",
+      description: "Procedimento demonstrativo revisado durante a configuração.",
       status: "fixed",
-      rootCause: "Seed verification",
-      resolution: "Confirmed demo content remains visibly labeled as illustrative.",
+      rootCause: "Verificação de dados de exemplo",
+      resolution: "Confirmado que o conteúdo demonstrativo permanece identificado como ilustrativo.",
     });
 
     await tx.insert(notifications).values({
       orgId: org.id,
       userId: owner.id,
       type: "diagnostic.ready",
-      title: `Diagnostic workflow ready for ${diagnosticJob.title}`,
-      body: "The exact appliance and validated demonstration workflow are linked to today’s appointment.",
+      title: `Procedimento de diagnóstico disponível para ${diagnosticJob.title}`,
+      body: "Equipamento e procedimento demonstrativo vinculados ao agendamento de hoje.",
       link: "/diagnostics",
     });
 

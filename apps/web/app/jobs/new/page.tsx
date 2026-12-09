@@ -169,8 +169,8 @@ export default function NewJobPage() {
         </div>
       )}
 
-      <form onSubmit={submit} className="grid gap-5 lg:grid-cols-[1.1fr_.9fr]">
-        <div className="space-y-5">
+      <form onSubmit={submit} className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)]">
+        <div className="min-w-0 space-y-5">
           <Card>
             <CardHeader>
               <CardTitle>Cliente</CardTitle>
@@ -260,7 +260,7 @@ export default function NewJobPage() {
           </Card>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <Card>
             <CardHeader>
               <div className="flex items-start justify-between gap-3">
@@ -274,9 +274,9 @@ export default function NewJobPage() {
                   aria-checked={scheduleNow}
                   aria-label="Agendar este serviço"
                   onClick={() => setScheduleNow((value) => !value)}
-                  className={`relative h-7 w-12 rounded-full transition-colors ${scheduleNow ? "bg-accent" : "bg-surface-400"}`}
+                  className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${scheduleNow ? "bg-accent" : "bg-surface-400"}`}
                 >
-                  <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${scheduleNow ? "translate-x-6" : "translate-x-1"}`} />
+                  <span className={`absolute left-0 top-1 h-5 w-5 rounded-full bg-white transition-transform ${scheduleNow ? "translate-x-6" : "translate-x-1"}`} />
                 </button>
               </div>
             </CardHeader>
@@ -285,7 +285,7 @@ export default function NewJobPage() {
                 <>
                   <div>
                     <label htmlFor="starts-at" className="mb-1.5 block text-xs font-semibold text-fg-muted">Data e horário de início</label>
-                    <Input id="starts-at" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
+                    <Input id="starts-at" className="min-w-0 max-w-full" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                     <div>

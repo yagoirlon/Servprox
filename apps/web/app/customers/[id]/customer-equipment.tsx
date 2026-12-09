@@ -27,12 +27,14 @@ interface EquipmentForm {
 const EQUIPMENT_TYPES = ["furnace", "ac_unit", "water_heater", "heat_pump", "boiler", "other"];
 
 const TYPE_LABELS: Record<string, string> = {
-  furnace: "Furnace",
-  ac_unit: "AC Unit",
-  water_heater: "Water Heater",
-  heat_pump: "Heat Pump",
-  boiler: "Boiler",
-  other: "Other",
+  furnace: "Aquecedor de ambiente",
+  ac_unit: "Ar-condicionado",
+  water_heater: "Aquecedor de água",
+  heat_pump: "Bomba de calor",
+  boiler: "Caldeira",
+  refrigerator: "Geladeira",
+  electric_dryer: "Secadora elétrica",
+  other: "Outro",
 };
 
 const initForm: EquipmentForm = {
@@ -139,7 +141,7 @@ export function CustomerEquipment({ customerId }: { customerId: string }) {
                     )}
                     {e.installDate && (
                       <span className="text-xs text-fg-dim">
-                        Installed: {new Date(e.installDate).toLocaleDateString("pt-BR")}
+                        Instalado em: {new Date(e.installDate).toLocaleDateString("pt-BR")}
                       </span>
                     )}
                     {e.warrantyExpiry && (

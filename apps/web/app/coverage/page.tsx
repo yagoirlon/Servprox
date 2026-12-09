@@ -1,3 +1,4 @@
+import { diagnosticLabel } from "@/lib/diagnostic-label";
 import Link from "next/link";
 import { serverRequest } from "@/lib/server-api";
 import { type CoverageResponse } from "@/lib/diagnostics-api";
@@ -51,12 +52,12 @@ export default async function CoveragePage() {
 
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-6">
         {[
-          ["Validated", validated, "text-green"],
-          ["Pilot / experimental", coverage.workflows.length - validated - held, "text-yellow"],
-          ["Suspended", held, "text-red"],
-          ["Sessions", coverage.demand.totalSessions, "text-blue"],
-          ["Needs coverage", coverage.demand.unsupportedOrUnresolved, "text-yellow"],
-          ["Escalated", coverage.demand.escalated, "text-red"],
+          ["Validado", validated, "text-green"],
+          ["Piloto / experimental", coverage.workflows.length - validated - held, "text-yellow"],
+          ["Suspenso", held, "text-red"],
+          ["Sessões", coverage.demand.totalSessions, "text-blue"],
+          ["Exige cobertura", coverage.demand.unsupportedOrUnresolved, "text-yellow"],
+          ["Encaminhado", coverage.demand.escalated, "text-red"],
         ].map(([label, value, className]) => (
           <Card key={String(label)}>
             <CardContent className="p-4">
@@ -88,24 +89,24 @@ export default async function CoveragePage() {
                       <div>
                         <p className="font-semibold text-fg">{workflow.name}</p>
                         <p className="mt-1 text-xs text-fg-muted">
-                          {[workflow.make, workflow.modelFamily, workflow.productType].filter(Boolean).join(" · ")}
+                          {[workflow.make, workflow.modelFamily, diagnosticLabel(workflow.productType)].filter(Boolean).join(" · ")}
                         </p>
                         <p className="mt-2 text-xs text-fg-dim">
-                          Source revision: {workflow.sourceRevision || "not recorded"} · Version {workflow.versionNumber}
+                          Revisão da fonte: {workflow.sourceRevision || "não registrada"} · Versão {workflow.versionNumber}
                         </p>
                       </div>
                       <div className="flex gap-2">
                         <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${tone(workflow.supportStatus)}`}>
-                          {workflow.supportStatus}
+                          {diagnosticLabel(workflow.supportStatus)}
                         </span>
                         <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${tone(workflow.lifecycleStatus)}`}>
-                          {workflow.lifecycleStatus.replaceAll("_", " ")}
+                          {diagnosticLabel(workflow.lifecycleStatus)}
                         </span>
                       </div>
                     </div>
                     {workflow.limitations.length > 0 && (
                       <div className="mt-3 rounded-lg border border-yellow/20 bg-yellow/5 p-3">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-yellow">Known limitations</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-yellow">Limitações conhecidas</p>
                         <ul className="mt-1 space-y-1 text-xs text-fg-muted">
                           {workflow.limitations.map((limitation) => <li key={limitation}>• {limitation}</li>)}
                         </ul>
@@ -120,24 +121,24 @@ export default async function CoveragePage() {
 
         <div className="space-y-6">
           <Card>
-            <CardHeader><CardTitle>Publication gate</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Critérios de publicação</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm text-fg-muted">
-              <p>Exact technician-facing labels</p>
-              <p>Resolved meter endpoints</p>
-              <p>Correct operating condition</p>
-              <p>Expected result and interpretation</p>
-              <p>Continuous route with no islands</p>
-              <p>No unintended branches or bus crossings</p>
-              <p>Electrical review</p>
-              <p>Visual trace audit</p>
+              <p>Rótulos precisos para o técnico</p>
+              <p>Pontos de medição definidos</p>
+              <p>Condição de operação correta</p>
+              <p>Resultado esperado e interpretação</p>
+              <p>Trajeto contínuo, sem trechos isolados</p>
+              <p>Sem ramificações ou cruzamentos indevidos</p>
+              <p>Revisão elétrica</p>
+              <p>Auditoria visual do trajeto</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>Product rule</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Regra de segurança</CardTitle></CardHeader>
             <CardContent>
               <p className="text-sm text-fg-muted">
-                Unsupported demand is product evidence. It should influence the next model-family build, but it must never trigger an automatically published, unreviewed diagnostic path.
+                A demanda sem cobertura orienta a criação de novos procedimentos, mas nunca deve gerar um diagnóstico publicado automaticamente sem revisão.
               </p>
             </CardContent>
           </Card>

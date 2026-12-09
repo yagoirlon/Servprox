@@ -117,21 +117,21 @@ test("dispatcher creates and schedules a job for an existing customer", async ({
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/jobs/new");
 
-  await expect(page).toHaveTitle(/OpenFieldPro/i);
-  await expect(page.getByRole("heading", { name: "New job" })).toBeVisible();
-  await expect(page.getByText("Create the work order, customer record, and appointment in one intake flow.")).toBeVisible();
-  await expect(page.getByLabel("Customer", { exact: true })).toHaveValue("customer-1");
-  await expect(page.getByRole("link", { name: "New Job" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("link", { name: "Jobs", exact: true })).not.toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveTitle(/ServProx/i);
+  await expect(page.getByRole("heading", { name: "Novo serviço" })).toBeVisible();
+  await expect(page.getByText("Crie a ordem de serviço, o cadastro do cliente e o agendamento em um só fluxo.")).toBeVisible();
+  await expect(page.getByLabel("Cliente", { exact: true })).toHaveValue("customer-1");
+  await expect(page.getByRole("link", { name: "Novo serviço" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Ordens de serviço", exact: true })).not.toHaveAttribute("aria-current", "page");
 
-  await page.getByLabel("Job title").fill("Refrigerator not cooling");
-  await page.getByLabel("Customer complaint and access notes").fill("Fresh-food section is warm. Call before arrival; dog will be secured.");
-  await page.getByLabel("Visit length").selectOption("120");
-  await page.getByLabel("Technician").selectOption("tech-1");
+  await page.getByLabel("Título do serviço").fill("Refrigerator not cooling");
+  await page.getByLabel("Problema relatado e observações de acesso").fill("Fresh-food section is warm. Call before arrival; dog will be secured.");
+  await page.getByLabel("Duração da visita").selectOption("120");
+  await page.getByLabel("Técnico").selectOption("tech-1");
 
   await page.screenshot({ path: path.join(artifactDir, "new-job-scheduled-desktop.png"), fullPage: true });
 
-  await page.getByRole("button", { name: "Create and schedule job" }).click();
+  await page.getByRole("button", { name: "Criar e agendar serviço" }).click();
   await expect.poll(() => capture.job).toBeTruthy();
   await expect.poll(() => capture.appointment).toBeTruthy();
 
@@ -161,20 +161,20 @@ test("mobile intake creates a new customer and clearly supports unscheduled lead
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/jobs/new");
 
-  await page.getByRole("button", { name: "Open navigation menu" }).click();
-  await expect(page.getByRole("link", { name: "New Job" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("link", { name: "Jobs", exact: true })).not.toHaveAttribute("aria-current", "page");
-  await page.getByRole("button", { name: "Close navigation menu" }).click();
+  await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
+  await expect(page.getByRole("link", { name: "Novo serviço" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Ordens de serviço", exact: true })).not.toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: "Fechar menu de navegação" }).click();
 
-  await page.getByRole("button", { name: "new customer" }).click();
-  await page.getByLabel("Customer name").fill("Casey Nguyen");
-  await page.getByLabel("Phone").fill("515-555-0199");
-  await page.getByLabel("Email").fill("casey@example.test");
-  await page.getByLabel("Job title").fill("Dryer squealing");
-  await page.getByRole("switch", { name: "Schedule this job" }).click();
+  await page.getByRole("button", { name: "Novo cliente" }).click();
+  await page.getByLabel("Nome do cliente").fill("Casey Nguyen");
+  await page.getByLabel("Telefone").fill("515-555-0199");
+  await page.getByLabel("E-mail").fill("casey@example.test");
+  await page.getByLabel("Título do serviço").fill("Dryer squealing");
+  await page.getByRole("switch", { name: "Agendar este serviço" }).click();
 
-  await expect(page.getByText("The job will enter the pipeline as an unscheduled lead and can be dispatched later.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create unscheduled job" })).toBeVisible();
+  await expect(page.getByText("O serviço será registrado sem agendamento e poderá ser distribuído posteriormente.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Criar serviço sem agendamento" })).toBeVisible();
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -183,7 +183,7 @@ test("mobile intake creates a new customer and clearly supports unscheduled lead
 
   await page.screenshot({ path: path.join(artifactDir, "new-job-unscheduled-mobile.png"), fullPage: true });
 
-  await page.getByRole("button", { name: "Create unscheduled job" }).click();
+  await page.getByRole("button", { name: "Criar serviço sem agendamento" }).click();
   await expect.poll(() => capture.customer).toBeTruthy();
   await expect.poll(() => capture.job).toBeTruthy();
 

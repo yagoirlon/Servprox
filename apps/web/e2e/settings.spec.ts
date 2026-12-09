@@ -36,6 +36,7 @@ async function mockSettingsApi(page: Page, patches: unknown[]) {
     if (path === "/api/auth/me") return json(route, user);
     if (path === "/api/notifications/unread-count") return json(route, { count: 0 });
     if (path === "/api/notifications") return json(route, []);
+    if (path === "/api/public/org-1/logo") return route.fulfill({ status: 200, contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64") });
     if (path === "/api/org/logo" && request.method() === "POST") return json(route, { ...org, logoUrl: "http://127.0.0.1:3001/api/public/org-1/logo?v=1" }, 201);
     if (path === "/api/org/logo" && request.method() === "DELETE") return json(route, { ...org, logoUrl: null });
     if (path === "/api/org/me" && request.method() === "PATCH") {
@@ -56,23 +57,23 @@ test("company operations settings deep-link, validate, save, and fit mobile", as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/settings?section=hours");
 
-  await expect(page.getByRole("button", { name: "Business Hours" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("button", { name: "Save settings" })).toBeDisabled();
-  await page.getByText("Sun", { exact: true }).click();
-  await page.getByLabel("Closing time").fill("07:00");
-  await page.getByRole("button", { name: "Save settings" }).click();
-  await expect(page.getByText("Closing time must be later than opening time.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Horário de atendimento" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Salvar configurações" })).toBeDisabled();
+  await page.getByText("Dom", { exact: true }).click();
+  await page.getByLabel("Horário de fechamento").fill("07:00");
+  await page.getByRole("button", { name: "Salvar configurações" }).click();
+  await expect(page.getByText("O horário de fechamento deve ser posterior ao de abertura.", { exact: true })).toBeVisible();
 
-  await page.getByLabel("Closing time").fill("18:00");
-  await page.getByRole("button", { name: "Save settings" }).click();
-  await expect(page.getByRole("status")).toHaveText("Business settings saved.");
+  await page.getByLabel("Horário de fechamento").fill("18:00");
+  await page.getByRole("button", { name: "Salvar configurações" }).click();
+  await expect(page.getByRole("status")).toHaveText("Configurações salvas.");
   expect(patches).toHaveLength(1);
   expect((patches[0] as typeof org).businessSettings.businessHours).toMatchObject({ endTime: "18:00", workDays: expect.arrayContaining(["sun"]) });
 
-  await page.getByRole("button", { name: "Service Areas" }).click();
-  await page.getByLabel("Service area").fill("50309, 50309, Des Moines");
-  await page.getByRole("button", { name: "Add area" }).click();
-  await expect(page.getByRole("list", { name: "Configured service areas" }).getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "Áreas de atendimento" }).click();
+  await page.getByLabel("Área de atendimento").fill("50309, 50309, Des Moines");
+  await page.getByRole("button", { name: "Adicionar área" }).click();
+  await expect(page.getByRole("list", { name: "Áreas de atendimento cadastradas" }).getByRole("listitem")).toHaveCount(2);
   await expect(page).toHaveURL(/section=areas/);
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -85,22 +86,22 @@ test("invoice and estimate settings provide an interactive live customer preview
   await page.goto("/settings?section=invoice");
 
   const preview = page.getByTestId("document-preview-workbench");
-  await expect(preview.getByText("Live preview", { exact: true })).toBeVisible();
-  await expect(preview.getByRole("tab", { name: "Invoice" })).toHaveAttribute("aria-selected", "true");
+  await expect(preview.getByText("Prévia ao vivo", { exact: true })).toBeVisible();
+  await expect(preview.getByRole("tab", { name: "Fatura" })).toHaveAttribute("aria-selected", "true");
 
-  const invoiceFrame = page.frameLocator('iframe[title="Invoice customer preview"]');
+  const invoiceFrame = page.frameLocator('iframe[title="Fatura — prévia para o cliente"]');
   await expect(invoiceFrame.getByText("Marco's Appliance Repair Company", { exact: true })).toBeVisible();
-  await page.getByLabel("Default invoice message").fill("Preview updates immediately.");
-  await expect(page.frameLocator('iframe[title="Invoice customer preview"]').locator("body")).toContainText("Preview updates immediately.");
+  await page.getByLabel("Mensagem padrão da fatura").fill("Preview updates immediately.");
+  await expect(page.frameLocator('iframe[title="Fatura — prévia para o cliente"]').locator("body")).toContainText("Preview updates immediately.");
 
-  await preview.getByRole("tab", { name: "Estimate" }).click();
+  await preview.getByRole("tab", { name: "Orçamento" }).click();
   await expect(preview.getByRole("radio", { name: "Good" })).toHaveAttribute("aria-checked", "true");
   await preview.getByRole("radio", { name: "Better" }).click();
   await expect(preview.getByRole("radio", { name: "Better" })).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator('iframe[title="Estimate customer preview - Better"]')).toBeVisible();
+  await expect(page.locator('iframe[title="Orçamento — prévia para o cliente - Better"]')).toBeVisible();
 
-  await preview.getByRole("button", { name: "Phone" }).click();
-  await expect(preview.getByRole("button", { name: "Phone" })).toHaveAttribute("aria-pressed", "true");
+  await preview.getByRole("button", { name: "Celular" }).click();
+  await expect(preview.getByRole("button", { name: "Celular" })).toHaveAttribute("aria-pressed", "true");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
@@ -115,10 +116,10 @@ test("company settings upload, preview, and remove a logo", async ({ page }) => 
     mimeType: "image/png",
     buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"),
   });
-  await expect(page.getByRole("status")).toHaveText("Company logo uploaded and added to customer documents.");
-  await expect(page.getByAltText("Marco's Appliance Repair Company logo preview")).toHaveAttribute("src", /\/api\/public\/org-1\/logo/);
+  await expect(page.getByRole("status")).toHaveText("Logotipo enviado e adicionado aos documentos.");
+  await expect(page.getByAltText("Marco's Appliance Repair Company — prévia do logotipo")).toHaveAttribute("src", /\/api\/public\/org-1\/logo/);
 
-  await page.getByRole("button", { name: "Remove logo" }).click();
-  await expect(page.getByRole("status")).toHaveText("Company logo removed. Customer documents will use the branded initials.");
-  await expect(page.getByRole("button", { name: "Remove logo" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Remover logotipo" }).click();
+  await expect(page.getByRole("status")).toHaveText("Logotipo removido. Os documentos utilizarão as iniciais da empresa.");
+  await expect(page.getByRole("button", { name: "Remover logotipo" })).toHaveCount(0);
 });

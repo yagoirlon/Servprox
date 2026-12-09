@@ -13,6 +13,7 @@ const contentSecurityPolicy = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   `img-src 'self' data: blob: https: ${apiOrigin}`,
+  "media-src 'self' https://videos.pexels.com",
   "object-src 'none'",
   `script-src 'self' 'unsafe-inline'${developmentEval}`,
   "style-src 'self' 'unsafe-inline'",

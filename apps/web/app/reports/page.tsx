@@ -10,11 +10,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 
 const AR_LABELS: Record<string, string> = {
-  current: "Current",
-  "1-30": "1–30 days",
-  "31-60": "31–60 days",
-  "61-90": "61–90 days",
-  "90+": "90+ days",
+  current: "A vencer",
+  "1-30": "1–30 dias",
+  "31-60": "31–60 dias",
+  "61-90": "61–90 dias",
+  "90+": "90+ dias",
 };
 
 async function downloadCsv(report: string, params: { days?: number; months?: number } = {}) {
@@ -30,11 +30,11 @@ async function downloadCsv(report: string, params: { days?: number; months?: num
 }
 
 const JOB_STATUS_LABELS: Record<string, string> = {
-  lead: "Lead",
-  scheduled: "Scheduled",
-  in_progress: "In Progress",
-  completed: "Completed",
-  canceled: "Canceled",
+  lead: "Novo pedido",
+  scheduled: "Agendado",
+  in_progress: "Em andamento",
+  completed: "Concluído",
+  canceled: "Cancelado",
 };
 
 const STATUS_COLORS: Record<string, string> = {
@@ -250,7 +250,7 @@ export default function ReportsPage() {
                   <div className="flex flex-col gap-1">
                     <RatingStars rating={data.rating.average} />
                     <p className="text-xs text-fg-muted">
-                      Based on {data.rating.count} review{data.rating.count !== 1 ? "s" : ""}
+                      Com base em {data.rating.count} avaliação(ões)
                     </p>
                   </div>
                 </div>
@@ -342,7 +342,7 @@ export default function ReportsPage() {
                 </div>
                 <p className="mt-3 text-xs text-fg-muted">
                   {conversion?.avgDaysToApprove === null || conversion?.avgDaysToApprove === undefined
-                    ? "No approvals yet in this window."
+                    ? "Nenhuma aprovação neste período."
                     : `Average time from sent to approval: ${conversion.avgDaysToApprove} days.`}
                 </p>
               </CardContent>
@@ -372,7 +372,7 @@ export default function ReportsPage() {
                   })}
                 </div>
                 <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
-                  <span className="text-xs text-fg-muted">Total ({trend?.months.length ?? 0} months)</span>
+                  <span className="text-xs text-fg-muted">Total ({trend?.months.length ?? 0} meses)</span>
                   <span className="text-sm font-bold text-fg tabular-nums">{formatMoney(trend?.totalRevenueCents ?? 0)}</span>
                 </div>
               </CardContent>

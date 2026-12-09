@@ -216,12 +216,12 @@ export default function CustomersPage() {
         title="Clientes"
         description={
           customers.length > 0
-            ? `${filteredSorted.length} of ${customers.length} total`
+            ? `${filteredSorted.length} de ${customers.length} no total`
             : undefined
         }
         actions={
           <Button size="sm" onClick={() => setShowCreate(true)}>
-            + New Customer
+            + Novo cliente
           </Button>
         }
       />
@@ -279,7 +279,7 @@ export default function CustomersPage() {
           />
           <div className="flex justify-center pb-6">
             <Button size="sm" onClick={() => setShowCreate(true)}>
-              + New Customer
+              + Novo cliente
             </Button>
           </div>
         </Card>
@@ -349,7 +349,7 @@ export default function CustomersPage() {
                             href={`/customers/${c.id}`}
                             className="text-xs text-fg-link hover:text-fg transition-colors"
                           >
-                            View →
+                            Ver →
                           </Link>
                         </TableCell>
                       </TableRow>

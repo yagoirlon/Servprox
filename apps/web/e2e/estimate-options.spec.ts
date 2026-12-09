@@ -48,8 +48,8 @@ test("dispatcher reviews Good, Better, Best and marks the estimate sent", async 
   await expect(page.getByRole("tab", { name: /Better/ })).toBeVisible();
   await page.getByRole("tab", { name: /Best/ }).click();
   await expect(page.getByText("Best repair")).toBeVisible();
-  await page.getByRole("button", { name: "Mark sent" }).click();
-  await expect(page.getByText(/sent · 3 options/)).toBeVisible();
+  await page.getByRole("button", { name: "Marcar como enviado" }).click();
+  await expect(page.getByText(/Enviado · 3 opção/)).toBeVisible();
 });
 
 test("estimate option editor has no horizontal overflow on mobile", async ({ page }) => {

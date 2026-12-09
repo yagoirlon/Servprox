@@ -100,11 +100,11 @@ export default function PipelinePage() {
     <div>
       <PageHeader
         title="Funil de vendas"
-        description={`${jobs.length} job${jobs.length !== 1 ? "s" : ""} across 5 stages`}
+        description={`${jobs.length} job${jobs.length !== 1 ? "s" : ""} across 5 etapas`}
         actions={
           <Link href="/schedule">
             <button className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-accent text-white hover:bg-accent/90 transition-colors cursor-pointer border-none">
-              ⊕ New Job
+              ⊕ Novo serviço
             </button>
           </Link>
         }

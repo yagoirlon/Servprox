@@ -21,31 +21,34 @@ export function isNotifyTransform(t: string): t is NotifyTransform {
 const num = (v: unknown): number => (typeof v === "number" ? v : 0);
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
+const EVENT_TITLES: Record<string, string> = { "job.created": "Novo serviço", "job.updated": "Serviço atualizado", "invoice.created": "Fatura criada", "invoice.paid": "Fatura paga", "payment.received": "Pagamento recebido", "customer.created": "Novo cliente", "estimate.accepted": "Orçamento aprovado" };
+function paymentLabel(method: string) { return ({card:"cartão",cash:"dinheiro",check:"cheque",bank_transfer:"transferência",pix:"PIX",manual:"manual"} as Record<string,string>)[method] ?? (method || "manual"); }
+
 /** A short human-readable line describing the event. */
 export function formatNotification(kind: string, data: Record<string, unknown>): string {
   switch (kind) {
     case "job.created":
-      return `🆕 New job: ${str(data.title) || "untitled"}`;
+      return `🆕 Novo serviço: ${str(data.title) || "sem título"}`;
     case "job.updated":
-      return `✏️ Job updated: ${str(data.title) || str(data.id)}`;
+      return `✏️ Serviço atualizado: ${str(data.title) || str(data.id)}`;
     case "invoice.created":
-      return `🧾 Invoice ${str(data.number)} created — ${formatMoney(num(data.total))}`;
+      return `🧾 Fatura ${str(data.number) || "sem número"} criada — ${formatMoney(num(data.total))}`;
     case "invoice.paid":
-      return `✅ Invoice ${str(data.number)} paid — ${formatMoney(num(data.total))}`;
+      return `✅ Fatura ${str(data.number) || "sem número"} paga — ${formatMoney(num(data.total))}`;
     case "payment.received":
-      return `💵 Payment ${formatMoney(num(data.amount))} (${str(data.method) || "manual"}) on ${str(data.number)}`;
+      return `💵 Pagamento de ${formatMoney(num(data.amount))} (${paymentLabel(str(data.method))}) na fatura ${str(data.number)}`;
     case "customer.created":
-      return `👤 New customer: ${str(data.name) || str(data.id)}`;
+      return `👤 Novo cliente: ${str(data.name) || str(data.id)}`;
     case "estimate.accepted":
-      return `📝 Estimate accepted — ${formatMoney(num(data.total))}`;
+      return `📝 Orçamento aprovado — ${formatMoney(num(data.total))}`;
     default:
-      return `OpenFieldPro: ${kind}`;
+      return `ServProx: ${kind}`;
   }
 }
 
 /** Short title for channels that support one (ntfy). */
 export function titleFor(kind: string): string {
-  return `OpenFieldPro · ${kind}`;
+  return `ServProx · ${EVENT_TITLES[kind] ?? kind}`;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { diagnosticLabel } from "@/lib/diagnostic-label";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { DiagnosticSessionDetail } from "@/lib/diagnostics-api";
@@ -30,19 +31,19 @@ export default async function DiagnosticSessionPage({
         title={applianceName}
         description={
           <span>
-            {detail.job.title} · {detail.session.status.replaceAll("_", " ")}
+            {detail.job.title} · {diagnosticLabel(detail.session.status)}
             {detail.workflow
               ? ` · ${detail.workflow.name} v${detail.session.workflowVersion ?? detail.workflow.versionNumber}`
-              : " · coverage required"}
+              : " · cobertura necessária"}
           </span>
         }
         actions={
           <div className="flex gap-2">
             <Link href={`/jobs/${detail.job.id}`}>
-              <Button variant="secondary" size="sm">Work order</Button>
+              <Button variant="secondary" size="sm">Ordem de serviço</Button>
             </Link>
             <Link href="/diagnostics">
-              <Button variant="secondary" size="sm">All diagnostics</Button>
+              <Button variant="secondary" size="sm">Todos os diagnósticos</Button>
             </Link>
           </div>
         }

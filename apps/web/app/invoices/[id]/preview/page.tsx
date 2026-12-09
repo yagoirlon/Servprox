@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { serverApi } from "@/lib/server-api";
 import { invoiceDocumentHtml } from "@/lib/document-data";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
@@ -14,18 +14,18 @@ export default async function InvoicePreviewPage({
 }) {
   const { id } = await params;
   const [invoice, jobs, customers, org] = await Promise.all([
-    api.invoice(id).catch(() => null),
-    api.jobs().catch(() => []),
-    api.customers().catch(() => []),
-    api.org().catch(() => null),
+    serverApi.invoice(id).catch(() => null),
+    serverApi.jobs().catch(() => []),
+    serverApi.customers().catch(() => []),
+    serverApi.org().catch(() => null),
   ]);
 
   if (!invoice) {
     return (
       <div>
-        <PageHeader title="Invoice preview unavailable" description={`Invoice ID: ${id}`} />
+        <PageHeader title="Prévia de fatura indisponível" description={`Identificador: ${id}`} />
         <Card>
-          <EmptyState title="No invoice data" description="Verify the invoice ID or check your API connection." />
+          <EmptyState title="Nenhum dado de fatura" description="Confira o identificador ou a conexão e entre novamente na sua conta." />
         </Card>
       </div>
     );
@@ -38,21 +38,21 @@ export default async function InvoicePreviewPage({
   return (
     <div>
       <PageHeader
-        title={`Preview ${invoice.number}`}
-        description="Customer-facing invoice/receipt document preview."
+        title={`Prévia ${invoice.number}`}
+        description="Prévia de fatura para o cliente."
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href={`/invoices/${invoice.id}/document.html`} target="_blank">
-              <Button size="sm" variant="secondary">Open customer view</Button>
+              <Button size="sm" variant="secondary">Abrir visão do cliente</Button>
             </Link>
             <Link href={`/invoices/${invoice.id}`}>
-              <Button size="sm" variant="secondary">Back to invoice</Button>
+              <Button size="sm" variant="secondary">Voltar à fatura</Button>
             </Link>
           </div>
         }
       />
       <DocumentPreviewWorkbench
-        documents={[{ id: "invoice", label: "Invoice", html }]}
+        documents={[{ id: "invoice", label: "Fatura", html }]}
         fileName={`${invoice.number}.html`}
       />
     </div>

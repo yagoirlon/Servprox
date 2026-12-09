@@ -58,7 +58,7 @@ async function withAuthenticatedApp(
   process.env.NODE_ENV = "production";
   process.env.JWT_SECRET = "j".repeat(32);
   process.env.CORS_ORIGIN = "https://openfieldpro.test";
-  const app = buildServer({ operationsClient });
+  const app = buildServer({ operationsClient, providerSessionVerifier: async (_request, claims) => claims.userId === `${role}-1` && claims.orgId === "org-1" && claims.role === role });
   try {
     await app.ready();
     const token = app.jwt.sign({ userId: `${role}-1`, orgId: "org-1", role });

@@ -148,8 +148,8 @@ export function CustomerPortalLinks({ customerId }: { customerId: string }) {
               <div className="rounded-xl border border-border bg-surface-200 p-4">
                 <p className="text-sm font-medium text-fg">Nenhum link do portal cadastrado.</p>
                 <p className="mt-1 text-xs text-fg-muted">
-                  Create a signed, expiring link to share the customer’s balance, checkout, receipts, and service plans.
-                  You can revoke it at any time.
+                  Crie um link seguro com validade para compartilhar saldo, pagamentos, recibos e planos de serviço do cliente.
+                  Você pode revogá-lo a qualquer momento.
                 </p>
               </div>
             ) : (

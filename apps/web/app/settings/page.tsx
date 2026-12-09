@@ -349,7 +349,7 @@ function CompanySection({ form, updateOrg, updateSettings, logoBusy, onUploadLog
       <TextField label="Nome da empresa" name="organization" autoComplete="organization" value={form.name} onChange={(value) => updateOrg("name", value)} />
       <TextField label="Fuso horário" name="timezone" value={form.timezone} onChange={(value) => {
         updateOrg("timezone", value);
-        updateSettings({ ...settings, businessHorário: { ...settings.businessHours, timezone: value } });
+        updateSettings({ ...settings, businessHours: { ...settings.businessHours, timezone: value } });
       }} />
       <label className="grid gap-1.5 text-sm text-fg-muted">
         Cor da marca
@@ -392,7 +392,7 @@ const WORK_DAYS = [
 
 function BusinessHoursSection({ settings, updateSettings, errors }: SettingsProps & { errors: ReturnType<typeof validateBusinessHours> }) {
   const hours = settings.businessHours;
-  const updateHours = (next: Partial<typeof hours>) => updateSettings({ ...settings, businessHorário: { ...hours, ...next } });
+  const updateHours = (next: Partial<typeof hours>) => updateSettings({ ...settings, businessHours: { ...hours, ...next } });
 
   return (
     <div className="grid gap-6">
@@ -462,7 +462,7 @@ function ServiceAreasSection({ settings, updateSettings }: SettingsProps) {
               <span className="break-words">{area}</span>
               <button
                 type="button"
-                aria-label={`Remove ${area}`}
+                aria-label={`Remover ${area}`}
                 className="rounded text-fg-dim hover:text-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                 onClick={() => updateSettings({ ...settings, serviceAreas: settings.serviceAreas.filter((item) => item !== area) })}
               >
@@ -983,8 +983,8 @@ function SettingsPreview({ form, tab }: { form: OrgSettingsDTO; tab: Exclude<Tab
       }),
     }));
     const documents: DocumentPreviewItem[] = [
-      { id: "invoice", label: "Invoice", html: invoiceHtml },
-      { id: "estimate", label: "Estimate", html: estimateVariants[0].html, variants: estimateVariants },
+      { id: "invoice", label: "Fatura", html: invoiceHtml },
+      { id: "estimate", label: "Orçamento", html: estimateVariants[0].html, variants: estimateVariants },
     ];
     return <DocumentPreviewWorkbench documents={documents} initialDocumentId={tab} compact fileName={`${tab}-preview.html`} />;
   }

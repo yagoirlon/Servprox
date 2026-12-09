@@ -1,5 +1,6 @@
 "use client";
 
+import { diagnosticLabel } from "@/lib/diagnostic-label";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -121,7 +122,7 @@ export default function NewDiagnosticPage() {
                     {jobs
                       .filter((job) => !["completed", "canceled"].includes(job.status))
                       .map((job) => (
-                        <option key={job.id} value={job.id}>{job.title} · {job.status.replaceAll("_", " ")}</option>
+                        <option key={job.id} value={job.id}>{job.title} · {diagnosticLabel(job.status)}</option>
                       ))}
                   </select>
                 </label>
@@ -161,7 +162,7 @@ export default function NewDiagnosticPage() {
                     <option value="">Nenhum procedimento compatível — identificação ou cobertura necessária</option>
                     {workflows.map((workflow) => (
                       <option key={workflow.id} value={workflow.id}>
-                        {workflow.name} · {workflow.supportStatus} · v{workflow.versionNumber}
+                        {workflow.name} · {diagnosticLabel(workflow.supportStatus)} · v{workflow.versionNumber}
                       </option>
                     ))}
                   </select>

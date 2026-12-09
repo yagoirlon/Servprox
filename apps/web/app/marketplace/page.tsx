@@ -31,6 +31,7 @@ export default function MarketplaceDashboard(){
  const [error,setError]=useState("");
  const load=useCallback(async(resetForm=false)=>{
    const data=await marketplaceRequest<MarketplaceAccount>("/marketplace/me");
+   if(!data || !Array.isArray(data.leads) || !Array.isArray(data.campaigns)) throw new Error("Não foi possível carregar os dados do profissional. Tente novamente.");
    setAccount(data);setUnauthorized(false);
    if(resetForm){try{const org=await api.org();setLogo(org.logoUrl?organizationLogoUrl(org.id,org.logoUrl):null);}catch{setLogo(null);}}
    if(resetForm&&data.profile){const {displayName,category,city,state,description,whatsapp,published}=data.profile;setProfile({displayName,category,city,state,description,whatsapp,published});}

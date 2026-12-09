@@ -242,12 +242,12 @@ export default function EstimatesPage() {
         description={`${estimates.length} orçamento(s) · ${estimates.filter((e) => e.accepted).length} aprovado(s)`}
         actions={
           <Button onClick={openCreate} size="sm">
-            ⊕ Create Estimate
+            ⊕ Criar orçamento
           </Button>
         }
       />
 
-      {/* ── Create Estimate modal ── */}
+      {/* ── Criar orçamento modal ── */}
       {showCreate && (
         <>
           <div

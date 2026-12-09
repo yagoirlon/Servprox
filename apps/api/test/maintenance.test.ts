@@ -75,6 +75,7 @@ test("maintenance blocks writes but keeps reads, liveness, owner status, and rec
   const app = buildServer({
     healthProbes: passingProbes,
     operationsClient,
+    providerSessionVerifier: async (_request, claims) => claims.userId === "owner" && claims.orgId === "org" && claims.role === "owner",
     maintenanceReader: { read: () => ({ active: true }) },
   });
   await app.ready();
@@ -84,7 +85,7 @@ test("maintenance blocks writes but keeps reads, liveness, owner status, and rec
   const live = await app.inject({ method: "GET", url: "/api/health/live" });
   const read = await app.inject({
     method: "GET",
-    url: "/api/auth/me",
+    url: "/internal/drain",
     headers: auth,
   });
   const status = await app.inject({
@@ -161,6 +162,7 @@ test("API drain status waits for a mutation that passed the gate before maintena
   const app = buildServer({
     healthProbes: passingProbes,
     operationsClient,
+    providerSessionVerifier: async (_request, claims) => claims.userId === "owner" && claims.orgId === "org" && claims.role === "owner",
     maintenanceReader: { read: () => ({ active: maintenance }) },
   });
   await app.ready();

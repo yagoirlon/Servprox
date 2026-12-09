@@ -227,7 +227,7 @@ export default function SchedulePage() {
     <div>
       <PageHeader
         title="Agenda"
-        description={`${appointments.length} appointment${appointments.length !== 1 ? "s" : ""}${search.trim() ? ` · ${filtered.length} match` : ""}`}
+        description={`${appointments.length} agendamento${appointments.length !== 1 ? "s" : ""}${search.trim() ? ` · ${filtered.length} resultado(s)` : ""}`}
         actions={
           <div className="flex gap-2">
             <Link href="/jobs/new"><Button variant="secondary" size="sm">Novo serviço</Button></Link>
@@ -241,7 +241,7 @@ export default function SchedulePage() {
         <Card className="mb-6 border-red/30 bg-red/5" role="alert">
           <p className="text-sm font-semibold text-red">{error}</p>
           <Button className="mt-3" variant="secondary" size="sm" onClick={() => setReloadVersion((value) => value + 1)}>
-            Retry schedule
+            Tentar carregar agenda novamente
           </Button>
         </Card>
       )}
@@ -251,7 +251,7 @@ export default function SchedulePage() {
           <p className="text-sm font-semibold text-yellow">Os detalhes dos serviços estão temporariamente indisponíveis.</p>
           <p className="mt-1 text-xs text-fg-muted">Os horários continuam visíveis. Tente novamente para carregar os títulos.</p>
           <Button className="mt-3" variant="secondary" size="sm" onClick={() => setReloadVersion((value) => value + 1)}>
-            Retry job details
+            Tentar carregar detalhes novamente
           </Button>
         </Card>
       )}
@@ -286,7 +286,7 @@ export default function SchedulePage() {
                     : "bg-surface-300 text-fg-muted hover:text-fg"
                 }`}
               >
-                Day
+                Dia
               </button>
               <button
                 type="button"
@@ -299,7 +299,7 @@ export default function SchedulePage() {
                     : "bg-surface-300 text-fg-muted hover:text-fg"
                 }`}
               >
-                Week
+                Semana
               </button>
               <button
                 type="button"
@@ -312,13 +312,13 @@ export default function SchedulePage() {
                     : "bg-surface-300 text-fg-muted hover:text-fg"
                 }`}
               >
-                Month
+                Mês
               </button>
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Button variant="secondary" size="sm" onClick={() => moveDate(-1)} aria-label={`Previous ${view}`}>← Anterior</Button>
+              <Button variant="secondary" size="sm" onClick={() => moveDate(-1)} aria-label={`Anterior: ${{day:"dia", week:"semana", month:"mês"}[view]}`}>← Anterior</Button>
               <Button variant="secondary" size="sm" onClick={() => setFocusDate(new Date())}>Hoje</Button>
-              <Button variant="secondary" size="sm" onClick={() => moveDate(1)} aria-label={`Next ${view}`}>Próximo →</Button>
+              <Button variant="secondary" size="sm" onClick={() => moveDate(1)} aria-label={`Próximo: ${{day:"dia", week:"semana", month:"mês"}[view]}`}>Próximo →</Button>
               <p className="min-w-0 text-sm font-semibold text-fg" aria-live="polite">{dateLabel}</p>
             </div>
             <Input
@@ -606,7 +606,7 @@ function AppointmentRow({
         </p>
         {appt.technicianId && (
           <p className="text-xs text-fg-dim mt-0.5">
-            Tech: {appt.technicianId.slice(0, 8)}
+            Técnico: {appt.technicianId.slice(0, 8)}
           </p>
         )}
       </div>
